@@ -1,5 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { checkPrivacy, openEditor, origin, save, signIn } from "./fixture.ts";
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const hasOverflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth > window.innerWidth ||
+      document.body.scrollWidth > window.innerWidth,
+  );
+  expect(hasOverflow).toBe(false);
+}
 
 test("a staff writer can edit and reopen a partial main address", async ({
   page,
@@ -9,6 +18,7 @@ test("a staff writer can edit and reopen a partial main address", async ({
   const email = info.project.name + "-main-address@example.test";
   await save(context, "Address contact", email);
   await openEditor(page, email);
+  await expectNoHorizontalOverflow(page);
 
   const line1 = page.getByLabel("Address line 1", { exact: true });
   const city = page.getByLabel("City", { exact: true });
@@ -63,7 +73,9 @@ test("staff can label the second address and hide it without removing stored val
   expect(created.status(), await created.text()).toBe(200);
 
   await page.goto("/staff/contacts");
+  await expectNoHorizontalOverflow(page);
   await page.getByRole("button", { name: "Address settings" }).press("Enter");
+  await expectNoHorizontalOverflow(page);
   const enabled = page.getByLabel("Enable second address", { exact: true });
   const label = page.getByLabel("Second address label", { exact: true });
   await expect(enabled).toBeChecked();
@@ -74,6 +86,7 @@ test("staff can label the second address and hide it without removing stored val
   await page.getByRole("button", { name: "Save address settings" }).press("Enter");
 
   await openEditor(page, email);
+  await expectNoHorizontalOverflow(page);
   await expect(page.getByLabel("Shipping address line 1", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel" }).press("Enter");
 
