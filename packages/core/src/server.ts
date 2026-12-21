@@ -1,0 +1,15 @@
+/**
+ * Server-only TanCRM integrations for trusted host adapters.
+ * Do not import this entry from browser code or the CMS definition.
+ */
+export {
+  createIncomingSourceAdapter,
+  recordVerifiedMarketingConsent,
+  type IncomingSourceAdapter,
+  type IncomingSourceAdapterOptions,
+  type IncomingIdentityProofVerifier,
+  type IncomingMarketingConsentVerifier,
+  type IncomingSourceScope,
+} from "./incoming-adapter.ts";
+export type { IncomingEnvelope, IncomingReceipt } from "./incoming.ts";
+export type { VerifiedIdentityProof, VerifiedMarketingConsent } from "./incoming-model.ts";

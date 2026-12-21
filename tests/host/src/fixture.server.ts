@@ -3,6 +3,12 @@ import { commitDocument } from "@tanstack/cms-core/server";
 import { createPgliteStorage } from "@tanstack/cms-store-postgres/pglite";
 import { tancrm } from "tancrm";
 import { definition } from "./definition.ts";
+import {
+  currentFixtureSourceState,
+  fixtureSiteId,
+  initializeIncomingFixtures,
+  verifyHostIdentityProof,
+} from "./incoming-fixtures.server.ts";
 
 // Test-only identities issued by the local runner. No session is accepted outside its run.
 const secret = process.env.TANCRM_TEST_SESSION;
@@ -24,7 +30,21 @@ defineCms(definition, {
         userId === "writer" ||
         userId === "second" ||
         (action === "read" ? userId === "reader" : userId === "submitter"),
+      resolveSiteId: () => fixtureSiteId,
+      resolvePortalPrincipalId: ({
+        siteId,
+        principalRef,
+      }: {
+        siteId: string;
+        principalRef: string;
+      }) =>
+        siteId === fixtureSiteId && /^portal:client-[a-z0-9-]+$/.test(principalRef)
+          ? `${siteId}:${principalRef}`
+          : undefined,
+      resolveSourceState: currentFixtureSourceState,
+      verifyIdentityProof: verifyHostIdentityProof,
     }),
   ],
 });
 await commitDocument("article", "welcome", { title: "A guide to the garden", published: true });
+await initializeIncomingFixtures();
