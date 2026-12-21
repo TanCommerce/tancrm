@@ -1,6 +1,9 @@
 import { Editor } from "./editor.tsx";
+import { ContactCompanies } from "./companies.tsx";
 import { useEffect, useRef, useState } from "react";
 import { access, contact, post, RequestError, results, type Contact } from "./api.ts";
+
+export { CompanyDirectory } from "./companies.tsx";
 
 interface Filter {
   query: string;
@@ -191,14 +194,17 @@ export function ContactDirectory() {
       {view.kind === "start" || view.kind === "opening" ? <p role="status">Loading…</p> : null}
       {view.kind === "missing" ? <p role="alert">Contact no longer available.</p> : null}
       {view.kind === "detail" ? (
-        <dl className="tc-profile">
-          <dt>Primary email</dt>
-          <dd>{view.person.email}</dd>
-          <dt>Status</dt>
-          <dd>
-            <Status person={view.person} />
-          </dd>
-        </dl>
+        <>
+          <dl className="tc-profile">
+            <dt>Primary email</dt>
+            <dd>{view.person.email}</dd>
+            <dt>Status</dt>
+            <dd>
+              <Status person={view.person} />
+            </dd>
+          </dl>
+          <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
+        </>
       ) : null}
       {list ? (
         <form

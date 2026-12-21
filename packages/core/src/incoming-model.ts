@@ -244,14 +244,14 @@ const collectionAccess = {
   delete: [],
 } as const;
 
-function privateSystemCollection(config: Parameters<typeof defineCollection>[0]) {
+export function privateSystemCollection(config: Parameters<typeof defineCollection>[0]) {
   return defineCollection({
     ...config,
     system: true,
     access: collectionAccess,
     hooks: {
       preValidate() {
-        throw new Error("TanCRM activity records are managed by private server services.");
+        throw new Error("TanCRM private records are managed by server services.");
       },
     },
   });

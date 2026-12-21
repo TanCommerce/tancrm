@@ -8,8 +8,80 @@ export const contact = z.object({
   revision: z.int().positive(),
 });
 export type Contact = z.infer<typeof contact>;
-export const results = z.object({ items: z.array(contact).max(25), hasMore: z.boolean() });
+export const results = z.object({ items: z.array(contact).max(100), hasMore: z.boolean() });
 export const access = z.object({ canWrite: z.boolean() });
+
+export const company = z.strictObject({
+  id: z.uuid(),
+  siteId: z.string(),
+  name: z.string(),
+  status: z.enum(["lead", "customer"]),
+  email: z.string().optional(),
+  address1: z.string().optional(),
+  address2: z.string().optional(),
+  city: z.string().optional(),
+  county: z.string().optional(),
+  postcode: z.string().optional(),
+  country: z.string().optional(),
+  secondaryAddress1: z.string().optional(),
+  secondaryAddress2: z.string().optional(),
+  secondaryCity: z.string().optional(),
+  secondaryCounty: z.string().optional(),
+  secondaryPostcode: z.string().optional(),
+  secondaryCountry: z.string().optional(),
+  mainPhone: z.string().optional(),
+  secondaryPhone: z.string().optional(),
+  twitter: z.string().optional(),
+  linkedin: z.string().optional(),
+  facebook: z.string().optional(),
+  revision: z.int().positive(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+  createdBy: z.string(),
+  updatedBy: z.string(),
+  deletedAt: z.iso.datetime({ offset: true }).optional(),
+  deletedBy: z.string().optional(),
+});
+export type Company = z.infer<typeof company>;
+export const companyResults = z.object({ items: z.array(company).max(100), hasMore: z.boolean() });
+export const companyLink = z.object({
+  associationId: z.uuid(),
+  associationRevision: z.int().positive(),
+  companyId: z.uuid(),
+  id: z.uuid(),
+  name: z.string(),
+  status: z.enum(["lead", "customer"]),
+  email: z.string().optional(),
+});
+export const companyLinks = z.object({
+  items: z.array(companyLink).max(100),
+  hasMore: z.boolean(),
+});
+export const contactLink = z.object({
+  associationId: z.uuid(),
+  associationRevision: z.int().positive(),
+  contactId: z.uuid(),
+  id: z.uuid(),
+  name: z.string(),
+  email: z.string(),
+  status: z.enum(["lead", "customer"]),
+});
+export const contactLinks = z.object({
+  items: z.array(contactLink).max(100),
+  hasMore: z.boolean(),
+});
+export const association = z.strictObject({
+  id: z.uuid(),
+  siteId: z.string(),
+  contactId: z.uuid(),
+  companyId: z.uuid(),
+  state: z.enum(["active", "removed"]),
+  revision: z.int().positive(),
+  createdAt: z.iso.datetime({ offset: true }),
+  createdBy: z.string(),
+  removedAt: z.iso.datetime({ offset: true }).optional(),
+  removedBy: z.string().optional(),
+});
 
 export class RequestError extends Error {
   constructor(

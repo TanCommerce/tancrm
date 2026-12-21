@@ -1,4 +1,5 @@
 import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/definition";
+import { companyCollections } from "./company-model.ts";
 import { incomingCollections } from "./incoming-model.ts";
 
 export const contactStatuses = ["lead", "customer"] as const;
@@ -39,5 +40,5 @@ export const contactCollection = defineCollection({
 });
 export const tancrmDefinition = definePluginDefinition({
   name: "tancrm",
-  collections: [contactCollection, ...incomingCollections] as const,
+  collections: [contactCollection, ...companyCollections, ...incomingCollections] as const,
 });

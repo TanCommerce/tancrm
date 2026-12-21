@@ -93,10 +93,13 @@ try {
     import { readFileSync } from "node:fs";
     import { createElement } from "react";
     import { renderToString } from "react-dom/server";
-    import { ContactDirectory } from "@tancrm/react";
+    import { CompanyDirectory, ContactDirectory } from "@tancrm/react";
     const html = renderToString(createElement(ContactDirectory));
     assert.match(html, /Contact directory/);
     assert.doesNotMatch(html, /Add contact|Edit contact|@example/);
+    const companyHtml = renderToString(createElement(CompanyDirectory));
+    assert.match(companyHtml, /Companies/);
+    assert.doesNotMatch(companyHtml, /Add company|Edit company|@example/);
     const style = new URL(import.meta.resolve("@tancrm/react/styles.css"));
     assert.match(readFileSync(style, "utf8"), /\\.tancrm/);
   `,

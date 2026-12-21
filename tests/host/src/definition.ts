@@ -9,7 +9,7 @@ import { tancrmDefinition } from "tancrm/definition";
 const contacts = definePluginDefinition({
   name: "staff-contacts",
   adminNav: [{ to: "/contacts", label: "Contacts" }],
-  adminRoutes: [route("/contacts", "./contacts.tsx")],
+  adminRoutes: [route("/contacts", "./contacts.tsx"), route("/companies", "./companies.tsx")],
 });
 export const definition = defineCmsDefinition({
   admin: { basePath: "/staff" },
