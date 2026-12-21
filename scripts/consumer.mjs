@@ -16,6 +16,7 @@ const check = registerHooks({
 });
 const { tancrmDefinition } = await import("tancrm/definition");
 check.deregister();
+await import("tancrm/server");
 const { tancrm } = await import("tancrm");
 const { defineCmsDefinition } = await import("@tanstack/cms-core/definition");
 const { defineCms } = await import("@tanstack/cms-core");

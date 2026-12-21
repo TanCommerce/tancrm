@@ -48,6 +48,7 @@ try {
     `
  import {tancrm} from "tancrm";
  import {tancrmDefinition} from "tancrm/definition";
+ import "tancrm/server";
  import {defineCms} from "@tanstack/cms-core";
  import {defineCmsDefinition} from "@tanstack/cms-core/definition";
  const definition=defineCmsDefinition({collections:[],plugins:[tancrmDefinition]});

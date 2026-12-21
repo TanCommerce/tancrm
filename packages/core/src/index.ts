@@ -1,13 +1,55 @@
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
 import { z } from "zod";
+import {
+  verifyIncomingIdentityProof,
+  type IncomingIdentityProofVerifier,
+  type IncomingSourceScope,
+} from "./incoming-adapter.ts";
 import { contactCollection, tancrmDefinition } from "./definition.ts";
 import { contactFields, getContact, saveContact, searchInput, searchContacts } from "./contacts.ts";
+import {
+  createPortalGrant,
+  createIdentityLink,
+  getIncoming,
+  listMarketingConsentEvents,
+  listIncoming,
+  listPortalGrants,
+  recordMarketingConsent,
+  resolveIncoming,
+  revokeIdentityLink,
+  revokePortalGrant,
+  type RecordMarketingConsentInput,
+} from "./incoming.ts";
+import {
+  normalizedIdentifierSchema,
+  opaqueReferenceSchema,
+  sourceContextSchema,
+} from "./incoming-model.ts";
 
 type Action = "read" | "write";
 export interface TancrmOptions {
   /** Confirm each current site grant. Writes require both read and write. */
   authorize: (grant: { userId: string; action: Action }) => boolean | Promise<boolean>;
+  /** Resolve the current site from trusted host request/session context. */
+  resolveSiteId?: (context: {
+    userId: string;
+    request?: Request;
+  }) => string | undefined | Promise<string | undefined>;
+  /** Resolve current source state from the host's active connection registry. */
+  resolveSourceState?: (
+    scope: IncomingSourceScope,
+  ) => "active" | "revoked" | undefined | Promise<"active" | "revoked" | undefined>;
+  /** Resolve a staff-selected reference to a stable active host principal ID. */
+  resolvePortalPrincipalId?: (context: {
+    userId: string;
+    siteId: string;
+    contactId: string;
+    principalRef: string;
+    request?: Request;
+  }) => string | undefined | Promise<string | undefined>;
+  /** Verify stable source identity from the original staff request. */
+  verifyIdentityProof?: IncomingIdentityProofVerifier;
 }
 
 export function tancrm(options: TancrmOptions) {
@@ -36,6 +78,79 @@ export function tancrm(options: TancrmOptions) {
     if (!allowed || !userId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
     return userId;
   }
+
+  async function staffSite(ctx: CmsOpContext, userId: string) {
+    try {
+      const siteId = await options.resolveSiteId?.({ userId, request: ctx.request });
+      if (!siteId) throw new Error("Missing site scope.");
+      return sourceContextSchema.parse({
+        siteId,
+        sourceId: "tancrm-staff",
+        instanceId: "staff-review",
+        state: "active",
+      }).siteId;
+    } catch {
+      throw new CmsError("CRM staff access required.", "FORBIDDEN");
+    }
+  }
+
+  async function sourceIsActive(scope: IncomingSourceScope) {
+    try {
+      return (
+        (await options.resolveSourceState?.({
+          siteId: scope.siteId,
+          sourceId: scope.sourceId,
+          instanceId: scope.instanceId,
+        })) === "active"
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  const incomingListInput = z.strictObject({
+    offset: z.int().min(0).max(1_000_000).default(0),
+    limit: z.int().min(1).max(100).default(25),
+  });
+  const incomingReviewInput = z
+    .strictObject({
+      id: z.uuid(),
+      action: z.enum(["link", "dismiss"]),
+      contactId: z.uuid().optional(),
+      reason: z.string().trim().max(512).optional(),
+    })
+    .superRefine((input, context) => {
+      if (input.action === "link" && !input.contactId) {
+        context.addIssue({ code: "custom", message: "Link decisions require a contact ID." });
+      }
+      if (input.action === "dismiss" && input.contactId) {
+        context.addIssue({ code: "custom", message: "Dismiss decisions cannot name a contact." });
+      }
+    });
+  const identityLinkInput = z.strictObject({
+    sourceId: z.string().regex(/^[a-z][a-z0-9._-]{0,63}$/),
+    instanceId: z.string().trim().min(1).max(128),
+    contactId: z.uuid(),
+  });
+  const contactRecordsListInput = z.strictObject({
+    contactId: z.uuid(),
+    offset: z.int().min(0).max(1_000_000).default(0),
+    limit: z.int().min(1).max(100).default(50),
+  });
+  const portalGrantInput = z.strictObject({
+    contactId: z.uuid(),
+    principalRef: opaqueReferenceSchema(128),
+  });
+  const marketingConsentInput = z.strictObject({
+    contactId: z.uuid(),
+    eventKey: opaqueReferenceSchema(128),
+    purpose: normalizedIdentifierSchema,
+    channel: normalizedIdentifierSchema,
+    decision: z.enum(["granted", "declined", "withdrawn"]),
+    occurredAt: z.iso.datetime({ offset: true }),
+    evidenceRef: opaqueReferenceSchema(128),
+  });
+
   const ops = [
     defineOp({
       name: "tancrmContactAccess",
@@ -88,6 +203,158 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({ ...contactFields, id: z.uuid(), revision: z.int().positive() }),
       async run({ id, revision, ...details }, ctx) {
         return saveContact(details, await staff(ctx, "write"), { id, revision });
+      },
+    }),
+    defineOp({
+      name: "tancrmListIncoming",
+      method: "POST",
+      access: "content.read",
+      description: "List private pending CRM activity for the current site.",
+      input: incomingListInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read");
+        return listIncoming(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetIncoming",
+      method: "POST",
+      access: "content.read",
+      description: "Inspect a private CRM incoming item in the current site.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read");
+        return getIncoming(await staffSite(ctx, userId), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmResolveIncoming",
+      method: "POST",
+      access: "content.write",
+      description: "Link or dismiss a pending CRM incoming item after staff review.",
+      input: incomingReviewInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write");
+        return resolveIncoming(await staffSite(ctx, userId), userId, input, sourceIsActive);
+      },
+    }),
+    defineOp({
+      name: "tancrmCreateIdentityLink",
+      method: "POST",
+      access: "content.write",
+      description: "Create a private source identity link after independent proof verification.",
+      input: identityLinkInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write");
+        const siteId = await staffSite(ctx, userId);
+        let source: ReturnType<typeof sourceContextSchema.parse>;
+        try {
+          source = sourceContextSchema.parse({
+            siteId,
+            sourceId: input.sourceId,
+            instanceId: input.instanceId,
+            state: "active",
+          });
+        } catch {
+          throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        }
+        if (!(await sourceIsActive(source)) || !ctx.request || !options.verifyIdentityProof) {
+          throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        }
+        const proof = await verifyIncomingIdentityProof(
+          ctx.request,
+          {
+            siteId: source.siteId,
+            sourceId: source.sourceId,
+            instanceId: source.instanceId,
+          },
+          options.verifyIdentityProof,
+        );
+        return createIdentityLink(source, proof, input.contactId, userId, sourceIsActive);
+      },
+    }),
+    defineOp({
+      name: "tancrmRevokeIdentityLink",
+      method: "POST",
+      access: "content.write",
+      description: "Revoke a private source identity link for the current site.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write");
+        return revokeIdentityLink(await staffSite(ctx, userId), input.id, userId);
+      },
+    }),
+    defineOp({
+      name: "tancrmListPortalGrants",
+      method: "POST",
+      access: "content.read",
+      description: "List private portal grants attached to one contact in the current site.",
+      input: contactRecordsListInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read");
+        return listPortalGrants(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmCreatePortalGrant",
+      method: "POST",
+      access: "content.write",
+      description: "Attach a host-resolved portal principal to one contact.",
+      input: portalGrantInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write");
+        const siteId = await staffSite(ctx, userId);
+        if (!options.resolvePortalPrincipalId) {
+          throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        }
+        let principalId: string | undefined;
+        try {
+          principalId = await options.resolvePortalPrincipalId({
+            userId,
+            siteId,
+            contactId: input.contactId,
+            principalRef: input.principalRef,
+            request: ctx.request,
+          });
+        } catch {
+          throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        }
+        if (!principalId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        return createPortalGrant(siteId, input.contactId, principalId, userId);
+      },
+    }),
+    defineOp({
+      name: "tancrmRevokePortalGrant",
+      method: "POST",
+      access: "content.write",
+      description: "Revoke a private portal grant in the current site with staff attribution.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write");
+        return revokePortalGrant(await staffSite(ctx, userId), input.id, userId);
+      },
+    }),
+    defineOp({
+      name: "tancrmListMarketingConsentEvents",
+      method: "POST",
+      access: "content.read",
+      description: "List private marketing-consent events attached to one contact.",
+      input: contactRecordsListInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read");
+        return listMarketingConsentEvents(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmRecordMarketingConsent",
+      method: "POST",
+      access: "content.write",
+      description: "Append an evidence-backed marketing-consent event for one contact.",
+      input: marketingConsentInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write");
+        const siteId = await staffSite(ctx, userId);
+        return recordMarketingConsent(siteId, userId, input satisfies RecordMarketingConsentInput);
       },
     }),
   ];

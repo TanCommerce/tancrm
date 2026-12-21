@@ -46,7 +46,14 @@ export const cms = defineCms(definition, {
   storage: createPgliteStorage,
   dataDir: ".data",
   auth: { getUser: getStaffUser },
-  plugins: [tancrm({ authorize: ({ userId, action }) => canAccessContacts(userId, action) })],
+  plugins: [
+    tancrm({
+      authorize: ({ userId, action }) => canAccessContacts(userId, action),
+      resolveSiteId: ({ userId, request }) => resolveStaffSite(userId, request),
+      resolveSourceState: (scope) => findConfiguredSourceState(scope),
+      verifyIdentityProof: (request, scope) => verifyTrustedExternalSubject(request, scope),
+    }),
+  ],
 });
 ```
 
@@ -61,6 +68,80 @@ Mount the host's CMS HTTP handler. Send JSON by POST with a valid staff session 
 | `tancrmUpdateContact`  | `{"id":"<saved UUID>","revision":1,"name":"Sam Example","email":"sam@example.test","status":"customer"}` | Updated contact and new revision           |
 
 Search applies literal case-insensitive matching to name and email before paging by ID. The default limit is 25, maximum 100. An email collision or stale edit returns 409. For `error.details.reason` equal to `EMAIL_IN_USE`, correct the address. For `STALE_REVISION`, reload the current record and reconcile before retrying. Treat other conflicts conservatively and check the result of an uncertain save before resubmitting. A manual create never silently merges records.
+
+## Receive activity from a configured source
+
+The server-only `tancrm/server` entry exports `createIncomingSourceAdapter`. A host owns the source endpoint and configures one adapter per source connection. Its verifier receives the original `Request`, checks source authentication, resolves the site and returns only a normalized item. Do not put source credentials in CMS documents, contact fields or browser code.
+
+```ts
+import { createIncomingSourceAdapter } from "tancrm/server";
+
+const formAdapter = createIncomingSourceAdapter({
+  sourceId: "forms",
+  instanceId: "website-forms",
+  verifyRequest: async (request) => {
+    const verified = await verifyYourFormRequest(request);
+    return {
+      siteId: verified.siteId,
+      itemKey: verified.immutableSubmissionId,
+      subject: verified.stablePersonId,
+      email: verified.email,
+      activityKind: "enquiry",
+      summary: verified.safeSummary,
+      occurredAt: verified.occurredAt,
+    };
+  },
+  getSourceState: ({ siteId, sourceId, instanceId }) =>
+    isConfiguredAndActive(siteId, sourceId, instanceId) ? "active" : "revoked",
+});
+```
+
+The adapter checks source state again inside the atomic write transaction. It rejects invalid or unknown fields and requires an immutable `itemKey` and stable `subject`. `itemKey` and `subject` are each limited to 255 UTF-8 bytes. `additionalSubjects` accepts at most four distinct values. `summary` is limited to 4,096 UTF-8 bytes, email to 254 bytes, and timestamps must be ISO-8601. Activity kinds are `enquiry`, `import-row` and `store-event`. The configured source ID is 1–64 characters matching a lowercase identifier. The instance ID is limited to 128 UTF-8 bytes.
+
+TanCRM uses `(siteId, sourceId, instanceId, itemKey)` as the replay key. An identical replay returns the stored disposition. Reusing the full key with changed contents returns a conflict without another activity. A current verified binding to one active contact can create one activity. Email alone, a revoked or ambiguous binding, conflicting identity evidence, or an email now owned by another contact creates a private pending item instead. No match changes a contact, staff or portal access, or marketing consent.
+
+Staff list and inspect operations require current CMS `content.read` and CRM read grants. Linking or dismissing an item also requires current CMS `content.write` and CRM write grants. The `tancrm` runtime needs host callbacks for current site resolution and source state. Identity binding creation additionally needs a host proof verifier that derives proof from the current server request. Binding inputs do not accept a caller-supplied subject, contact owner claim or verification flag.
+
+| Operation                                                           | Purpose                                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `tancrmListIncoming`                                                | List pending items for the resolved site                            |
+| `tancrmGetIncoming`                                                 | Inspect one site-scoped incoming item                               |
+| `tancrmResolveIncoming`                                             | Explicitly link or dismiss a pending item                           |
+| `tancrmCreateIdentityLink`                                          | Create a link after the host independently verifies source identity |
+| `tancrmRevokeIdentityLink`                                          | Revoke an existing source identity link                             |
+| `tancrmListPortalGrants`                                            | Inspect access grants attached to a contact                         |
+| `tancrmCreatePortalGrant` / `tancrmRevokePortalGrant`               | Add or revoke a host-resolved principal grant                       |
+| `tancrmListMarketingConsentEvents` / `tancrmRecordMarketingConsent` | Inspect and append consent evidence                                 |
+
+These native workflows are covered by synthetic form, import-row and store-event fixtures. They do not establish direct compatibility with WooCommerce, Jetpack Forms, MailPoet, GiveWP or any other service. The staff review API has no queue UI yet.
+
+## Record portal grants and marketing consent
+
+Portal grants and consent events are private records attached to a contact ID. Email changes never move or copy them. TanCRM does not authenticate portal users or send campaigns. Staff inspection requires both CMS and CRM read grants. Staff mutations require both read and write grants. Configure `resolvePortalPrincipalId` to resolve an authorized staff selection to a stable host principal ID; do not return an email or credential.
+
+```ts
+tancrm({
+  authorize: ({ userId, action }) => canAccessContacts(userId, action),
+  resolveSiteId: ({ userId, request }) => resolveStaffSite(userId, request),
+  resolvePortalPrincipalId: ({ siteId, contactId, principalRef }) =>
+    resolveActivePortalPrincipal(siteId, contactId, principalRef),
+});
+```
+
+A consent event must include its purpose, channel, decision, decision time and bounded opaque evidence reference. Replaying an unchanged event returns the saved event; changing a payload under the same key conflicts.
+
+For source-recorded consent, use the server-only `recordVerifiedMarketingConsent` helper with a configured source verifier. The verifier must authenticate the original request and return a stable source subject, event key, purpose, channel, decision time and opaque evidence reference. TanCRM resolves the contact only through that source's active verified identity link, checks source state again in the write transaction and denies an unlinked, ambiguous or revoked subject. Do not accept a browser-supplied contact ID or use email as proof.
+
+```ts
+import { recordVerifiedMarketingConsent } from "tancrm/server";
+
+const event = await recordVerifiedMarketingConsent(
+  request,
+  { siteId, sourceId: "forms", instanceId: "website-forms" },
+  (originalRequest, scope) => verifyFormConsent(originalRequest, scope),
+  (scope) => (isConfiguredAndActive(scope) ? "active" : "revoked"),
+);
+```
 
 ## Add the optional staff directory
 
@@ -99,7 +180,7 @@ The runner starts the built TanStack Start fixture on `127.0.0.1:4179`. It uses 
 
 ## Contact permissions
 
-Use one isolated store per site. The CMS must include contacts in the staff session’s scope. Every operation requires `content.read`. Saving also requires `content.write`, including for custom CMS roles. TanCRM also checks the host grants below.
+Use one isolated store per site. The CMS must include contacts in the staff session’s scope. Every operation requires `content.read`. Saving also requires `content.write`, including for custom CMS roles. TanCRM also checks the host grants below. Source-recorded consent additionally requires an active configured source and an active verified identity link.
 
 | Current site grants    | Get and search | Create and update |
 | ---------------------- | -------------- | ----------------- |
