@@ -29,6 +29,22 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
     await source.seedLink("ambiguous-subject", fixture.contactB.id);
   }
 
+  const portalGrant = await fixture.call("tancrmCreatePortalGrant", {
+    contactId: fixture.contactA.id,
+    principalRef: "host-principal-s5-a",
+  });
+  expect(portalGrant.status).toBe(200);
+  const consent = await fixture.call("tancrmRecordMarketingConsent", {
+    contactId: fixture.contactA.id,
+    eventKey: "s5-consent-a",
+    purpose: "product-updates",
+    channel: "email",
+    decision: "granted",
+    occurredAt: "2026-12-21T17:00:00.000Z",
+    evidenceRef: "evidence:s5-fixture-a",
+  });
+  expect(consent.status).toBe(200);
+
   const contactsBefore = [
     await getContact(fixture.contactA.id),
     await getContact(fixture.contactB.id),
@@ -96,6 +112,11 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
         replayed: true,
       });
     }
+    const afterSource = await fixture.counts();
+    expect(await getContact(fixture.contactA.id)).toEqual(contactsBefore[0]);
+    expect(await getContact(fixture.contactB.id)).toEqual(contactsBefore[1]);
+    expect(afterSource.portalGrants).toEqual(before.portalGrants);
+    expect(afterSource.consents).toEqual(before.consents);
   }
 
   const afterImmediateReplay = await fixture.counts();
@@ -109,6 +130,9 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
       );
       expect(result).toMatchObject({ ...expected.get(itemKey), replayed: true });
     }
+    const afterSourceReplay = await fixture.counts();
+    expect(afterSourceReplay.portalGrants).toEqual(before.portalGrants);
+    expect(afterSourceReplay.consents).toEqual(before.consents);
   }
 
   const afterRestartReplay = await fixture.counts();
@@ -120,10 +144,66 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
       .filter((row) => row.doc.disposition === "linked")
       .map((row) => row.doc.itemKey),
   ).toHaveLength(3);
+  for (const source of restartedSources) {
+    const sourceItems = afterRestartReplay.items.filter(
+      (row) => row.doc.sourceId === source.sourceId,
+    );
+    const sourceActivities = afterRestartReplay.activities.filter(
+      (row) => row.doc.sourceId === source.sourceId,
+    );
+    expect(sourceItems).toHaveLength(5);
+    expect(sourceItems.filter((row) => row.doc.disposition === "linked")).toHaveLength(1);
+    expect(sourceItems.filter((row) => row.doc.disposition === "pending")).toHaveLength(4);
+    expect(sourceActivities).toHaveLength(1);
+    expect(sourceActivities[0]?.doc.contactId).toBe(fixture.contactA.id);
+  }
   expect(
     afterRestartReplay.activities.every((row) => row.doc.contactId === fixture.contactA.id),
   ).toBe(true);
   expect(await getContact(fixture.contactA.id)).toEqual(contactsBefore[0]);
   expect(await getContact(fixture.contactB.id)).toEqual(contactsBefore[1]);
+  expect(afterRestartReplay.portalGrants).toEqual(before.portalGrants);
+  expect(afterRestartReplay.consents).toEqual(before.consents);
   expect(fixture.grants).toEqual(grantsBefore);
+
+  const pendingBySource = restartedSources.map((source) => {
+    const row = afterRestartReplay.items.find(
+      (item) => item.doc.itemKey === `${source.sourceId}-email-only`,
+    );
+    if (!row) throw new Error(`Missing pending ${source.name} S5 item.`);
+    return { sourceId: source.sourceId, id: row.id, itemKey: row.doc.itemKey };
+  });
+
+  fixture.grants.clear();
+  fixture.grants.add("write");
+  const deniedList = await fixture.call("tancrmListIncoming", { limit: 100, offset: 0 });
+  expect(deniedList.status).toBe(403);
+  const deniedListBody = await deniedList.text();
+  expect(deniedListBody).not.toContain("form-submission-email-only");
+  expect(deniedListBody).not.toContain("import-row-email-only");
+  expect(deniedListBody).not.toContain("store-event-email-only");
+  for (const pending of pendingBySource) {
+    const denied = await fixture.call("tancrmGetIncoming", { id: pending.id });
+    expect(denied.status).toBe(403);
+    const body = await denied.text();
+    expect(body).not.toContain(pending.itemKey);
+    expect(body).not.toContain("a@example.test");
+  }
+
+  fixture.grants.add("read");
+  const reviewList = await fixture.call("tancrmListIncoming", { limit: 100, offset: 0 });
+  expect(reviewList.status).toBe(200);
+  const reviewBody = (await reviewList.json()) as {
+    result: { items: Array<{ id: string; sourceId: string; email?: string }> };
+  };
+  for (const pending of pendingBySource) {
+    const listed = reviewBody.result.items.find((item) => item.id === pending.id);
+    expect(listed).toMatchObject({ id: pending.id, sourceId: pending.sourceId });
+    expect(listed).not.toHaveProperty("email");
+    const detail = await fixture.call("tancrmGetIncoming", { id: pending.id });
+    expect(detail.status).toBe(200);
+    expect(await detail.json()).toMatchObject({
+      result: { id: pending.id, sourceId: pending.sourceId, disposition: "pending" },
+    });
+  }
 });
