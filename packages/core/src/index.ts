@@ -26,6 +26,26 @@ import {
   opaqueReferenceSchema,
   sourceContextSchema,
 } from "./incoming-model.ts";
+import { companyAssociationCollection, companyCollection } from "./company-model.ts";
+import {
+  associateCompany,
+  associateCompanyInput,
+  companyContactsInput,
+  companyCreateInput,
+  companyGetInput,
+  companySearchOperationInput,
+  companyUpdateInput,
+  contactCompaniesInput,
+  getCompany,
+  listCompanyContacts,
+  listContactCompanies,
+  removeCompany,
+  removeCompanyInput,
+  saveCompany,
+  searchCompanies,
+  unlinkCompany,
+  unlinkCompanyInput,
+} from "./companies.ts";
 
 type Action = "read" | "write";
 export interface TancrmOptions {
@@ -60,7 +80,11 @@ export function tancrm(options: TancrmOptions) {
     );
   }
 
-  async function staff({ actor, request, session }: CmsOpContext, action: Action) {
+  async function staff(
+    { actor, request, session }: CmsOpContext,
+    action: Action,
+    requiredCollections: ReadonlyArray<string> = [contactCollection.name],
+  ) {
     const userId = session.user?.id;
     const allowed =
       getCmsConfig().auth?.getUser &&
@@ -72,7 +96,8 @@ export function tancrm(options: TancrmOptions) {
       hasPermission(session, "content.read") &&
       !session.agent &&
       !session.scope?.apiKeyId &&
-      (!session.scope?.collections || session.scope.collections.includes(contactCollection.name)) &&
+      (!session.scope?.collections ||
+        requiredCollections.every((name) => session.scope?.collections?.includes(name))) &&
       (await options?.authorize?.({ userId, action: "read" })) === true &&
       (action === "read" || (await canWrite(session, userId)));
     if (!allowed || !userId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
@@ -152,6 +177,136 @@ export function tancrm(options: TancrmOptions) {
   });
 
   const ops = [
+    defineOp({
+      name: "tancrmCompanyAccess",
+      method: "POST",
+      access: "content.read",
+      description: "Check whether the current CRM reader can also save company records.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const userId = await staff(ctx, "read", [companyCollection.name]);
+        return { canWrite: await canWrite(ctx.session, userId) };
+      },
+    }),
+    defineOp({
+      name: "tancrmCreateCompany",
+      method: "POST",
+      access: "content.write",
+      description: "Create a private CRM company.",
+      input: companyCreateInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", [companyCollection.name]);
+        return saveCompany(await staffSite(ctx, userId), userId, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetCompany",
+      method: "POST",
+      access: "content.read",
+      description: "Read a private CRM company in the current site.",
+      input: companyGetInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", [companyCollection.name]);
+        return getCompany(await staffSite(ctx, userId), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmSearchCompanies",
+      method: "POST",
+      access: "content.read",
+      description: "Find private CRM companies by literal name, business email and status.",
+      input: companySearchOperationInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", [companyCollection.name]);
+        return searchCompanies(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateCompany",
+      method: "POST",
+      access: "content.write",
+      description: "Update private CRM company details at the observed revision.",
+      input: companyUpdateInput,
+      async run({ id, revision, ...details }, ctx) {
+        const userId = await staff(ctx, "write", [companyCollection.name]);
+        return saveCompany(await staffSite(ctx, userId), userId, details, { id, revision });
+      },
+    }),
+    defineOp({
+      name: "tancrmAssociateCompany",
+      method: "POST",
+      access: "content.write",
+      description: "Explicitly link one active contact with one active company.",
+      input: associateCompanyInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", [
+          contactCollection.name,
+          companyCollection.name,
+          companyAssociationCollection.name,
+        ]);
+        return associateCompany(await staffSite(ctx, userId), userId, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmUnlinkCompany",
+      method: "POST",
+      access: "content.write",
+      description: "Remove one explicitly selected person-company relationship.",
+      input: unlinkCompanyInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", [
+          contactCollection.name,
+          companyCollection.name,
+          companyAssociationCollection.name,
+        ]);
+        return unlinkCompany(await staffSite(ctx, userId), userId, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmCompanyContacts",
+      method: "POST",
+      access: "content.read",
+      description: "List a company's active contact relationships by stable page.",
+      input: companyContactsInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", [
+          contactCollection.name,
+          companyCollection.name,
+          companyAssociationCollection.name,
+        ]);
+        return listCompanyContacts(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmContactCompanies",
+      method: "POST",
+      access: "content.read",
+      description: "List one contact's active company relationships by stable page.",
+      input: contactCompaniesInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", [
+          contactCollection.name,
+          companyCollection.name,
+          companyAssociationCollection.name,
+        ]);
+        return listContactCompanies(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmRemoveCompany",
+      method: "POST",
+      access: "content.write",
+      description: "Remove a private CRM company and close its active contact relationships.",
+      input: removeCompanyInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", [
+          contactCollection.name,
+          companyCollection.name,
+          companyAssociationCollection.name,
+        ]);
+        return removeCompany(await staffSite(ctx, userId), userId, input);
+      },
+    }),
     defineOp({
       name: "tancrmContactAccess",
       method: "POST",

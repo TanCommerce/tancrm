@@ -1,6 +1,6 @@
 # TanCRM
 
-A native CRM plugin for [TanStack CMS](https://github.com/TanStack/cms). Authorized staff can create, find and update private contacts through the HTTP operations or an optional React directory. It runs without a store. The optional TanCommerce integration is planned.
+A native CRM plugin for [TanStack CMS](https://github.com/TanStack/cms). Authorized staff can create, find and update private people and company records, and explicitly link people to companies. Contact and company screens are available as optional React components. The optional TanCommerce integration remains separate.
 
 ## Try the local package
 
@@ -143,9 +143,9 @@ const event = await recordVerifiedMarketingConsent(
 );
 ```
 
-## Add the optional staff directory
+## Add the optional staff screens
 
-The private `@tancrm/react` workspace package uses React 19. Keep the existing site routes, session provider, CMS admin shell and same-origin HTTP handler. Add the [Contacts navigation and route definition](tests/host/src/definition.ts) to the host’s plugins alongside `tancrmDefinition`. The [example host](tests/host/vite.config.ts) owns its homepage and mounts the CMS under `/staff`. Set the route path to match your own admin prefix.
+The private `@tancrm/react` workspace package uses React 19. Keep the existing site routes, session provider, CMS admin shell and same-origin HTTP handler. Add the Contacts and Companies navigation and route definitions from [the example host](tests/host/src/definition.ts) to your host alongside `tancrmDefinition`. The [example host](tests/host/vite.config.ts) mounts staff screens under `/staff`. Set the route paths to match your own admin prefix.
 
 ```tsx
 import { ContactDirectory } from "@tancrm/react";
@@ -163,7 +163,7 @@ export function ContactsRoute() {
 }
 ```
 
-Use [private, no-store route headers](tests/host/src/routes/contacts.tsx). Reset the route on sign-out or identity or site changes. Allow the [host navigation to wrap](tests/host/src/routes/staff.css) on narrow screens. Keep any recording, analytics, persistent query caches and service worker caches away from staff data. The directory keeps filters, results and drafts in memory. It clears them after a denied request. The server checks grants on each request.
+Use [private, no-store route headers](tests/host/src/routes/contacts.tsx). Reset the route on sign-out or identity or site changes. Allow the [host navigation to wrap](tests/host/src/routes/staff.css) on narrow screens. Keep any recording, analytics, persistent query caches and service worker caches away from staff data. The screens keep filters, results and drafts in memory and clear them after a denied request. The server checks grants on each request.
 
 Search by name or email, choose Lead or Customer and move between pages of 25 contacts. A stale edit leaves the draft visible until staff reload the current version. If a save response is lost, check the directory before entering the details again.
 
@@ -176,7 +176,27 @@ pnpm exec playwright install --only-shell chromium
 pnpm run test:browser
 ```
 
-The runner starts the built TanStack Start fixture on `127.0.0.1:4179`. It uses disposable PGlite data, test cookies and synthetic users to check the original article, Content route and contact workflows at desktop and 375 CSS pixels. Keep this test server local. Its identity fixture is unsuitable for production.
+The runner starts the built TanStack Start fixture on `127.0.0.1:4179`. It uses disposable PGlite data, test cookies and synthetic users to check the original article, Content route, contacts and company workflows at desktop and 375 CSS pixels. Keep this test server local. Its identity fixture is unsuitable for production.
+
+## Company records and relationships
+
+Company profiles are private, site-scoped records with lead/customer status, primary and secondary address fields, phone values and social identifiers. Company search matches name and business email literally and pages in stable ID order. Profile updates require the current revision; partial updates preserve omitted fields.
+
+| Operation                                                                                 | Purpose                                                                   |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `tancrmCompanyAccess`                                                                     | Check company read access and whether the current staff member can write. |
+| `tancrmCreateCompany`, `tancrmGetCompany`, `tancrmSearchCompanies`, `tancrmUpdateCompany` | Create, read, search and revision-update a company.                       |
+| `tancrmAssociateCompany`, `tancrmUnlinkCompany`                                           | Explicitly add or remove one person/company link by stable IDs.           |
+| `tancrmCompanyContacts`, `tancrmContactCompanies`                                         | Read stable pages of minimal linked-person or linked-company projections. |
+| `tancrmRemoveCompany`                                                                     | Tombstone one company and close its active links in the same transaction. |
+
+Linking never matches on name or email. Repeating an active pair returns the existing link; re-adding an unlinked pair creates a new attributed history record. Removing a company preserves people and their links to other companies. Portal grants and marketing consent are not granted by a company relationship.
+
+The company directory is available at `/staff/companies` in the example host. The contact detail embeds its company links; company detail lists associated people. Cancel and confirm are keyboard operable, confirmation returns focus, removal keeps the directory filter, and denied relationship reads clear the private contact view.
+
+Company reads need current CMS `content.read` and CRM read grants. Company profile writes need both read grants and both write grants. Relationship operations also require the staff session to include the contact, company and association collections; company-only scoped sessions cannot resolve person links. Mutations require writable atomic CMS Postgres storage and collection locks. PGlite host tests cover this boundary; multi-process or hosted Postgres is not yet verified.
+
+The company operations and screen are native TanCRM workflows. They do not demonstrate direct Jetpack CRM, WooCommerce or other service compatibility. The outcomes index records the company profile, relationship and removal work as partial until each bundled baseline obligation has full local, packed, host, hosted and release evidence plus independent review.
 
 ## Contact permissions
 
@@ -201,7 +221,7 @@ After an update commits a different normalized address, another person can immed
 - Use trusted host staff authentication. Demo mode, anonymous requests, agent sessions and API keys cannot substitute for a granted staff user. Keep client identity separate.
 - Records stay unpublished. Generic content access is closed. The host must protect database access, backups, server extensions, request logs and event handlers. Explicit create or update webhooks that can receive contacts block writes until scoped to other collections.
 - The write path requires an atomic, writable CMS PostgreSQL adapter with collection locks. Local proof covers PGlite. Multi-process PostgreSQL, hosted deployments and production identity providers remain unverified.
-- The first workflow requires a name and primary email. It supports lead and customer. Additional lifecycle states, aliases, companies, tasks, forms, client access, quotes, invoicing, imports and store synchronization are future work.
+- Contact records require a name and primary email. They support lead and customer. Additional lifecycle states, aliases, custom fields, tags, tasks, forms, client access, quotes, invoicing, imports and store synchronization remain future work.
 
 ## Parity tracking
 

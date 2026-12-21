@@ -179,6 +179,35 @@
 .tancrm .tc-editor [aria-invalid="true"] {
   border-color: var(--cms-admin-danger, #ba2424);
 }
+.tancrm .tc-company-editor .tc-field {
+  display: grid;
+  gap: 0.45rem;
+}
+.tancrm .tc-profile-entry {
+  display: contents;
+}
+.tancrm .tc-relationships {
+  margin-top: 1.5rem;
+}
+.tancrm .tc-relationships ul {
+  margin: 0.8rem 0 1rem;
+}
+.tancrm .tc-relationships li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+}
+.tancrm .tc-relationships li > span:first-child {
+  margin-right: auto;
+}
+.tancrm .tc-relationship-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  max-width: 36rem;
+  margin-top: 1rem;
+}
 .tancrm .tc-actions {
   display: flex;
   gap: 0.6rem;
@@ -192,6 +221,18 @@
 }
 .tancrm button.tc-primary:hover {
   filter: brightness(0.92);
+}
+.tancrm button.tc-danger {
+  color: var(--cms-admin-danger, #a11);
+  border-color: currentColor;
+}
+.tancrm .tc-confirm {
+  max-width: 40rem;
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--cms-admin-danger, #a11);
+  border-radius: 0.75rem;
+  background: var(--tc-card);
 }
 .tancrm button:disabled {
   opacity: 0.6;

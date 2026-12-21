@@ -30,7 +30,12 @@ function start() {
     storage: createPgliteStorage,
     blockTypes: [],
     auth: { getUser: () => ({ id: "local-test", role: "admin" }) },
-    plugins: [tancrm({ authorize: ({ userId }) => userId === "local-test" })],
+    plugins: [
+      tancrm({
+        authorize: ({ userId }) => userId === "local-test",
+        resolveSiteId: () => "consumer-site",
+      }),
+    ],
   });
 }
 async function post(name, input) {
@@ -53,6 +58,53 @@ try {
     email: "consumer@example.test",
   });
   assert.equal(saved.status, "lead");
+  const company = await post("tancrmCreateCompany", {
+    name: "Packed Consumer Company",
+    email: "company@consumer.example.test",
+  });
+  assert.equal(company.status, "lead");
+  assert.equal((await post("tancrmGetCompany", { id: company.id })).name, company.name);
+  const companySearch = await post("tancrmSearchCompanies", {
+    query: "Packed Consumer",
+    limit: 10,
+  });
+  assert.deepEqual(
+    companySearch.items.map((item) => item.id),
+    [company.id],
+  );
+  const updatedCompany = await post("tancrmUpdateCompany", {
+    id: company.id,
+    revision: company.revision,
+    city: "Lagos",
+  });
+  assert.equal(updatedCompany.city, "Lagos");
+  assert.equal(updatedCompany.revision, company.revision + 1);
+  const association = await post("tancrmAssociateCompany", {
+    contactId: saved.id,
+    companyId: company.id,
+  });
+  assert.equal(association.state, "active");
+  assert.deepEqual(
+    (await post("tancrmContactCompanies", { contactId: saved.id, limit: 10 })).items.map(
+      (item) => item.companyId,
+    ),
+    [company.id],
+  );
+  assert.deepEqual(
+    (await post("tancrmCompanyContacts", { companyId: company.id, limit: 10 })).items.map(
+      (item) => item.contactId,
+    ),
+    [saved.id],
+  );
+  const removed = await post("tancrmRemoveCompany", {
+    id: company.id,
+    revision: updatedCompany.revision,
+  });
+  assert.equal(removed.deletedBy, "local-test");
+  assert.equal(
+    (await post("tancrmContactCompanies", { contactId: saved.id, limit: 10 })).items.length,
+    0,
+  );
   await closeStore();
   start();
   assert.deepEqual(await post("tancrmGetContact", { id: saved.id }), saved);
