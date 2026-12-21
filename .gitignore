@@ -1,0 +1,29 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+*.tmp
+.env*
+!.env.example
+.dev.vars*
+.data/
+.tanstack-cms/
+*.tgz
+.DS_Store
+.vscode/
+.idea/
+
+# Match the local-only Spec Kit workflow.
+/specs/
+/.specify/*
+!/.specify/memory/
+/.specify/memory/*
+!/.specify/memory/constitution.md
+/.agents/skills/speckit*
+.tanstack-cms-build-*/
+
+# Isolated delivery branches and local editor files
+/.worktrees/
+*.swp
+Thumbs.db
