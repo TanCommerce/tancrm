@@ -1,0 +1,33 @@
+{
+  "name": "@tancrm/react",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Optional staff contacts screen for TanStack CMS",
+  "files": [
+    "dist",
+    "src/styles.css"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "build": "vp pack"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "tsrs": "7.1.0",
+    "vite-plus": "1.11.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

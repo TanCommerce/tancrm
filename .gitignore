@@ -27,3 +27,12 @@ coverage/
 /.worktrees/
 *.swp
 Thumbs.db
+
+# Generated browser test host and evidence
+/tests/host/.tanstack/
+/tests/host/src/routeTree.gen.ts
+/tests/host/.generated/
+/tests/host/.output/
+/test-results/
+/playwright-report/
+/output/playwright/

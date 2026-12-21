@@ -72,6 +72,36 @@ try {
     root,
   );
   process.stdout.write("Packed TanCRM consumer passed.\n");
+
+  // Install the optional screen only after verifying the headless consumer.
+  run("pnpm", ["pack", "--out", join(work, "react.tgz")], join(root, "packages/react"));
+  run("pnpm", [
+    "add",
+    "--ignore-scripts",
+    "--prefer-offline",
+    "file:react.tgz",
+    "react@19.3.1",
+    "react-dom@19.3.1",
+    "@types/react@19.3.4",
+  ]);
+  run("pnpm", ["peers", "check"]);
+  writeFileSync(
+    join(work, "screen.mjs"),
+    `
+    import assert from "node:assert/strict";
+    import { readFileSync } from "node:fs";
+    import { createElement } from "react";
+    import { renderToString } from "react-dom/server";
+    import { ContactDirectory } from "@tancrm/react";
+    const html = renderToString(createElement(ContactDirectory));
+    assert.match(html, /Contact directory/);
+    assert.doesNotMatch(html, /Add contact|Edit contact|@example/);
+    const style = new URL(import.meta.resolve("@tancrm/react/styles.css"));
+    assert.match(readFileSync(style, "utf8"), /\\.tancrm/);
+  `,
+  );
+  run(process.execPath, ["screen.mjs"]);
+  process.stdout.write("Packed React consumer passed.\n");
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

@@ -24,5 +24,9 @@ jobs:
         run: node scripts/prepare-cms.mjs
       - name: Install workspace
         run: pnpm install --frozen-lockfile
-      - name: Check, test, build and verify the packed consumer
+      - name: Check, test, build and verify the packed consumers
         run: pnpm run ready
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Verify the built staff host on desktop and mobile
+        run: pnpm exec playwright test

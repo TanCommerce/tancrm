@@ -13,20 +13,29 @@ import { fileURLToPath } from "node:url";
 
 const revision = "41e86d5baadbfb75f15354a5ce45a790b9bb54e6";
 const destination = fileURLToPath(new URL("../.tanstack-cms", import.meta.url));
-const packages = ["core", "store-postgres", "api"];
+const packages = ["core", "store-postgres", "api", "ui-react"];
 const marker = join(destination, "revision");
-if (existsSync(destination)) {
-  if (
-    existsSync(marker) &&
-    readFileSync(marker, "utf8").trim() === revision &&
-    packages.every((name) => existsSync(join(destination, name, "dist", "index.js")))
-  ) {
+const extending = existsSync(destination);
+if (extending) {
+  const matches = existsSync(marker) && readFileSync(marker, "utf8").trim() === revision;
+  const missing = packages.filter(
+    (name) => !existsSync(join(destination, name, "dist", "index.js")),
+  );
+  if (matches && missing.length === 0) {
     process.stdout.write("Pinned CMS is already prepared.\n");
     process.exit(0);
   }
-  throw new Error(
-    "Existing .tanstack-cms is incomplete or uses another revision. Move it aside to prepare again.",
-  );
+  // Older builds contain just the three headless packages. Never overwrite an existing package.
+  if (
+    !matches ||
+    missing.length !== 1 ||
+    missing[0] !== "ui-react" ||
+    existsSync(join(destination, "ui-react"))
+  ) {
+    throw new Error(
+      "Existing .tanstack-cms is incomplete or uses another revision. Move it aside to prepare again.",
+    );
+  }
 }
 
 const work = mkdtempSync(destination + "-build-");
@@ -43,7 +52,7 @@ try {
   run("git", ["checkout", "--detach", revision]);
   run("pnpm", [
     "--filter",
-    "@tanstack/cms-api...",
+    "@tanstack/cms-ui-react...",
     "--filter",
     "@tanstack/cms-store-postgres...",
     "install",
@@ -58,7 +67,8 @@ try {
     run("tar", ["-xzf", archive, "--strip-components=1", "-C", join(output, name)]);
   }
   writeFileSync(join(output, "revision"), revision + "\n");
-  renameSync(output, destination);
+  if (extending) renameSync(join(output, "ui-react"), join(destination, "ui-react"));
+  else renameSync(output, destination);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

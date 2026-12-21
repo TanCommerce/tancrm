@@ -1,0 +1,303 @@
+import { Editor } from "./editor.tsx";
+import { useEffect, useRef, useState } from "react";
+import { access, contact, post, RequestError, results, type Contact } from "./api.ts";
+
+interface Filter {
+  query: string;
+  status: string;
+  offset: number;
+}
+const initial = { query: "", status: "", offset: 0 };
+const limit = 25;
+type Page = { kind: "list"; items: Contact[]; hasMore: boolean; canWrite: boolean };
+type View =
+  | Page
+  | { kind: "editor"; person?: Contact; request: number }
+  | { kind: "uncertain" | "loading" | "opening" | "missing" | "denied" | "start" }
+  | { kind: "error"; id?: string }
+  | { kind: "detail"; person: Contact; canWrite: boolean };
+
+function Status({ person }: { person: Contact }) {
+  return (
+    <span className={"tc-tag tc-" + person.status}>
+      {person.status === "lead" ? "Lead" : "Customer"}
+    </span>
+  );
+}
+
+export function ContactDirectory() {
+  const [filter, setFilter] = useState<Filter>(initial);
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState<View>({ kind: "start" });
+  const version = useRef(0);
+  const focusAction = useRef(false);
+  const action = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusRow = useRef<string | undefined>(undefined);
+
+  function deny() {
+    version.current++;
+    focusAction.current = false;
+    focusRow.current = undefined;
+    setFilter(initial);
+    setQuery("");
+    setView({ kind: "denied" });
+  }
+  async function load(next: Filter, id?: string) {
+    const request = ++version.current;
+    setFilter(next);
+    setView({ kind: id ? "opening" : "loading" });
+    try {
+      const [permission, data] = await Promise.all([
+        post("ContactAccess", {}, access, deny),
+        id
+          ? post("GetContact", { id }, contact, deny)
+          : post(
+              "SearchContacts",
+              { ...next, status: next.status || undefined, limit },
+              results,
+              deny,
+            ),
+      ]);
+      if (request !== version.current) return;
+      if ("items" in data) {
+        if (next.offset && !data.items.length) {
+          return void load({ ...next, offset: next.offset - limit });
+        }
+        setView({ kind: "list", ...data, ...permission });
+      } else {
+        setView({ kind: "detail", person: data, ...permission });
+      }
+    } catch (error) {
+      if (request !== version.current) return;
+      if (id && error instanceof RequestError && error.status === 404) setView({ kind: "missing" });
+      else setView({ kind: "error", id });
+    }
+  }
+  useEffect(() => {
+    void load(initial);
+    // Clear private state before a page can enter the browser's back-forward cache.
+    window.addEventListener("pagehide", deny);
+    return () => {
+      version.current++;
+      window.removeEventListener("pagehide", deny);
+    };
+  }, []);
+  useEffect(() => {
+    if (focusAction.current && action.current) {
+      focusAction.current = false;
+      action.current.focus();
+    } else if (
+      view.kind === "detail" ||
+      view.kind === "missing" ||
+      view.kind === "denied" ||
+      view.kind === "uncertain"
+    )
+      heading.current?.focus();
+  }, [view.kind]);
+
+  function edit(person?: Contact) {
+    setView({ kind: "editor", person, request: ++version.current });
+  }
+  function search(status: string) {
+    focusRow.current = undefined;
+    void load({ status, query: query.trim(), offset: 0 });
+  }
+  const filtered = Boolean(filter.status || filter.query);
+  const list = view.kind === "list" || view.kind === "loading";
+  const title =
+    view.kind === "detail"
+      ? view.person.name
+      : view.kind === "editor"
+        ? view.person
+          ? "Edit contact"
+          : "Add contact"
+        : "Contacts";
+  return (
+    <section className="tancrm" aria-label="Contact directory">
+      {view.kind === "detail" || view.kind === "missing" ? (
+        <button className="tc-back" type="button" onClick={() => void load(filter)}>
+          ← Back to contacts
+        </button>
+      ) : null}
+      <div className="tc-heading">
+        <h1 tabIndex={-1} ref={heading}>
+          {title}
+        </h1>
+        {view.kind === "list" && view.canWrite ? (
+          <button ref={action} className="tc-primary" onClick={() => edit()}>
+            Add contact
+          </button>
+        ) : null}
+        {view.kind === "detail" && view.canWrite ? (
+          <button ref={action} className="tc-primary" onClick={() => edit(view.person)}>
+            Edit contact
+          </button>
+        ) : null}
+      </div>
+      {view.kind === "editor" ? (
+        <Editor
+          person={view.person}
+          onCancel={() => {
+            focusAction.current = true;
+            void load(filter, view.person?.id);
+          }}
+          onReload={() => void load(filter, view.person?.id)}
+          onDenied={deny}
+          onSaved={(person) => {
+            if (view.request === version.current)
+              setView({ kind: "detail", person, canWrite: true });
+          }}
+          onMissing={() => {
+            if (view.request === version.current) setView({ kind: "missing" });
+          }}
+          onUncertain={() => {
+            if (view.request === version.current) setView({ kind: "uncertain" });
+          }}
+        />
+      ) : null}
+      {view.kind === "uncertain" ? (
+        <>
+          <p role="alert">
+            We could not confirm your save. Check the directory before trying again.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              void load(initial);
+            }}
+          >
+            Check directory
+          </button>
+        </>
+      ) : null}
+      {view.kind === "denied" ? (
+        <>
+          <p role="alert">Access denied. You need permission to read contacts.</p>
+          <button type="button" onClick={() => void load(initial)}>
+            Check access
+          </button>
+        </>
+      ) : null}
+      {view.kind === "error" ? (
+        <>
+          <p role="alert">Unable to load contacts. Check your connection and try again.</p>
+          <button type="button" onClick={() => void load(filter, view.id)}>
+            Retry
+          </button>
+        </>
+      ) : null}
+      {view.kind === "start" || view.kind === "opening" ? <p role="status">Loading…</p> : null}
+      {view.kind === "missing" ? <p role="alert">Contact no longer available.</p> : null}
+      {view.kind === "detail" ? (
+        <dl className="tc-profile">
+          <dt>Primary email</dt>
+          <dd>{view.person.email}</dd>
+          <dt>Status</dt>
+          <dd>
+            <Status person={view.person} />
+          </dd>
+        </dl>
+      ) : null}
+      {list ? (
+        <form
+          className="tc-tools"
+          autoComplete="off"
+          onSubmit={(e) => {
+            e.preventDefault();
+            search(filter.status);
+          }}
+        >
+          <input
+            type="search"
+            aria-label="Search contacts"
+            placeholder="Search by name or email"
+            maxLength={160}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <button type="submit">Search</button>
+          <select
+            aria-label="Filter by status"
+            value={filter.status}
+            onChange={(e) => search(e.target.value)}
+          >
+            <option value="">All statuses</option>
+            <option value="lead">Lead</option>
+            <option value="customer">Customer</option>
+          </select>
+          {filtered || query ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                void load(initial);
+              }}
+            >
+              Clear filters
+            </button>
+          ) : null}
+        </form>
+      ) : null}
+      {view.kind === "loading" ? <p role="status">Loading contacts…</p> : null}
+      {view.kind === "list" ? (
+        view.items.length ? (
+          <>
+            <ul aria-label="Contacts">
+              {view.items.map((person) => (
+                <li key={person.id}>
+                  <button
+                    type="button"
+                    ref={(node) => {
+                      if (node && focusRow.current === person.id) {
+                        node.focus();
+                        focusRow.current = undefined;
+                      }
+                    }}
+                    onClick={() => {
+                      focusRow.current = person.id;
+                      void load(filter, person.id);
+                    }}
+                  >
+                    <span className="tc-avatar" aria-hidden="true">
+                      {person.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="tc-name">{person.name}</span>
+                    <span className="tc-email">{person.email}</span>
+                    <Status person={person} />
+                    <span aria-hidden="true" className="tc-arrow">
+                      ›
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <nav aria-label="Contact pages">
+              <span role="status">Page {filter.offset / limit + 1}</span>
+              {filter.offset > 0 ? (
+                <button onClick={() => void load({ ...filter, offset: filter.offset - limit })}>
+                  Previous
+                </button>
+              ) : null}
+              {view.hasMore && filter.offset < 1_000_000 ? (
+                <button onClick={() => void load({ ...filter, offset: filter.offset + limit })}>
+                  Next
+                </button>
+              ) : null}
+            </nav>
+          </>
+        ) : (
+          <div className="tc-empty" role="status">
+            <h2>{filtered ? "No matching contacts" : "No contacts yet"}</h2>
+            {filtered ? (
+              <p>Try a different name, email or status.</p>
+            ) : view.canWrite ? (
+              <p>Choose Add contact to register your first lead.</p>
+            ) : null}
+          </div>
+        )
+      ) : null}
+    </section>
+  );
+}

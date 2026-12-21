@@ -7,7 +7,14 @@
     "noEmit": true,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
-    "types": ["node"]
+    "types": ["node"],
+    "jsx": "react-jsx"
   },
-  "include": ["vite.config.ts", "packages/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "packages/**/*.ts",
+    "packages/**/*.tsx",
+    "tests/browser/*.ts",
+    "playwright.config.ts"
+  ]
 }
