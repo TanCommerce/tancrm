@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { createCmsApiHandler } from "@tanstack/cms-api/http";
 import { defineCms } from "@tanstack/cms-core";
 import { defineCmsDefinition } from "@tanstack/cms-core/definition";
 import { closeStore, getStorage } from "@tanstack/cms-core/server";
@@ -11,6 +12,8 @@ import {
   activityCollection,
   identityLinkCollection,
   incomingCollection,
+  marketingConsentCollection,
+  portalGrantCollection,
 } from "../../src/incoming-model.ts";
 import { tancrmDefinition } from "../../src/definition.ts";
 import { tancrm } from "../../src/index.ts";
@@ -77,7 +80,17 @@ export async function setupIncomingFixture() {
       dataDir,
       storage: createPgliteStorage,
       auth: { getUser: () => ({ id: "incoming-reviewer", role: "admin" }) },
-      plugins: [tancrm({ authorize: ({ action }) => grants.has(action) })],
+      plugins: [
+        tancrm({
+          authorize: ({ action }) => grants.has(action),
+          resolveSiteId: ({ request }) => request?.headers.get("x-test-site") ?? siteA,
+          resolveSourceState: ({ siteId }) => sourceStates.get(siteId) ?? "revoked",
+          resolvePortalPrincipalId: ({ siteId, principalRef }) =>
+            siteId === siteA && principalRef.startsWith("host-principal-")
+              ? `${siteId}:${principalRef}`
+              : undefined,
+        }),
+      ],
       webhooks: [
         {
           url: "https://hooks.example.test/tancrm-fixture",
@@ -181,12 +194,34 @@ export async function setupIncomingFixture() {
 
   async function counts() {
     const storage = await getStorage();
-    const [items, activities, links] = await Promise.all([
+    const [items, activities, links, portalGrants, consents] = await Promise.all([
       storage.queryDocuments({ collections: [incomingCollection.name], limit: 100 }),
       storage.queryDocuments({ collections: [activityCollection.name], limit: 100 }),
       storage.queryDocuments({ collections: [identityLinkCollection.name], limit: 100 }),
+      storage.queryDocuments({ collections: [portalGrantCollection.name], limit: 100 }),
+      storage.queryDocuments({ collections: [marketingConsentCollection.name], limit: 100 }),
     ]);
-    return { items: items.items, activities: activities.items, links: links.items };
+    return {
+      items: items.items,
+      activities: activities.items,
+      links: links.items,
+      portalGrants: portalGrants.items,
+      consents: consents.items,
+    };
+  }
+
+  function call(name: string, input: object) {
+    return createCmsApiHandler()(
+      new Request(`https://host.example.test/api/cms/v1/ops/${name}`, {
+        method: "POST",
+        headers: {
+          origin: "https://host.example.test",
+          "content-type": "application/json",
+          "x-cms-read-mode": "edit",
+        },
+        body: JSON.stringify(input),
+      }),
+    );
   }
 
   async function cleanup() {
@@ -205,6 +240,7 @@ export async function setupIncomingFixture() {
     createAdapter,
     request,
     counts,
+    call,
     cleanup,
     restart,
     sourceStates,
