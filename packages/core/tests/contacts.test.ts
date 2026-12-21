@@ -19,6 +19,18 @@ const contact = z.strictObject({
   name: z.string(),
   email: z.string(),
   status: z.enum(["lead", "customer"]),
+  address1: z.string().optional(),
+  address2: z.string().optional(),
+  city: z.string().optional(),
+  county: z.string().optional(),
+  postcode: z.string().optional(),
+  country: z.string().optional(),
+  secondaryAddress1: z.string().optional(),
+  secondaryAddress2: z.string().optional(),
+  secondaryCity: z.string().optional(),
+  secondaryCounty: z.string().optional(),
+  secondaryPostcode: z.string().optional(),
+  secondaryCountry: z.string().optional(),
   revision: z.int().positive(),
 });
 const entry = z.object({ result: contact });

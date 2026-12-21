@@ -5,15 +5,42 @@ import { z } from "zod";
 import { contactCollection, contactStatuses } from "./definition.ts";
 
 const collection = contactCollection.name;
+const addressText = (max: number) => z.string().trim().max(max).optional();
 
 export const contactFields = {
   name: z.string().trim().min(1).max(160),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   status: z.enum(contactStatuses),
+  address1: addressText(200),
+  address2: addressText(200),
+  city: addressText(120),
+  county: addressText(120),
+  postcode: addressText(40),
+  country: addressText(120),
+  secondaryAddress1: addressText(200),
+  secondaryAddress2: addressText(200),
+  secondaryCity: addressText(120),
+  secondaryCounty: addressText(120),
+  secondaryPostcode: addressText(40),
+  secondaryCountry: addressText(120),
 };
 const fields = z.object(contactFields);
 const projection = fields.extend({ id: z.uuid(), revision: z.int().positive() });
 type Details = z.output<typeof fields>;
+const addressFieldNames = [
+  "address1",
+  "address2",
+  "city",
+  "county",
+  "postcode",
+  "country",
+  "secondaryAddress1",
+  "secondaryAddress2",
+  "secondaryCity",
+  "secondaryCounty",
+  "secondaryPostcode",
+  "secondaryCountry",
+] as const satisfies ReadonlyArray<keyof Details>;
 
 function view(id: string, doc: Record<string, unknown>) {
   return projection.parse({ ...doc, id, revision: doc._revision });
@@ -89,13 +116,22 @@ export async function saveContact(
     // Serialize the identity check with the commit, even if a host skipped a unique index.
     await tx.lockCollection(collection);
     const id = edit?.id ?? crypto.randomUUID();
+    let current: Awaited<ReturnType<typeof tx.getDocument>> = null;
     if (edit) {
-      const current = await tx.getDocument(collection, id);
+      current = await tx.getDocument(collection, id);
       if (!current || current.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
       if (current.doc._revision !== edit.revision)
         throw new CmsError("Contact changed. Reload before saving.", "CONFLICT", {
           reason: "STALE_REVISION",
         });
+    }
+    const nextDetails: Details = { ...details };
+    if (edit && current) {
+      for (const field of addressFieldNames) {
+        if (nextDetails[field] === undefined && typeof current.doc[field] === "string") {
+          nextDetails[field] = current.doc[field];
+        }
+      }
     }
     const matches = await tx.queryDocuments({
       collections: [collection],
@@ -110,7 +146,7 @@ export async function saveContact(
     const doc = await commitDocument(
       collection,
       id,
-      { ...details, published: false },
+      { ...nextDetails, published: false },
       {
         actor,
         expectedRevision: edit?.revision ?? 0,

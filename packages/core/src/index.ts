@@ -6,8 +6,17 @@ import {
   type IncomingIdentityProofVerifier,
   type IncomingSourceScope,
 } from "./incoming-adapter.ts";
-import { contactCollection, tancrmDefinition } from "./definition.ts";
+import {
+  contactAddressSettingsCollection,
+  contactCollection,
+  tancrmDefinition,
+} from "./definition.ts";
 import { contactFields, getContact, saveContact, searchInput, searchContacts } from "./contacts.ts";
+import {
+  getContactAddressSettings,
+  saveContactAddressSettings,
+  updateContactAddressSettingsInput,
+} from "./contact-address-settings.ts";
 import {
   createPortalGrant,
   createIdentityLink,
@@ -177,6 +186,28 @@ export function tancrm(options: TancrmOptions) {
   });
 
   const ops = [
+    defineOp({
+      name: "tancrmGetContactAddressSettings",
+      method: "POST",
+      access: "content.read",
+      description: "Read private CRM contact address settings for this site.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        await staff(ctx, "read", [contactAddressSettingsCollection.name]);
+        return getContactAddressSettings();
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateContactAddressSettings",
+      method: "POST",
+      access: "content.write",
+      description: "Update private CRM contact address settings at the observed revision.",
+      input: updateContactAddressSettingsInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "write", [contactAddressSettingsCollection.name]);
+        return saveContactAddressSettings(input, actor);
+      },
+    }),
     defineOp({
       name: "tancrmCompanyAccess",
       method: "POST",
