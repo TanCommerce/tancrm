@@ -1,0 +1,119 @@
+import { CmsError, getCmsConfig } from "@tanstack/cms-core";
+import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/server";
+import type { WhereClause } from "@tanstack/cms-core/storage";
+import { z } from "zod";
+import { contactCollection, contactStatuses } from "./definition.ts";
+
+const collection = contactCollection.name;
+
+export const contactFields = {
+  name: z.string().trim().min(1).max(160),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  status: z.enum(contactStatuses),
+};
+const fields = z.object(contactFields);
+const projection = fields.extend({ id: z.uuid(), revision: z.int().positive() });
+type Details = z.output<typeof fields>;
+
+function view(id: string, doc: Record<string, unknown>) {
+  return projection.parse({ ...doc, id, revision: doc._revision });
+}
+
+export async function getContact(id: string) {
+  const record = await (await getStorage()).getDocument(collection, id);
+  if (!record || record.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
+  return view(record.id, record.doc);
+}
+
+export const searchInput = z.strictObject({
+  query: z.string().trim().max(160).optional(),
+  status: contactFields.status.optional(),
+  offset: z.int().min(0).max(1_000_000).default(0),
+  limit: z.int().min(1).max(100).default(25),
+});
+
+export async function searchContacts({
+  query,
+  status,
+  offset,
+  limit,
+}: z.output<typeof searchInput>) {
+  const where: WhereClause[] = [];
+  if (status) where.push({ field: "status", value: status, scalar: true });
+  if (query)
+    where.push({
+      or: [
+        { field: "name", op: "contains", value: query },
+        { field: "email", op: "contains", value: query },
+      ],
+    });
+  const storage = await getStorage();
+  const { items } = await storage.queryDocuments({
+    collections: [collection],
+    where,
+    sort: { field: "id", dir: "asc" },
+    offset,
+    limit: limit + 1,
+  });
+  return {
+    items: items.slice(0, limit).map(({ id, doc }) => view(id, doc)),
+    hasMore: items.length > limit,
+  };
+}
+
+export async function saveContact(
+  details: Details,
+  actor: string,
+  edit?: { id: string; revision: number },
+) {
+  const unsafeHook = getCmsConfig().webhooks?.some(
+    (hook) =>
+      (!hook.collections || hook.collections.includes(collection)) &&
+      hook.events?.some((event) => event === "document.created" || event === "document.updated"),
+  );
+  if (unsafeHook)
+    throw new CmsError("Exclude CRM contacts from CMS webhooks before saving.", "NOT_CONFIGURED");
+  const storage = await getStorage();
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
+    throw new CmsError(
+      "Contact writes require writable atomic CMS Postgres storage.",
+      "STORAGE_CAPABILITY_MISSING",
+    );
+  }
+  return storage.transaction(async (tx) => {
+    if (!tx.lockCollection)
+      throw new CmsError(
+        "Contact writes require collection locking.",
+        "STORAGE_CAPABILITY_MISSING",
+      );
+    // Serialize the identity check with the commit, even if a host skipped a unique index.
+    await tx.lockCollection(collection);
+    const id = edit?.id ?? crypto.randomUUID();
+    if (edit) {
+      const current = await tx.getDocument(collection, id);
+      if (!current || current.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
+      if (current.doc._revision !== edit.revision)
+        throw new CmsError("Contact changed. Reload before saving.", "CONFLICT");
+    }
+    const matches = await tx.queryDocuments({
+      collections: [collection],
+      includeDeleted: true,
+      where: [{ field: "email", value: details.email, scalar: true }],
+      limit: 2,
+    });
+    if (matches.items.some((row) => row.id !== id))
+      throw new CmsError("A contact already uses this email.", "CONFLICT");
+    const doc = await commitDocument(
+      collection,
+      id,
+      { ...details, published: false },
+      {
+        actor,
+        expectedRevision: edit?.revision ?? 0,
+        expectedPendingVersion: 0,
+        ctx: systemContext("Authorized CRM staff save"),
+      },
+    );
+    return view(id, doc);
+  });
+}

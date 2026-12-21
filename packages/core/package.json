@@ -1,0 +1,39 @@
+{
+  "name": "tancrm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Private CRM workflows for TanStack CMS",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./definition": {
+      "types": "./dist/definition.d.mts",
+      "import": "./dist/definition.mjs"
+    }
+  },
+  "scripts": {
+    "test": "vp test run",
+    "build": "vp pack"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@tanstack/cms-api": "0.1.0",
+    "@tanstack/cms-core": "0.1.0",
+    "@tanstack/cms-store-postgres": "0.1.0",
+    "@types/node": "^26.6.12",
+    "tsrs": "7.1.0",
+    "vite-plus": "1.11.1"
+  },
+  "peerDependencies": {
+    "@tanstack/cms-core": "0.1.0"
+  }
+}

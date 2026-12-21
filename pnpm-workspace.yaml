@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+
+overrides:
+  "@tanstack/cms-core": file:.tanstack-cms/core
+  "@tanstack/cms-api": file:.tanstack-cms/api
+  "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
