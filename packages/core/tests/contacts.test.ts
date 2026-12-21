@@ -35,11 +35,13 @@ function setup() {
   });
   defineCms(defineCmsDefinition({ collections: [host], plugins: [tancrmDefinition] }), {
     blockTypes: [],
+    roles: { submitter: ["content.write"] },
     dataDir,
     storage: createPgliteStorage,
     auth: {
       getUser: ({ request }) => {
         const id = request?.headers.get("x-test-staff");
+        if (id === "submitter") return { id: "writer", role: "submitter" };
         // These fixtures deliberately reuse a granted ID to isolate each additional guard.
         if (id === "agent" || id === "key" || id === "limited" || id === "viewer") {
           return {
@@ -638,4 +640,90 @@ it("grants a released address to exactly one concurrent claimant", async () => {
   else await expectOnlyOwner(b);
   await expectOnlyOwner(current);
   await expectOnlyOwner(owner);
+});
+
+it("denies both saves with CMS write alone even when both CRM grants are current", async () => {
+  const saved = await create({ name: "Guard", email: "guard@example.test" });
+  const before = await contactState(saved.id);
+  for (const [operation, input] of [
+    ["tancrmCreateContact", { name: "New", email: "new-guard@example.test" }],
+    ["tancrmCreateContact", { name: "Duplicate", email: saved.email }],
+    ["tancrmUpdateContact", { ...saved, name: "Changed" }],
+    ["tancrmUpdateContact", { ...saved, revision: 99 }],
+  ] as const) {
+    const response = await call(operation, input, "submitter");
+    expect.soft(response.status).toBe(403);
+    expect.soft(await response.json()).toEqual({
+      error: { code: "FORBIDDEN", message: "CRM staff access required." },
+    });
+  }
+  expect(await contactState(saved.id)).toEqual(before);
+});
+
+it("returns only current contact access for an in-scope reader", async () => {
+  const access = "tancrmContactAccess";
+  for (const [user, canWrite] of [
+    ["writer", true],
+    ["reader", false],
+    ["viewer", false],
+  ] as const) {
+    const response = await call(access, {}, user);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toEqual({ result: { canWrite } });
+  }
+  grants.clear();
+  await expectForbidden(access, {});
+  grants.add("write");
+  await expectForbidden(access, {});
+  grants.add("read");
+  expect(await (await call(access, {}, "staff")).json()).toEqual({ result: { canWrite: true } });
+  grants.delete("write");
+  expect(await (await call(access, {}, "staff")).json()).toEqual({ result: { canWrite: false } });
+  grants.clear();
+  await expectForbidden(access, {});
+});
+
+it("rejects invalid contact access requests before returning capabilities", async () => {
+  const access = "tancrmContactAccess";
+  for (const actor of ["visitor", "submitter", "agent", "key", "limited", "editor"]) {
+    const denied = await call(access, {}, actor);
+    expect([401, 403]).toContain(denied.status);
+    expect(await denied.text()).not.toContain("canWrite");
+  }
+  expect((await call(access, { canWrite: true })).status).toBe(400);
+  expect((await call(access, {}, "writer", "GET")).status).toBe(405);
+  expect((await call(access, {}, "writer", "POST", "https://elsewhere.example.test")).status).toBe(
+    403,
+  );
+});
+
+it("distinguishes contact conflicts only for authorized writers", async () => {
+  const a = await create({ name: "First", email: "first-conflict@example.test" });
+  const b = await create({ name: "Second", email: "second-conflict@example.test" });
+  expect((await call("tancrmUpdateContact", { ...a, name: "Winner" })).status).toBe(200);
+  const before = await contactState(a.id);
+  for (const [operation, input, reason] of [
+    [
+      "tancrmCreateContact",
+      { name: "New", email: " FIRST-conflict@EXAMPLE.test " },
+      "EMAIL_IN_USE",
+    ],
+    ["tancrmUpdateContact", { ...b, email: a.email }, "EMAIL_IN_USE"],
+    ["tancrmUpdateContact", { ...a, email: b.email }, "STALE_REVISION"],
+  ] as const) {
+    const response = await call(operation, input);
+    expect(response.status).toBe(409);
+    const body: unknown = await response.json();
+    expect.soft(body).toMatchObject({ error: { code: "CONFLICT", details: { reason } } });
+    const serialized = JSON.stringify(body);
+    for (const value of [a.email, b.email, a.id, b.id, "Winner"])
+      expect(serialized).not.toContain(value);
+    const denied = await call(operation, input, "reader");
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toEqual({
+      error: { code: "FORBIDDEN", message: "CRM staff access required." },
+    });
+  }
+  expect(await contactState(a.id)).toEqual(before);
 });

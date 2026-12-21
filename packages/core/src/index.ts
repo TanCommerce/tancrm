@@ -1,4 +1,4 @@
-import { CmsError, definePlugin, defineOp, getCmsConfig } from "@tanstack/cms-core";
+import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
 import { z } from "zod";
 import { contactCollection, tancrmDefinition } from "./definition.ts";
@@ -11,6 +11,13 @@ export interface TancrmOptions {
 }
 
 export function tancrm(options: TancrmOptions) {
+  async function canWrite(session: CmsOpContext["session"], userId: string) {
+    return (
+      hasPermission(session, "content.write") &&
+      (await options.authorize({ userId, action: "write" })) === true
+    );
+  }
+
   async function staff({ actor, request, session }: CmsOpContext, action: Action) {
     const userId = session.user?.id;
     const allowed =
@@ -20,15 +27,27 @@ export function tancrm(options: TancrmOptions) {
       session.isAuthenticated &&
       userId &&
       session.role &&
+      hasPermission(session, "content.read") &&
       !session.agent &&
       !session.scope?.apiKeyId &&
       (!session.scope?.collections || session.scope.collections.includes(contactCollection.name)) &&
       (await options?.authorize?.({ userId, action: "read" })) === true &&
-      (action === "read" || (await options.authorize({ userId, action: "write" })) === true);
+      (action === "read" || (await canWrite(session, userId)));
     if (!allowed || !userId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
     return userId;
   }
   const ops = [
+    defineOp({
+      name: "tancrmContactAccess",
+      method: "POST",
+      access: "content.read",
+      description: "Check whether the current CRM reader can also save contacts.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const userId = await staff(ctx, "read");
+        return { canWrite: await canWrite(ctx.session, userId) };
+      },
+    }),
     defineOp({
       name: "tancrmCreateContact",
       method: "POST",

@@ -93,7 +93,9 @@ export async function saveContact(
       const current = await tx.getDocument(collection, id);
       if (!current || current.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
       if (current.doc._revision !== edit.revision)
-        throw new CmsError("Contact changed. Reload before saving.", "CONFLICT");
+        throw new CmsError("Contact changed. Reload before saving.", "CONFLICT", {
+          reason: "STALE_REVISION",
+        });
     }
     const matches = await tx.queryDocuments({
       collections: [collection],
@@ -102,7 +104,9 @@ export async function saveContact(
       limit: 2,
     });
     if (matches.items.some((row) => row.id !== id))
-      throw new CmsError("A contact already uses this email.", "CONFLICT");
+      throw new CmsError("A contact already uses this email.", "CONFLICT", {
+        reason: "EMAIL_IN_USE",
+      });
     const doc = await commitDocument(
       collection,
       id,

@@ -52,24 +52,27 @@ export const cms = defineCms(definition, {
 
 Mount the host's CMS HTTP handler. Send JSON by POST with a valid staff session and trusted origin to `/api/cms/v1/ops/<operation>`. Use the response's `result` field. The update operation accepts the full contact returned by create or get, including its current revision.
 
-| Operation              | Example body                                                                                             | Result                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `tancrmCreateContact`  | `{"name":"Sam Example","email":"sam@example.test"}`                                                      | New lead with ID and revision    |
-| `tancrmGetContact`     | `{"id":"<saved UUID>"}`                                                                                  | Current private contact          |
-| `tancrmSearchContacts` | `{"query":"Sam","status":"lead","offset":0,"limit":25}`                                                  | Matching items and hasMore       |
-| `tancrmUpdateContact`  | `{"id":"<saved UUID>","revision":1,"name":"Sam Example","email":"sam@example.test","status":"customer"}` | Updated contact and new revision |
+| Operation              | Example body                                                                                             | Result                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `tancrmContactAccess`  | `{}`                                                                                                     | Whether this reader can write (`canWrite`) |
+| `tancrmCreateContact`  | `{"name":"Sam Example","email":"sam@example.test"}`                                                      | New lead with ID and revision              |
+| `tancrmGetContact`     | `{"id":"<saved UUID>"}`                                                                                  | Current private contact                    |
+| `tancrmSearchContacts` | `{"query":"Sam","status":"lead","offset":0,"limit":25}`                                                  | Matching items and hasMore                 |
+| `tancrmUpdateContact`  | `{"id":"<saved UUID>","revision":1,"name":"Sam Example","email":"sam@example.test","status":"customer"}` | Updated contact and new revision           |
 
-Search applies literal case-insensitive matching to name and email before paging by ID. The default limit is 25, maximum 100. An email collision or stale edit returns 409. Reopen the contact and reconcile before retrying. A manual create never silently merges records.
+Search applies literal case-insensitive matching to name and email before paging by ID. The default limit is 25, maximum 100. An email collision or stale edit returns 409. For `error.details.reason` equal to `EMAIL_IN_USE`, correct the address. For `STALE_REVISION`, reload the current record and reconcile before retrying. Treat other conflicts conservatively and check the result of an uncertain save before resubmitting. A manual create never silently merges records.
 
 ## Contact permissions
 
-Use one isolated store per site. The CMS must authorize the operation and include contacts in the staff session’s scope. TanCRM also checks the host grants below.
+Use one isolated store per site. The CMS must include contacts in the staff session’s scope. Every operation requires `content.read`. Saving also requires `content.write`, including for custom CMS roles. TanCRM also checks the host grants below.
 
 | Current site grants    | Get and search | Create and update |
 | ---------------------- | -------------- | ----------------- |
 | Neither or write alone | Denied         | Denied            |
 | Read alone             | Allowed        | Denied            |
 | Read and write         | Allowed        | Allowed           |
+
+Use `tancrmContactAccess` to show edit controls only when `canWrite` is true. It requires the same access as search. Every save rechecks current permissions and grants.
 
 A read grant covers all contacts on that site. Both writes return the saved record, so they require both grants. Missing grants produce the same denial for new and existing contacts before checking for duplicates or revision conflicts.
 
