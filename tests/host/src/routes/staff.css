@@ -1,0 +1,5 @@
+@media (max-width: 760px) {
+  header:has(+ main .tancrm) nav {
+    flex-wrap: wrap;
+  }
+}

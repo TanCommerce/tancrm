@@ -1,0 +1,27 @@
+import { defineConfig } from "vite-plus";
+import { tanstackCms } from "@tanstack/cms-ui-react/vite";
+import { createRoutes } from "@tanstack/cms-ui-react/virtual-routes";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { index } from "@tanstack/virtual-file-routes";
+import { definition } from "./src/definition.ts";
+
+export default defineConfig({
+  plugins: [
+    tanstackCms(),
+    tailwindcss(),
+    tanstackStart({
+      router: {
+        virtualRouteConfig: createRoutes(definition, {
+          public: false,
+          custom: [index("./index.tsx")],
+          admin: ["content"],
+          api: ["apiV1"],
+        }),
+      },
+    }),
+    react(),
+  ],
+  ssr: { noExternal: ["tancrm"] },
+});

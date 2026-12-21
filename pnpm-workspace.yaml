@@ -1,7 +1,10 @@
 packages:
   - packages/*
+  - tests/host
 
 overrides:
   "@tanstack/cms-core": file:.tanstack-cms/core
   "@tanstack/cms-api": file:.tanstack-cms/api
   "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
+  "@tanstack/cms-ui-react": file:.tanstack-cms/ui-react
+  "vite@*": npm:@voidzero-dev/vite-plus-core@8.4.4001
