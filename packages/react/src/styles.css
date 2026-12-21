@@ -166,11 +166,38 @@
   border: 1px solid var(--tc-border);
   border-radius: 0.85rem;
 }
+.tancrm .tc-editor fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0.85rem 0 0;
+  padding: 1rem;
+  border: 1px solid var(--tc-border);
+  border-radius: 0.65rem;
+}
+.tancrm .tc-editor legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
 .tancrm .tc-editor label {
   font-weight: 550;
 }
 .tancrm .tc-editor label:not(:first-child) {
   margin-top: 0.65rem;
+}
+.tancrm .tc-settings-editor .tc-check {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.tancrm .tc-settings-editor input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-width: 1.2rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--tc-accent);
 }
 .tancrm .tc-editor [role="alert"] {
   margin: 0;

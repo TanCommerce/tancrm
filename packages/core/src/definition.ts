@@ -1,4 +1,5 @@
 import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/definition";
+import { privateSystemCollection } from "./incoming-model.ts";
 import { companyCollections } from "./company-model.ts";
 import { incomingCollections } from "./incoming-model.ts";
 
@@ -36,9 +37,69 @@ export const contactCollection = defineCollection({
       defaultValue: "lead",
       access: privateField,
     },
+    { name: "address1", label: "Address line 1", type: "text", access: privateField },
+    { name: "address2", label: "Address line 2", type: "text", access: privateField },
+    { name: "city", label: "City", type: "text", access: privateField },
+    { name: "county", label: "County", type: "text", access: privateField },
+    { name: "postcode", label: "Postcode", type: "text", access: privateField },
+    { name: "country", label: "Country", type: "text", access: privateField },
+    {
+      name: "secondaryAddress1",
+      label: "Second address line 1",
+      type: "text",
+      access: privateField,
+    },
+    {
+      name: "secondaryAddress2",
+      label: "Second address line 2",
+      type: "text",
+      access: privateField,
+    },
+    { name: "secondaryCity", label: "Second city", type: "text", access: privateField },
+    { name: "secondaryCounty", label: "Second county", type: "text", access: privateField },
+    { name: "secondaryPostcode", label: "Second postcode", type: "text", access: privateField },
+    { name: "secondaryCountry", label: "Second country", type: "text", access: privateField },
   ],
 });
+
+export const contactAddressSettingsCollection = privateSystemCollection({
+  name: "tancrm_contact_address_settings",
+  label: "CRM contact address settings",
+  titleField: "secondAddressLabel",
+  fields: [
+    {
+      name: "secondAddressEnabled",
+      label: "Second address enabled",
+      type: "boolean",
+      required: true,
+      defaultValue: true,
+      access: privateField,
+    },
+    {
+      name: "secondAddressLabel",
+      label: "Second address label",
+      type: "text",
+      required: true,
+      defaultValue: "Second Address",
+      access: privateField,
+    },
+    {
+      name: "updatedAt",
+      label: "Updated at",
+      type: "datetime",
+      required: true,
+      access: privateField,
+    },
+    { name: "updatedBy", label: "Updated by", type: "text", required: true, access: privateField },
+  ],
+});
+
 export const tancrmDefinition = definePluginDefinition({
   name: "tancrm",
-  collections: [contactCollection, ...companyCollections, ...incomingCollections] as const,
+  collections: [
+    contactCollection,
+    contactAddressSettingsCollection,
+    ...companyCollections,
+    ...incomingCollections,
+  ] as const,
 });

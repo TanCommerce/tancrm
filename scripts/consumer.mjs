@@ -58,6 +58,50 @@ try {
     email: "consumer@example.test",
   });
   assert.equal(saved.status, "lead");
+  const addressContact = await post("tancrmCreateContact", {
+    name: "Packed Address Contact",
+    email: "address-consumer@example.test",
+    address1: "17 Harbor Road",
+    address2: "Suite 2",
+    city: "Portland",
+    secondaryAddress1: "4 Market Street",
+    secondaryCity: "Bath",
+  });
+  const defaultAddressSettings = await post("tancrmGetContactAddressSettings", {});
+  assert.deepEqual(defaultAddressSettings, {
+    secondAddressEnabled: true,
+    secondAddressLabel: "Second Address",
+    revision: 0,
+  });
+  const shippingSettings = await post("tancrmUpdateContactAddressSettings", {
+    secondAddressEnabled: true,
+    secondAddressLabel: "Shipping",
+    revision: defaultAddressSettings.revision,
+  });
+  assert.equal(shippingSettings.secondAddressLabel, "Shipping");
+  const partialAddressUpdate = await post("tancrmUpdateContact", {
+    id: addressContact.id,
+    revision: addressContact.revision,
+    name: addressContact.name,
+    email: addressContact.email,
+    status: addressContact.status,
+    address1: "18 Harbor Road",
+  });
+  assert.equal(partialAddressUpdate.address1, "18 Harbor Road");
+  assert.equal(partialAddressUpdate.address2, "Suite 2");
+  assert.equal(partialAddressUpdate.city, "Portland");
+  assert.equal(partialAddressUpdate.secondaryAddress1, "4 Market Street");
+  assert.equal(partialAddressUpdate.secondaryCity, "Bath");
+  const clearedAddress = await post("tancrmUpdateContact", {
+    id: addressContact.id,
+    revision: partialAddressUpdate.revision,
+    name: addressContact.name,
+    email: addressContact.email,
+    status: addressContact.status,
+    address2: "",
+  });
+  assert.equal(clearedAddress.address2, "");
+  assert.equal(clearedAddress.secondaryAddress1, "4 Market Street");
   const company = await post("tancrmCreateCompany", {
     name: "Packed Consumer Company",
     email: "company@consumer.example.test",

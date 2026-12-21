@@ -23,8 +23,11 @@ test("uses Tab, typing and Enter to create, edit and find a contact", async ({
   await key("Tab");
   await page.keyboard.type(email);
   await key("Tab");
+  await expect(page.getByLabel("Status", { exact: true })).toBeFocused();
   await key("Tab");
   const submit = page.getByRole("button", { name: "Save contact" });
+  await expect(page.getByLabel("Address line 1", { exact: true })).toBeFocused();
+  for (let i = 0; i < 12; i++) await key("Tab");
   await expect(submit).toBeFocused();
   await key("Enter");
   const title = page.getByRole("heading", { name });
@@ -37,6 +40,8 @@ test("uses Tab, typing and Enter to create, edit and find a contact", async ({
   await key("Tab");
   await key("c");
   await key("Tab");
+  await expect(page.getByLabel("Address line 1", { exact: true })).toBeFocused();
+  for (let i = 0; i < 12; i++) await key("Tab");
   await key("Enter");
   await expect(title).toBeFocused();
   await expect(page.getByText("Customer", { exact: true })).toBeVisible();

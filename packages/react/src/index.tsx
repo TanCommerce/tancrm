@@ -1,7 +1,16 @@
 import { Editor } from "./editor.tsx";
 import { ContactCompanies } from "./companies.tsx";
-import { useEffect, useRef, useState } from "react";
-import { access, contact, post, RequestError, results, type Contact } from "./api.ts";
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  access,
+  contact,
+  contactAddressSettings,
+  post,
+  RequestError,
+  results,
+  type Contact,
+  type ContactAddressSettings,
+} from "./api.ts";
 
 export { CompanyDirectory } from "./companies.tsx";
 
@@ -12,19 +21,162 @@ interface Filter {
 }
 const initial = { query: "", status: "", offset: 0 };
 const limit = 25;
-type Page = { kind: "list"; items: Contact[]; hasMore: boolean; canWrite: boolean };
+type Page = {
+  kind: "list";
+  items: Contact[];
+  hasMore: boolean;
+  canWrite: boolean;
+  settings: ContactAddressSettings;
+};
 type View =
   | Page
-  | { kind: "editor"; person?: Contact; request: number }
+  | { kind: "editor"; person?: Contact; settings: ContactAddressSettings; request: number }
+  | { kind: "settings"; settings: ContactAddressSettings; request: number }
   | { kind: "uncertain" | "loading" | "opening" | "missing" | "denied" | "start" }
   | { kind: "error"; id?: string }
-  | { kind: "detail"; person: Contact; canWrite: boolean };
+  | { kind: "detail"; person: Contact; canWrite: boolean; settings: ContactAddressSettings };
 
 function Status({ person }: { person: Contact }) {
   return (
     <span className={"tc-tag tc-" + person.status}>
       {person.status === "lead" ? "Lead" : "Customer"}
     </span>
+  );
+}
+
+function AddressRows({
+  label,
+  fields,
+}: {
+  label: string;
+  fields: Array<[string, string | undefined]>;
+}) {
+  return (
+    <>
+      {fields.map(([name, value]) =>
+        value ? (
+          <Fragment key={name}>
+            <dt>
+              {label
+                ? `${label.toLowerCase() === "second address" ? "Second" : label} ${name.toLowerCase()}`
+                : name}
+            </dt>
+            <dd>{value}</dd>
+          </Fragment>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+function AddressSettingsEditor({
+  settings,
+  onCancel,
+  onReload,
+  onSaved,
+  onDenied,
+  onUncertain,
+}: {
+  settings: ContactAddressSettings;
+  onCancel: () => void;
+  onReload: () => void;
+  onSaved: () => void;
+  onDenied: () => void;
+  onUncertain: () => void;
+}) {
+  const [enabled, setEnabled] = useState(settings.secondAddressEnabled);
+  const [label, setLabel] = useState(settings.secondAddressLabel);
+  const [saving, setSaving] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [error, setError] = useState<string>();
+  const busy = useRef(false);
+  const id = useId();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy.current) return;
+    const normalizedLabel = label.trim();
+    if (!normalizedLabel || normalizedLabel.length > 80) {
+      setError("Enter a label of 1 to 80 characters.");
+      return;
+    }
+    busy.current = true;
+    setSaving(true);
+    setError(undefined);
+    try {
+      await post(
+        "UpdateContactAddressSettings",
+        {
+          secondAddressEnabled: enabled,
+          secondAddressLabel: normalizedLabel,
+          revision: settings.revision,
+        },
+        contactAddressSettings,
+        onDenied,
+      );
+      onSaved();
+    } catch (failure) {
+      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403))
+        return;
+      if (failure instanceof RequestError && failure.reason === "STALE_REVISION") {
+        setSaving(false);
+        setStale(true);
+        return;
+      }
+      onUncertain();
+    }
+  }
+
+  return (
+    <form
+      className="tc-editor tc-settings-editor"
+      autoComplete="off"
+      noValidate
+      onSubmit={(e) => void submit(e)}
+    >
+      <label className="tc-check" htmlFor={id + "enabled"}>
+        <input
+          id={id + "enabled"}
+          type="checkbox"
+          checked={enabled}
+          disabled={saving || stale}
+          onChange={(event) => setEnabled(event.target.checked)}
+        />
+        Enable second address
+      </label>
+      <label htmlFor={id + "label"}>Second address label</label>
+      <input
+        id={id + "label"}
+        value={label}
+        maxLength={80}
+        readOnly={saving || stale}
+        onChange={(event) => setLabel(event.target.value)}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? id + "error" : undefined}
+      />
+      {error ? (
+        <p id={id + "error"} role="alert">
+          {error}
+        </p>
+      ) : null}
+      {stale ? (
+        <p role="alert">These settings changed. Reload the current settings before trying again.</p>
+      ) : null}
+      <div className="tc-actions">
+        <button className="tc-primary" type="submit" disabled={saving || stale}>
+          {saving ? "Saving…" : "Save address settings"}
+        </button>
+        {stale ? (
+          <button type="button" onClick={onReload}>
+            Reload current settings
+          </button>
+        ) : (
+          <button type="button" onClick={onCancel} disabled={saving}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
 
@@ -51,7 +203,7 @@ export function ContactDirectory() {
     setFilter(next);
     setView({ kind: id ? "opening" : "loading" });
     try {
-      const [permission, data] = await Promise.all([
+      const [permission, data, settings] = await Promise.all([
         post("ContactAccess", {}, access, deny),
         id
           ? post("GetContact", { id }, contact, deny)
@@ -61,15 +213,16 @@ export function ContactDirectory() {
               results,
               deny,
             ),
+        post("GetContactAddressSettings", {}, contactAddressSettings, deny),
       ]);
       if (request !== version.current) return;
       if ("items" in data) {
         if (next.offset && !data.items.length) {
           return void load({ ...next, offset: next.offset - limit });
         }
-        setView({ kind: "list", ...data, ...permission });
+        setView({ kind: "list", ...data, ...permission, settings });
       } else {
-        setView({ kind: "detail", person: data, ...permission });
+        setView({ kind: "detail", person: data, ...permission, settings });
       }
     } catch (error) {
       if (request !== version.current) return;
@@ -92,6 +245,7 @@ export function ContactDirectory() {
       action.current.focus();
     } else if (
       view.kind === "detail" ||
+      view.kind === "settings" ||
       view.kind === "missing" ||
       view.kind === "denied" ||
       view.kind === "uncertain"
@@ -100,7 +254,11 @@ export function ContactDirectory() {
   }, [view.kind]);
 
   function edit(person?: Contact) {
-    setView({ kind: "editor", person, request: ++version.current });
+    if (view.kind !== "list" && view.kind !== "detail") return;
+    setView({ kind: "editor", person, settings: view.settings, request: ++version.current });
+  }
+  function editAddressSettings(settings: ContactAddressSettings) {
+    setView({ kind: "settings", settings, request: ++version.current });
   }
   function search(status: string) {
     focusRow.current = undefined;
@@ -115,7 +273,9 @@ export function ContactDirectory() {
         ? view.person
           ? "Edit contact"
           : "Add contact"
-        : "Contacts";
+        : view.kind === "settings"
+          ? "Contact address settings"
+          : "Contacts";
   return (
     <section className="tancrm" aria-label="Contact directory">
       {view.kind === "detail" || view.kind === "missing" ? (
@@ -128,9 +288,14 @@ export function ContactDirectory() {
           {title}
         </h1>
         {view.kind === "list" && view.canWrite ? (
-          <button ref={action} className="tc-primary" onClick={() => edit()}>
-            Add contact
-          </button>
+          <>
+            <button ref={action} className="tc-primary" onClick={() => edit()}>
+              Add contact
+            </button>
+            <button type="button" onClick={() => editAddressSettings(view.settings)}>
+              Address settings
+            </button>
+          </>
         ) : null}
         {view.kind === "detail" && view.canWrite ? (
           <button ref={action} className="tc-primary" onClick={() => edit(view.person)}>
@@ -141,6 +306,8 @@ export function ContactDirectory() {
       {view.kind === "editor" ? (
         <Editor
           person={view.person}
+          secondAddressEnabled={view.settings.secondAddressEnabled}
+          secondAddressLabel={view.settings.secondAddressLabel}
           onCancel={() => {
             focusAction.current = true;
             void load(filter, view.person?.id);
@@ -149,10 +316,27 @@ export function ContactDirectory() {
           onDenied={deny}
           onSaved={(person) => {
             if (view.request === version.current)
-              setView({ kind: "detail", person, canWrite: true });
+              setView({ kind: "detail", person, canWrite: true, settings: view.settings });
           }}
           onMissing={() => {
             if (view.request === version.current) setView({ kind: "missing" });
+          }}
+          onUncertain={() => {
+            if (view.request === version.current) setView({ kind: "uncertain" });
+          }}
+        />
+      ) : null}
+      {view.kind === "settings" ? (
+        <AddressSettingsEditor
+          settings={view.settings}
+          onCancel={() => {
+            focusAction.current = true;
+            void load(filter);
+          }}
+          onReload={() => void load(filter)}
+          onDenied={deny}
+          onSaved={() => {
+            if (view.request === version.current) void load(filter);
           }}
           onUncertain={() => {
             if (view.request === version.current) setView({ kind: "uncertain" });
@@ -202,6 +386,30 @@ export function ContactDirectory() {
             <dd>
               <Status person={view.person} />
             </dd>
+            <AddressRows
+              label=""
+              fields={[
+                ["Address line 1", view.person.address1],
+                ["Address line 2", view.person.address2],
+                ["City", view.person.city],
+                ["County", view.person.county],
+                ["Postcode", view.person.postcode],
+                ["Country", view.person.country],
+              ]}
+            />
+            {view.settings.secondAddressEnabled ? (
+              <AddressRows
+                label={view.settings.secondAddressLabel}
+                fields={[
+                  ["Address line 1", view.person.secondaryAddress1],
+                  ["Address line 2", view.person.secondaryAddress2],
+                  ["City", view.person.secondaryCity],
+                  ["County", view.person.secondaryCounty],
+                  ["Postcode", view.person.secondaryPostcode],
+                  ["Country", view.person.secondaryCountry],
+                ]}
+              />
+            ) : null}
           </dl>
           <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
         </>
