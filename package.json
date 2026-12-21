@@ -1,0 +1,21 @@
+{
+  "name": "tancrm-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cms:prepare": "node scripts/prepare-cms.mjs",
+    "check": "vp check",
+    "test": "vp run -r test",
+    "build": "vp run -r build",
+    "ready": "vp check && vp run -r test && vp run -r build && node scripts/check-build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsrs": "7.1.0",
+    "vite-plus": "1.11.1"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26"
+  },
+  "packageManager": "pnpm@12.29.0"
+}
