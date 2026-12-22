@@ -26,3 +26,5 @@ The main workflow applies Changesets in its temporary checkout, builds both priv
 Download the artifact from the corresponding successful main run with `gh run download <run-id> --name tancrm-candidate-<revision>`. Run `node scripts/hosted-candidate.mjs verify <directory> <revision>` from the matching checkout to verify the archive identities. Repeat the clean consumer check with `sh scripts/verify-retained-candidate.sh <directory> <cms-directory>`. Set `TANCRM_TEST_POSTGRES_URL` to include the PostgreSQL journey.
 
 These archives are build artifacts. Publication, independent release approval and deployment each require their own evidence.
+
+The [first hosted candidate](evidence/hosted-candidate-3534507.md) records the successful run, archive hashes and download command.
