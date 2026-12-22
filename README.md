@@ -268,3 +268,7 @@ Configure `resolveContactOwnerId` alongside `resolveSiteId` to enable staff assi
 ## Contact list preferences
 
 With a trusted site resolver, staff can save their own contact directory columns and sort order. Name remains visible. The allowed fields are name, primary email and status. Sorting occurs before pagination, with stable storage ordering for ties. Preference writes require both staff grants and the current revision.
+
+## Bundled feature controls
+
+With a trusted site resolver, staff can open **Feature controls** in the contact directory. The screen lists the fourteen comparison keys, their availability and the controls for installed features. Changes require current read and write grants and the observed settings revision. Company controls currently gate the native company workflow. Disabling it retains records and relationships for reactivation. Other keys remain unavailable until their implementations and entry-point checks are delivered. Host integrations need their own verified gates before they can be enabled.

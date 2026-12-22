@@ -175,6 +175,15 @@ try {
     name: "Packed Consumer Company",
     email: "company@consumer.example.test",
   });
+  const initialFeatures = await post("tancrmGetFeatureControls", {});
+  assert.equal(initialFeatures.features.length, 14);
+  const disabledFeatures = await post("tancrmUpdateFeatureControls", {
+    key: "b2bmode", enabled: false, revision: initialFeatures.revision,
+  });
+  assert.equal(disabledFeatures.features.find((feature) => feature.key === "b2bmode").enabled, false);
+  await post("tancrmUpdateFeatureControls", {
+    key: "b2bmode", enabled: true, revision: disabledFeatures.revision,
+  });
   assert.equal(company.status, "lead");
   assert.equal((await post("tancrmGetCompany", { id: company.id })).name, company.name);
   const companySearch = await post("tancrmSearchCompanies", {
