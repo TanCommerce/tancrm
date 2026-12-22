@@ -303,7 +303,12 @@ export async function resolveIncoming(
     if (!input.contactId)
       throw new CmsError("A contact is required for this decision.", "VALIDATION_FAILED");
     const contact = await tx.getDocument(contactCollection.name, input.contactId);
-    if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+    if (
+      !contact ||
+      contact.deletedAt ||
+      (source.sourceId === "native-form" && contact.doc.siteId !== siteId) ||
+      (contact.doc.siteId && contact.doc.siteId !== siteId)
+    )
       throw new CmsError("Contact not found.", "NOT_FOUND");
     const activityId = crypto.randomUUID();
     const updated = incomingSchema.parse({

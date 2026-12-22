@@ -1,3 +1,4 @@
+import { IncomingReview } from "./incoming-review.tsx";
 import { LeadForms } from "./lead-forms.tsx";
 export { LeadForm } from "./lead-forms.tsx";
 import { StatusSettingsEditor } from "./status-settings.tsx";
@@ -50,6 +51,7 @@ type Page = {
   contactListAvailable?: boolean;
   contactSegmentsAvailable?: boolean;
   leadFormsAvailable?: boolean;
+  incomingReviewAvailable?: boolean;
   statusSettings?: StatusSettings;
   companiesDisabled?: boolean;
   preferences?: ContactListPreferences;
@@ -72,6 +74,7 @@ type View =
   | { kind: "feature-controls" }
   | { kind: "segments"; canWrite: boolean }
   | { kind: "lead-forms"; canWrite: boolean }
+  | { kind: "incoming-review"; canWrite: boolean }
   | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
   | { kind: "status-settings" }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
@@ -417,8 +420,27 @@ export function ContactDirectory() {
             Feature controls
           </button>
         ) : null}
+        {view.kind === "list" && view.incomingReviewAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "incoming-review", canWrite: view.canWrite });
+            }}
+          >
+            Review incoming
+          </button>
+        ) : null}
         {view.kind === "list" && view.leadFormsAvailable ? (
-          <button type="button" onClick={() => { version.current++; setView({ kind: "lead-forms", canWrite: view.canWrite }); }}>Lead forms</button>
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "lead-forms", canWrite: view.canWrite });
+            }}
+          >
+            Lead forms
+          </button>
         ) : null}
         {view.kind === "list" && view.contactSegmentsAvailable ? (
           <button
@@ -488,7 +510,16 @@ export function ContactDirectory() {
       {view.kind === "feature-controls" ? (
         <FeatureControls onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
-      {view.kind === "lead-forms" ? <LeadForms canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} /> : null}
+      {view.kind === "incoming-review" ? (
+        <IncomingReview
+          canWrite={view.canWrite}
+          onClose={() => void load(filter)}
+          onDenied={deny}
+        />
+      ) : null}
+      {view.kind === "lead-forms" ? (
+        <LeadForms canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
+      ) : null}
       {view.kind === "segments" ? (
         <ContactSegments
           canWrite={view.canWrite}

@@ -316,3 +316,9 @@ Hosts may provide `resolveTaskAssigneeId` to resolve an authorized active staff 
 Staff can schedule one reminder for an assigned task revision. Editing or completing the task invalidates an unsent reminder. A trusted host scheduler calls `processDueTaskReminders` from `tancrm/server` with a site ID and a `TaskReminderProvider`. The host must implement durable idempotency, authoritative lookup and current recipient authorization. Provider callbacks must honor the abort signal and must not reenter CRM storage while processing holds its locks. Hosts should run the job regularly and monitor uncertain and failed results.
 
 An accepted receipt is distinct from delivery. Hosts may call `reconcileTaskReminderDelivery` when their provider supports authoritative delivery lookup. Without a configured provider and scheduler, reminders remain pending. The bundled tests use a simulated provider.
+
+### Native lead forms
+
+Staff can configure and enable a lead form from the contact directory. The form ID identifies its private configuration. Mount `handleLeadFormRequest` from `tancrm/server` on a host-owned route and pass the trusted site ID, form ID, allowed origin and a durable rate limiter using trusted client identity. The handler supports GET and POST. Embed the same-origin route with `<LeadForm endpoint="/api/lead-forms/FORM_ID" />` from `@tancrm/react`.
+
+Submissions enter the private incoming review queue. Staff must independently confirm a contact before linking. Disabling a form prevents new submissions and retains earlier enquiries for review. Public submissions never grant portal access or marketing consent. Direct Jetpack Forms compatibility requires separate verification.

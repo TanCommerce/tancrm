@@ -110,3 +110,34 @@ it("rejects disabled forms and stale staff edits", async () => {
   expect((await handleLeadFormRequest(request(submission()), options)).status).toBe(404);
   expect(await count()).toBe(before);
 });
+
+it("rechecks enabled state atomically and permits review of earlier enquiries", async () => {
+  const options = await form();
+  const before = await count();
+  const raced = await handleLeadFormRequest(request(submission()), {
+    ...options,
+    allowSubmission: async () => {
+      await saveLeadForm("site-a", "staff", config(options.formId, 1, false));
+      return true;
+    },
+  });
+  expect(raced.status).toBe(404);
+  expect(await count()).toBe(before);
+  const active = await form();
+  expect((await handleLeadFormRequest(request(submission()), active)).status).toBe(202);
+  await saveLeadForm("site-a", "staff", config(active.formId, 1, false));
+  const list = await fixture.call("tancrmListIncoming", {});
+  const body = (await list.json()) as {
+    result: { items: Array<{ id: string; instanceId: string }> };
+  };
+  const entry = body.result.items.find((item) => item.instanceId === active.formId)!;
+  const result = await fixture.call("tancrmResolveIncoming", { id: entry.id, action: "dismiss" });
+  expect(result.status).toBe(200);
+  fixture.grants.delete("write");
+  try {
+    expect((await fixture.call("tancrmListLeadForms", {})).status).toBe(200);
+    expect((await fixture.call("tancrmSaveLeadForm", config(active.formId, 2))).status).toBe(403);
+  } finally {
+    fixture.grants.add("write");
+  }
+});

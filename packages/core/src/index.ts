@@ -44,6 +44,7 @@ import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
 import {
   activityCollection,
+  incomingCollection,
   identityLinkCollection,
   portalGrantCollection,
 } from "./incoming-model.ts";
@@ -360,18 +361,38 @@ export function tancrm(options: TancrmOptions) {
     tagCollection.name,
     tagMembershipCollection.name,
   ];
+  const incomingReviewCollections = [
+    contactCollection.name,
+    incomingCollection.name,
+    identityLinkCollection.name,
+    activityCollection.name,
+  ];
   const ops = [
     defineOp({
-      name: "tancrmListLeadForms", method: "POST", access: "content.read", description: "List private lead form configurations.", input: z.strictObject({}),
+      name: "tancrmListLeadForms",
+      method: "POST",
+      access: "content.read",
+      description: "List private lead form configurations.",
+      input: z.strictObject({}),
       async run(_input, ctx) {
-        const user = await staff(ctx, "read", [leadFormCollection.name, featureControlsCollection.name]);
+        const user = await staff(ctx, "read", [
+          leadFormCollection.name,
+          featureControlsCollection.name,
+        ]);
         return listLeadForms(await staffSite(ctx, user));
       },
     }),
     defineOp({
-      name: "tancrmSaveLeadForm", method: "POST", access: "content.write", description: "Save a private lead form configuration.", input: leadFormInput,
+      name: "tancrmSaveLeadForm",
+      method: "POST",
+      access: "content.write",
+      description: "Save a private lead form configuration.",
+      input: leadFormInput,
       async run(input, ctx) {
-        const user = await staff(ctx, "write", [leadFormCollection.name, featureControlsCollection.name]);
+        const user = await staff(ctx, "write", [
+          leadFormCollection.name,
+          featureControlsCollection.name,
+        ]);
         return saveLeadForm(await staffSite(ctx, user), user, input);
       },
     }),
@@ -1057,7 +1078,13 @@ export function tancrm(options: TancrmOptions) {
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
             : {}),
-          ...(controls?.features.find((f) => f.key === "forms")?.enabled && collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name]) ? { leadFormsAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, incomingReviewCollections)
+            ? { incomingReviewAvailable: true }
+            : {}),
+          ...(controls?.features.find((f) => f.key === "forms")?.enabled &&
+          collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name])
+            ? { leadFormsAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
           ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
@@ -1181,7 +1208,7 @@ export function tancrm(options: TancrmOptions) {
       description: "List private pending CRM activity for the current site.",
       input: incomingListInput,
       async run(input, ctx) {
-        const userId = await staff(ctx, "read");
+        const userId = await staff(ctx, "read", incomingReviewCollections);
         return listIncoming(await staffSite(ctx, userId), input);
       },
     }),
@@ -1192,7 +1219,7 @@ export function tancrm(options: TancrmOptions) {
       description: "Inspect a private CRM incoming item in the current site.",
       input: z.strictObject({ id: z.uuid() }),
       async run(input, ctx) {
-        const userId = await staff(ctx, "read");
+        const userId = await staff(ctx, "read", incomingReviewCollections);
         return getIncoming(await staffSite(ctx, userId), input.id);
       },
     }),
@@ -1203,9 +1230,13 @@ export function tancrm(options: TancrmOptions) {
       description: "Link or dismiss a pending CRM incoming item after staff review.",
       input: incomingReviewInput,
       async run(input, ctx) {
-        const userId = await staff(ctx, "write");
+        const userId = await staff(ctx, "write", incomingReviewCollections);
         return resolveIncoming(await staffSite(ctx, userId), userId, input, async (scope, tx) =>
-          scope.sourceId === "native-form" ? collectionsAvailable(ctx, [leadFormCollection.name]) && nativeFormExists(scope.siteId, scope.instanceId, tx) : sourceIsActive(scope));
+          scope.sourceId === "native-form"
+            ? collectionsAvailable(ctx, [leadFormCollection.name]) &&
+              nativeFormExists(scope.siteId, scope.instanceId, tx)
+            : sourceIsActive(scope),
+        );
       },
     }),
     defineOp({
