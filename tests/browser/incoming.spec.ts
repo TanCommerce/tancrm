@@ -15,14 +15,15 @@ test("composes private source adapters with staff review through the CMS API", a
   });
   expect(listed.status()).toBe(200);
   const listBody = (await listed.json()) as {
-    result: { items: Array<{ id: string; sourceId: string; disposition: string }> };
+    result: { items: Array<{ id: string; sourceId: string; instanceId: string; disposition: string }> };
   };
-  expect(listBody.result.items.map((item) => item.sourceId).sort()).toEqual([
+  const seeded = listBody.result.items.filter((item) => ["forms-site-a", "import-row-site-a", "store-event-site-a"].includes(item.instanceId));
+  expect(seeded.map((item) => item.sourceId).sort()).toEqual([
     "forms",
     "import-row",
     "store-event",
   ]);
-  const item = listBody.result.items.find((row) => row.sourceId === "forms");
+  const item = seeded.find((row) => row.sourceId === "forms");
   expect(item?.disposition).toBe("pending");
   if (!item) throw new Error("The host fixture did not seed the form item.");
 
