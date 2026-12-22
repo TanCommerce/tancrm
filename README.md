@@ -260,3 +260,6 @@ Open Contacts and choose **Environment checks**, or POST an empty object to `tan
 ## Email-free contacts
 
 Set `allowEmailFreeContacts: true` on the trusted host configuration with `resolveSiteId` to allow named contacts without a primary email. The default requires an email. Existing email-free contacts remain editable when the option is disabled. Blank addresses never participate in identity matching, and nonblank addresses and aliases remain unique.
+## Contact ownership
+
+Configure `resolveContactOwnerId` alongside `resolveSiteId` to enable staff assignment. The host must resolve the supplied reference to a stable active staff ID and verify that the current actor may assign that staff member at the site. Return undefined for an ineligible target. The operation requires current read and write grants and the contact revision. Passing a null reference clears ownership. Assignment provides no additional access or marketing consent.

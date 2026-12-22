@@ -18,6 +18,9 @@ export const contact = z.object({
   secondaryCounty: z.string().optional(),
   secondaryPostcode: z.string().optional(),
   secondaryCountry: z.string().optional(),
+  ownerId: z.string().min(1).optional(),
+  ownerAssignedAt: z.iso.datetime({ offset: true }).optional(),
+  ownerAssignedBy: z.string().min(1).optional(),
   revision: z.int().positive(),
 });
 export type Contact = z.infer<typeof contact>;
@@ -25,6 +28,7 @@ export const results = z.object({ items: z.array(contact).max(100), hasMore: z.b
 export const access = z.object({
   canWrite: z.boolean(),
   emailFreeAllowed: z.boolean().optional(),
+  canAssignOwner: z.boolean().optional(),
   customFieldsAvailable: z.boolean().optional(),
 });
 export const contactAddressSettings = z.object({

@@ -46,6 +46,9 @@ const projection = fields.extend({
   id: z.uuid(),
   revision: z.int().positive(),
   aliases: contactAliases.optional(),
+  ownerId: z.string().min(1).optional(),
+  ownerAssignedAt: z.iso.datetime({ offset: true }).optional(),
+  ownerAssignedBy: z.string().min(1).optional(),
 });
 type Details = z.output<typeof fields>;
 const addressFieldNames = [
@@ -63,16 +66,20 @@ const addressFieldNames = [
   "secondaryCountry",
 ] as const satisfies ReadonlyArray<keyof Details>;
 
-function view(id: string, doc: Record<string, unknown>) {
+export function contactView(id: string, doc: Record<string, unknown>) {
   const result = projection.parse({
     ...doc,
     aliases: Array.isArray(doc.aliases) ? doc.aliases : undefined,
+    ownerId: doc.ownerId || undefined,
+    ownerAssignedAt: doc.ownerAssignedAt || undefined,
+    ownerAssignedBy: doc.ownerAssignedBy || undefined,
     id,
     revision: doc._revision,
   });
   if (!result.aliases?.length) delete result.aliases;
   return result;
 }
+const view = contactView;
 
 export async function getContact(id: string, siteId?: string) {
   const record = await (await getStorage()).getDocument(collection, id);
@@ -123,7 +130,7 @@ export async function searchContacts(
   };
 }
 
-function assertNoContactWebhook() {
+export function assertNoContactWebhook() {
   const unsafeHook = getCmsConfig().webhooks?.some(
     (hook) =>
       (!hook.collections || hook.collections.includes(collection)) &&
@@ -165,7 +172,11 @@ export async function bindLegacyContactToSite(
     const doc = await commitDocument(
       collection,
       id,
-      { ...details, siteId, published: false },
+      {
+        ...Object.fromEntries(Object.entries(details).filter(([, value]) => value !== undefined)),
+        siteId,
+        published: false,
+      },
       {
         actor,
         expectedRevision: revision,
@@ -271,8 +282,16 @@ export async function saveContact(
       id,
       {
         ...nextDetails,
+        ...(current
+          ? Object.fromEntries(
+              ["ownerId", "ownerAssignedAt", "ownerAssignedBy"]
+                .filter((key) => typeof current.doc[key] === "string")
+                .map((key) => [key, current.doc[key]]),
+            )
+          : {}),
         aliases: nextAliases,
         aliasSearch: nextAliases.join(" "),
+
         ...(current?.doc.siteId
           ? { siteId: current.doc.siteId }
           : !edit && siteId

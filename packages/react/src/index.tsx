@@ -1,4 +1,6 @@
+import { ContactOwner } from "./contact-owner.tsx";
 import { DeleteContact } from "./delete-contact.tsx";
+
 import { Editor } from "./editor.tsx";
 import { EnvironmentChecks } from "./environment-checks.tsx";
 import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
@@ -30,6 +32,7 @@ type Page = {
   hasMore: boolean;
   canWrite: boolean;
   emailFreeAllowed?: boolean;
+  canAssignOwner?: boolean;
   customFieldsAvailable?: boolean;
   settings: ContactAddressSettings;
 };
@@ -52,6 +55,7 @@ type View =
       person: Contact;
       canWrite: boolean;
       emailFreeAllowed?: boolean;
+      canAssignOwner?: boolean;
       customFieldsAvailable?: boolean;
       settings: ContactAddressSettings;
     };
@@ -462,6 +466,17 @@ export function ContactDirectory() {
               />
             ) : null}
           </dl>
+          <ContactOwner
+            key={view.person.id + ":" + view.person.revision}
+            person={view.person}
+            canAssign={Boolean(view.canWrite && view.canAssignOwner)}
+            onReload={() => void load(filter, view.person.id)}
+            onDenied={deny}
+            onUncertain={() => {
+              version.current++;
+              setView({ kind: "uncertain" });
+            }}
+          />
           <CustomFieldDisplay
             ownerType="contact"
             ownerId={view.person.id}
