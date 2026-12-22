@@ -17,9 +17,11 @@ import {
 const collection = contactCollection.name;
 const addressText = (max: number) => z.string().trim().max(max).optional();
 
+const validContactEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
+
 export const contactFields = {
   name: z.string().trim().min(1).max(160),
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  email: z.union([validContactEmail, z.string().trim().length(0)]),
   status: z.enum(contactStatuses),
   address1: addressText(200),
   address2: addressText(200),
@@ -36,7 +38,7 @@ export const contactFields = {
 };
 const fields = z.object(contactFields);
 export const contactAliases = z
-  .array(contactFields.email)
+  .array(validContactEmail)
   .max(50)
   .refine((aliases) => new Set(aliases).size === aliases.length, {
     message: "Aliases must be distinct.",
@@ -195,6 +197,7 @@ export async function saveContact(
   siteId?: string,
   customFields?: CustomFieldChange[],
   aliases?: string[],
+  allowEmailFree = false,
 ) {
   assertNoContactWebhook();
   const storage = await getStorage();
@@ -233,6 +236,10 @@ export async function saveContact(
     }
     if ((customFields || aliases !== undefined) && edit && current?.doc.siteId !== siteId)
       throw new CmsError("Contact not found.", "NOT_FOUND");
+    if (!details.email && (!current || Boolean(current.doc.email)) && !allowEmailFree)
+      throw new CmsError("A primary email is required.", "VALIDATION_FAILED");
+    if (!details.email && (!siteId || (current && current.doc.siteId !== siteId)))
+      throw new CmsError("Bind the contact to a CRM site before removing its email.", "NOT_FOUND");
     const nextDetails: Details = { ...details };
     if (edit && current) {
       for (const field of addressFieldNames) {
@@ -249,21 +256,23 @@ export async function saveContact(
           : [];
     if (nextAliases?.includes(details.email))
       throw new CmsError("Primary email and aliases must be distinct.", "VALIDATION_FAILED");
-    const addresses = [details.email, ...(nextAliases ?? [])];
-    const matches = await tx.queryDocuments({
-      collections: [collection],
-      includeDeleted: true,
-      where: [
-        { not: { field: "id", value: id, scalar: true } },
-        {
-          or: addresses.flatMap((email) => [
-            { field: "email", value: email, scalar: true } as const,
-            { field: "aliases", value: email } as const,
-          ]),
-        },
-      ],
-      limit: 1,
-    });
+    const addresses = [details.email, ...(nextAliases ?? [])].filter(Boolean);
+    const matches = addresses.length
+      ? await tx.queryDocuments({
+          collections: [collection],
+          includeDeleted: true,
+          where: [
+            { not: { field: "id", value: id, scalar: true } },
+            {
+              or: addresses.flatMap((email) => [
+                { field: "email", value: email, scalar: true } as const,
+                { field: "aliases", value: email } as const,
+              ]),
+            },
+          ],
+          limit: 1,
+        })
+      : { items: [] };
     if (matches.items.length)
       throw new CmsError("A contact already uses this email.", "CONFLICT", {
         reason: "EMAIL_IN_USE",

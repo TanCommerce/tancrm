@@ -92,6 +92,8 @@ import {
 
 type Action = "read" | "write";
 export interface TancrmOptions {
+  /** Allow named contacts without a primary email. Defaults to false. */
+  allowEmailFreeContacts?: boolean;
   /** Confirm each current site grant. Writes require both read and write. */
   authorize: (grant: { userId: string; action: Action }) => boolean | Promise<boolean>;
   /** Resolve the current site from trusted host request/session context. */
@@ -572,6 +574,9 @@ export function tancrm(options: TancrmOptions) {
         return {
           canWrite: writable,
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
+          ...(options.allowEmailFreeContacts && options.resolveSiteId
+            ? { emailFreeAllowed: true }
+            : {}),
           ...(options.resolveContactOwnerId && options.resolveSiteId
             ? { canAssignOwner: writable }
             : {}),
@@ -587,6 +592,7 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({
         ...contactFields,
         aliases: contactAliases.optional(),
+        email: contactFields.email.default(""),
         status: contactFields.status.default("lead"),
         customFields: customFieldChangesSchema.optional(),
       }),
@@ -601,9 +607,12 @@ export function tancrm(options: TancrmOptions) {
           input,
           user,
           undefined,
-          customFields || aliases ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields || aliases || (!input.email && options.allowEmailFreeContacts)
+            ? await staffSite(ctx, user)
+            : await optionalStaffSite(ctx, user),
           customFields,
           aliases,
+          options.allowEmailFreeContacts === true,
         );
       },
     }),
@@ -652,9 +661,12 @@ export function tancrm(options: TancrmOptions) {
           details,
           user,
           { id, revision },
-          customFields || aliases ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields || aliases || (!details.email && options.allowEmailFreeContacts)
+            ? await staffSite(ctx, user)
+            : await optionalStaffSite(ctx, user),
           customFields,
           aliases,
+          options.allowEmailFreeContacts === true,
         );
       },
     }),

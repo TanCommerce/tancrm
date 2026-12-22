@@ -26,6 +26,7 @@ defineCms(definition, {
   },
   plugins: [
     tancrm({
+      allowEmailFreeContacts: true,
       authorize: ({ userId, action }) =>
         userId === "writer" ||
         userId === "second" ||
