@@ -1,6 +1,9 @@
 import { recordDonation, listDonations, listDonationEvents } from "./donations.ts";
 import { donationCollections, donationInput, donationListInput } from "./donation-model.ts";
+import { storeMappingInput } from "./store-sync-model.ts";
 import {
+  getStoreMapping,
+  saveStoreMapping,
   startStoreScan,
   createStoreConnection,
   disconnectStore,
@@ -943,6 +946,28 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "read", segmentDataCollections);
         return previewSavedSegment(await staffSite(ctx, user), input.id, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetStoreMapping",
+      method: "POST",
+      access: "content.read",
+      description: "Read the current store mapping settings.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", storeDataCollections);
+        return getStoreMapping(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveStoreMapping",
+      method: "POST",
+      access: "content.read",
+      description: "Update revisioned store mapping settings.",
+      input: z.strictObject({ id: z.uuid(), mapping: storeMappingInput }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", storeDataCollections);
+        return saveStoreMapping(await staffSite(ctx, user), user, input.id, input.mapping);
       },
     }),
     defineOp({

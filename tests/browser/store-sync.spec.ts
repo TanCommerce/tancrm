@@ -60,3 +60,39 @@ test("mounted store sync verifies, binds, replays and disconnects", async ({ pag
   await page.getByRole("button", { name: "Store synchronization" }).click();
   await expect(page.getByRole("heading", { name: "Store synchronization" })).toBeVisible();
 });
+
+test("staff configure revisioned store mappings", async ({ page, context }) => {
+  await signIn(context, "writer");
+  const op = async (name: string, data: object) => {
+    const response = await context.request.post(origin + "/api/cms/v1/ops/tancrm" + name, {
+      headers: { origin },
+      data,
+    });
+    expect(response.status()).toBe(200);
+    return (await response.json()).result;
+  };
+  const controls = await op("GetFeatureControls", {});
+  await op("UpdateFeatureControls", {
+    key: "woo-sync",
+    enabled: true,
+    revision: controls.revision,
+  });
+  const suffix = crypto.randomUUID();
+  const connection = await op("CreateStoreConnection", {
+    name: "Mapping " + suffix,
+    evidence: "fixture-" + suffix,
+  });
+  const tag = await op("SaveContactTag", { label: "Product " + suffix, revision: 0 });
+  await page.goto("/staff/contacts");
+  await page.getByRole("button", { name: "Store synchronization" }).click();
+  const section = page.getByRole("region", { name: "Store synchronization" });
+  await section.getByRole("combobox", { name: "Connection" }).selectOption(connection.id);
+  await section.getByRole("button", { name: "Edit mappings" }).click();
+  const field = section.getByLabel("Store mapping settings");
+  const mapping = JSON.parse(await field.inputValue());
+  mapping.productTags = { sku: tag.id };
+  await field.fill(JSON.stringify(mapping));
+  await section.getByRole("button", { name: "Save mappings" }).click();
+  await expect(section.getByRole("status")).toContainText("Mappings saved");
+  expect((await op("GetStoreMapping", { id: connection.id })).productTags).toEqual({ sku: tag.id });
+});
