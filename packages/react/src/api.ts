@@ -27,6 +27,7 @@ export type Contact = z.infer<typeof contact>;
 export const results = z.object({ items: z.array(contact).max(100), hasMore: z.boolean() });
 export const access = z.object({
   canWrite: z.boolean(),
+  companiesDisabled: z.boolean().optional(),
   contactMergeAvailable: z.boolean().optional(),
   contactListAvailable: z.boolean().optional(),
   emailFreeAllowed: z.boolean().optional(),

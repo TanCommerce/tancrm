@@ -2,6 +2,8 @@ import { CmsError } from "@tanstack/cms-core";
 import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/server";
 import type { DocumentIndex, StorageOps } from "@tanstack/cms-core/storage";
 import { z } from "zod";
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { contactCollection } from "./definition.ts";
 import { contactView, assertNoContactWebhook } from "./contacts.ts";
 import { deleteContactInTransaction } from "./contact-deletion.ts";
@@ -40,6 +42,7 @@ const index = (id: string): DocumentIndex => ({
   deletedAt: null,
 });
 const locks = [
+  featureControlsCollection.name,
   collection,
   contactCollection.name,
   companyCollection.name,
@@ -200,6 +203,7 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     associationsFor(primary.id),
     associationsFor(secondary.id),
   ]);
+  if (secondaryLinks.length) await assertFeatureEnabled(site, "b2bmode", tx);
   const seen = new Set<string>();
   for (const row of primaryLinks) {
     const companyId = z.uuid().parse(row.doc.companyId);
