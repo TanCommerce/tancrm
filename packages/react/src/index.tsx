@@ -452,7 +452,15 @@ export function ContactDirectory() {
           </>
         ) : null}
         {view.kind === "list" && view.donationsAvailable ? (
-          <button type="button" onClick={() => { version.current++; setView({ kind: "donations", canWrite: view.canWrite }); }}>Donations</button>
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "donations", canWrite: view.canWrite });
+            }}
+          >
+            Donations
+          </button>
         ) : null}
         {view.kind === "list" && view.subscribersAvailable ? (
           <button

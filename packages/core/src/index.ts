@@ -1793,7 +1793,15 @@ export function tancrm(options: TancrmOptions) {
             ? { contactTagsAvailable: true }
             : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
-          ...(options.resolveSiteId && collectionsAvailable(ctx, [contactCollection.name, featureControlsCollection.name, ...donationCollections.map((c) => c.name)]) && controls?.features.find((f) => f.key === "givewp")?.enabled ? { donationsAvailable: true } : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [
+            contactCollection.name,
+            featureControlsCollection.name,
+            ...donationCollections.map((c) => c.name),
+          ]) &&
+          controls?.features.find((f) => f.key === "givewp")?.enabled
+            ? { donationsAvailable: true }
+            : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
             : {}),
