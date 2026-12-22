@@ -34,17 +34,19 @@ export const contactFields = {
   secondaryCountry: addressText(120),
 };
 const fields = z.object(contactFields);
-export const contactAliases = z.array(contactFields.email).max(50).refine(
-  (aliases) => new Set(aliases).size === aliases.length,
-  { message: "Aliases must be distinct." },
-);
+export const contactAliases = z
+  .array(contactFields.email)
+  .max(50)
+  .refine((aliases) => new Set(aliases).size === aliases.length, {
+    message: "Aliases must be distinct.",
+  });
 const projection = fields.extend({
-  id: z.uuid(), revision: z.int().positive(),
+  id: z.uuid(),
+  revision: z.int().positive(),
   aliases: contactAliases.optional(),
   ownerId: z.string().min(1).optional(),
   ownerAssignedAt: z.iso.datetime({ offset: true }).optional(),
   ownerAssignedBy: z.string().min(1).optional(),
-
 });
 type Details = z.output<typeof fields>;
 const addressFieldNames = [
@@ -69,11 +71,11 @@ export function contactView(id: string, doc: Record<string, unknown>) {
     ownerId: doc.ownerId || undefined,
     ownerAssignedAt: doc.ownerAssignedAt || undefined,
     ownerAssignedBy: doc.ownerAssignedBy || undefined,
-    id, revision: doc._revision,
+    id,
+    revision: doc._revision,
   });
   if (!result.aliases?.length) delete result.aliases;
   return result;
-
 }
 const view = contactView;
 

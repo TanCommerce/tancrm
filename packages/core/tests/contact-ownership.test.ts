@@ -77,7 +77,13 @@ async function call(op: string, data: object, user = "writer", site = "site-a") 
   return {
     status: response.status,
     body: (await response.json()) as {
-      result: { id: string; revision: number; ownerId?: string; ownerAssignedBy?: string };
+      result: {
+        id: string;
+        revision: number;
+        ownerId?: string;
+        ownerAssignedBy?: string;
+        aliases?: string[];
+      };
     },
   };
 }
@@ -159,4 +165,32 @@ it("requires all current grants and permits only one concurrent assignment", asy
   const saved = (await call("GetContact", { id: contact.id })).body.result;
   expect(saved.revision).toBe(contact.revision + 1);
   expect(saved.ownerId).toBe(results.find((result) => result.status === 200)?.body.result.ownerId);
+});
+
+it("preserves aliases and ownership across assignment and ordinary edits", async () => {
+  const created = await call("CreateContact", {
+    name: "Alias owner",
+    email: "alias-owner@example.test",
+    aliases: ["alternate-owner@example.test"],
+  });
+  expect(created.status).toBe(200);
+  const contact = created.body.result;
+  const assigned = await call("SetContactOwner", {
+    id: contact.id,
+    revision: contact.revision,
+    ownerRef: "staff-a",
+  });
+  expect(assigned.body.result.aliases).toEqual(["alternate-owner@example.test"]);
+  const updated = await call("UpdateContact", {
+    id: contact.id,
+    revision: assigned.body.result.revision,
+    name: "Updated owner",
+    email: "alias-owner@example.test",
+    status: "lead",
+    aliases: ["new-alternate@example.test"],
+  });
+  expect(updated.body.result).toMatchObject({
+    ownerId: "host:staff-a",
+    aliases: ["new-alternate@example.test"],
+  });
 });
