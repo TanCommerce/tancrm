@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+import { save, signIn } from "./fixture.ts";
+
+test("previews and reopens a private proposal draft", async ({ page, context }) => {
+  await signIn(context, "writer");
+  const token = crypto.randomUUID().slice(0, 8);
+  const email = token + "@example.test";
+  await save(context, "Proposal " + token, email);
+  await page.goto("/staff/contacts");
+  const search = page.getByRole("searchbox");
+  await search.fill(email); await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Proposal " + token) }).click();
+  const section = page.getByRole("region", { name: "Contact proposals" });
+  await section.getByRole("button", { name: "New proposal" }).press("Enter");
+  await section.getByLabel("Proposal title").fill("Website " + token);
+  await section.getByLabel("Proposal scope").fill("Design and delivery");
+  await section.getByLabel("Label", { exact: true }).fill("Design");
+  await section.getByLabel("Unit price in minor units").fill("10000");
+  await section.getByLabel("Tax basis points", { exact: true }).fill("1000");
+  await section.getByRole("button", { name: "Preview total" }).press("Enter");
+  await expect(section.getByText("Total USD 11000 minor units")).toBeVisible();
+  await section.getByRole("button", { name: "Save proposal draft" }).press("Enter");
+  await expect(section.getByText("Website " + token)).toBeVisible();
+  await section.getByRole("button", { name: "Edit proposal" }).press("Enter");
+  await expect(section.getByLabel("Proposal scope")).toHaveValue("Design and delivery");
+});
+
+test("readers cannot change proposal drafts", async ({ page, context }) => {
+  await signIn(context, "writer");
+  const token = crypto.randomUUID().slice(0, 8);
+  const email = token + "@example.test";
+  await save(context, "Proposal reader " + token, email);
+  await signIn(context, "reader");
+  await page.goto("/staff/contacts");
+  const search = page.getByRole("searchbox");
+  await search.fill(email); await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Proposal reader " + token) }).click();
+  const section = page.getByRole("region", { name: "Contact proposals" });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole("button", { name: "New proposal" })).toHaveCount(0);
+});

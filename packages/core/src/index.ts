@@ -1,3 +1,7 @@
+import { proposalCollection, proposalDraftInput } from "./proposal-draft-model.ts";
+import { getProposalDraft, listProposalDrafts, previewProposalPricing, saveProposalDraft } from "./proposal-drafts.ts";
+import { proposalTemplateCollection } from "./proposal-template-model.ts";
+import { invoiceCalculationInput } from "./invoice-calculation.ts";
 import { listCompanyBusinessActivity } from "./companies.ts";
 import { businessActivityCollection } from "./business-activity.ts";
 import { mailOpenCollection } from "./mail-open-model.ts";
@@ -426,6 +430,44 @@ export function tancrm(options: TancrmOptions) {
     activityCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmListProposalDrafts", method: "POST", access: "content.read",
+      description: "List private proposal drafts for one contact.",
+      input: z.strictObject({ contactId: z.uuid(), offset: z.int().min(0).max(1_000_000).default(0), limit: z.int().min(1).max(100).default(25) }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [contactCollection.name, proposalCollection.name]);
+        return listProposalDrafts(await staffSite(ctx, user), input.contactId, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetProposalDraft", method: "POST", access: "content.read",
+      description: "Read a private proposal draft.", input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [contactCollection.name, proposalCollection.name]);
+        return getProposalDraft(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmPreviewProposalPricing", method: "POST", access: "content.read",
+      description: "Calculate a tax-exclusive proposal preview.",
+      input: invoiceCalculationInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [proposalCollection.name]);
+        await staffSite(ctx, user);
+        return previewProposalPricing(input);
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveProposalDraft", method: "POST", access: "content.write",
+      description: "Save a private proposal draft at the observed revision.", input: proposalDraftInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name, proposalCollection.name,
+          ...("key" in input && input.template ? [proposalTemplateCollection.name] : []),
+        ]);
+        return saveProposalDraft(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmListLeadForms",
       method: "POST",
@@ -1165,6 +1207,9 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name, proposalTemplateCollection.name])
+            ? { proposalDraftsAvailable: true } : {}),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [contactCollection.name, eventTemplateCollection.name])
             ? { eventMailTemplatesAvailable: true }
