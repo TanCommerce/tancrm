@@ -445,7 +445,15 @@ export function ContactDirectory() {
           </>
         ) : null}
         {view.kind === "list" && view.contactCsvAvailable ? (
-          <button type="button" onClick={() => { version.current++; setView({ kind: "contact-csv", canWrite: view.canWrite }); }}>Contact CSV</button>
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "contact-csv", canWrite: view.canWrite });
+            }}
+          >
+            Contact CSV
+          </button>
         ) : null}
         {view.kind === "list" && view.reportsAvailable ? (
           <button
@@ -578,7 +586,9 @@ export function ContactDirectory() {
           }}
         />
       ) : null}
-      {view.kind === "contact-csv" ? <ContactCsv canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} /> : null}
+      {view.kind === "contact-csv" ? (
+        <ContactCsv canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
+      ) : null}
       {view.kind === "reports" ? (
         <CRMReports onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
