@@ -204,6 +204,10 @@ export const marketingConsentEventSchema = z
     sourceId,
     actorId: actorId.optional(),
     evidenceRef: opaqueReferenceSchema(128),
+    addressHash: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
   })
   .superRefine((event, context) => {
     const staffAction = event.sourceId === "staff";
@@ -223,6 +227,7 @@ export const verifiedMarketingConsentSchema = z.strictObject({
   decision: z.enum(["granted", "declined", "withdrawn"]),
   occurredAt: isoTimestamp,
   evidenceRef: opaqueReferenceSchema(128),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()).optional(),
 });
 
 export type SourceContext = z.output<typeof sourceContextSchema>;
@@ -538,6 +543,7 @@ export const marketingConsentCollection = privateSystemCollection({
     },
     { name: "sourceId", label: "Source", type: "text", required: true, access: privateField },
     { name: "actorId", label: "Actor ID", type: "text", access: privateField },
+    { name: "addressHash", label: "Address binding", type: "text", access: privateField },
     {
       name: "evidenceRef",
       label: "Evidence reference",

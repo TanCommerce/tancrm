@@ -98,6 +98,7 @@ it("blocks a scheduled marketing message after consent withdrawal and blocks sup
   const contact = await person("Marketing recipient");
   const consent = {
     contactId: contact.id,
+    email: contact.email,
     purpose: "updates",
     channel: "email",
     evidenceRef: "evidence:consent",
@@ -201,6 +202,7 @@ it("requires unambiguous purpose consent and ignores other transports", async ()
   const at = new Date(Date.now() - 1000).toISOString();
   const consent = {
     contactId: contact.id,
+    email: contact.email,
     purpose: "updates",
     channel: "email",
     occurredAt: at,

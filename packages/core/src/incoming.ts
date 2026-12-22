@@ -1,3 +1,4 @@
+import { consentAddressHash, consentEmail } from "./consent-address.ts";
 import { assertPortalContact } from "./portal-access.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
 import { featureControlsCollection } from "./feature-controls-model.ts";
@@ -591,6 +592,7 @@ export interface RecordMarketingConsentInput {
   decision: MarketingConsentEvent["decision"];
   occurredAt: string;
   evidenceRef: string;
+  email?: string;
 }
 
 export async function listMarketingConsentEvents(
@@ -624,10 +626,11 @@ export async function recordMarketingConsent(
   siteId: string,
   actor: string,
   input: RecordMarketingConsentInput,
+  transactionContext?: StorageOps,
 ): Promise<MarketingConsentEvent> {
   const storage = await getStorage();
   assertStorage(storage);
-  return storage.transaction(async (tx) => {
+  const execute = async (tx: StorageOps) => {
     if (!tx.lockCollection) {
       throw new CmsError(
         "CRM consent storage requires collection locks.",
@@ -638,6 +641,10 @@ export async function recordMarketingConsent(
       await tx.lockCollection(collection);
     }
     await requireActiveContact(tx, siteId, input.contactId);
+    const { email, ...event } = input;
+    const addressHash = email
+      ? consentAddressHash(siteId, input.contactId, consentEmail.parse(email))
+      : undefined;
     const rows = await queryMatches(tx, marketingConsentCollection.name, [
       ["siteId", siteId],
       ["eventKey", input.eventKey],
@@ -654,16 +661,23 @@ export async function recordMarketingConsent(
         existing.occurredAt === input.occurredAt &&
         existing.sourceId === "staff" &&
         existing.actorId === actor &&
-        existing.evidenceRef === input.evidenceRef;
+        existing.evidenceRef === input.evidenceRef &&
+        existing.addressHash === addressHash;
       if (!samePayload) {
         throw new CmsError("Consent event conflicts with its stored version.", "CONFLICT");
       }
       return existing;
     }
 
+    if (email && input.decision === "granted") {
+      const contact = await tx.getDocument(contactCollection.name, input.contactId);
+      if (contact?.doc.email !== consentEmail.parse(email))
+        throw new CmsError("Consent address changed.", "CONFLICT");
+    }
     const recordedAt = new Date().toISOString();
     const parsed = marketingConsentEventSchema.safeParse({
-      ...input,
+      ...event,
+      ...(addressHash ? { addressHash } : {}),
       id: crypto.randomUUID(),
       siteId,
       recordedAt,
@@ -674,7 +688,8 @@ export async function recordMarketingConsent(
     const { id, ...doc } = parsed.data;
     await putRecord(tx, marketingConsentCollection.name, id, doc, recordedAt);
     return parsed.data;
-  });
+  };
+  return transactionContext ? execute(transactionContext) : storage.transaction(execute);
 }
 
 export async function recordSourceMarketingConsent(
@@ -711,6 +726,9 @@ export async function recordSourceMarketingConsent(
       throw new CmsError("Incoming source request could not be verified.", "FORBIDDEN");
     await requireActiveContact(tx, source.siteId, contactId);
 
+    const addressHash = input.email
+      ? consentAddressHash(source.siteId, contactId, input.email)
+      : undefined;
     const namespacedKey = `source-${createHash("sha256")
       .update(JSON.stringify([source.sourceId, source.instanceId, input.eventKey]))
       .digest("hex")}`;
@@ -729,7 +747,8 @@ export async function recordSourceMarketingConsent(
         existing.occurredAt === input.occurredAt &&
         existing.sourceId === source.sourceId &&
         existing.actorId === undefined &&
-        existing.evidenceRef === input.evidenceRef;
+        existing.evidenceRef === input.evidenceRef &&
+        existing.addressHash === addressHash;
       if (!samePayload) {
         throw new CmsError("Consent event conflicts with its stored version.", "CONFLICT");
       }
@@ -749,6 +768,7 @@ export async function recordSourceMarketingConsent(
       recordedAt,
       sourceId: source.sourceId,
       evidenceRef: input.evidenceRef,
+      ...(addressHash ? { addressHash } : {}),
     });
     if (!parsed.success) throw new CmsError("Consent event is invalid.", "BAD_REQUEST");
     const { id, ...doc } = parsed.data;
