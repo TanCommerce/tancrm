@@ -198,7 +198,7 @@ Linking never matches on name or email. Repeating an active pair returns the exi
 
 The company directory is available at `/staff/companies` in the example host. The contact detail embeds its company links; company detail lists associated people. Cancel and confirm are keyboard operable, confirmation returns focus, removal keeps the directory filter, and denied relationship reads clear the private contact view.
 
-Company reads need current CMS `content.read` and CRM read grants. Company profile writes need both read grants and both write grants. Relationship operations also require the staff session to include the contact, company and association collections; company-only scoped sessions cannot resolve person links. Mutations require writable atomic CMS Postgres storage and collection locks. PGlite host tests cover this boundary; multi-process or hosted Postgres is not yet verified.
+Company reads need current CMS `content.read` and CRM read grants. Company profile writes need both read grants and both write grants. Relationship operations also require the staff session to include the contact, company and association collections; company-only scoped sessions cannot resolve person links. Mutations require writable atomic CMS Postgres storage and collection locks. PGlite and PostgreSQL 17 host tests cover this boundary, including hosted CI. Production deployments and multi-process configurations remain unverified.
 
 The company operations and screen are native TanCRM workflows. They do not demonstrate direct Jetpack CRM, WooCommerce or other service compatibility. The outcomes index records the company profile, relationship and removal work as partial until each bundled baseline obligation has full local, packed, host, hosted and release evidence plus independent review.
 
@@ -208,7 +208,7 @@ Mount the optional `CustomFieldSettings` screen from `@tancrm/react` in a privat
 
 Definitions support contact, company, address, quote, invoice and transaction families. Keys remain reserved after retirement. Labels, visibility and order can change independently. Choice options and auto-number settings are validated on the server. Existing auto-number counters cannot decrease or be reset by changing the field type. Settings and values use private system collections.
 
-Record-value entry and persistence are still in progress. Quote, invoice and transaction record workflows also remain unimplemented. This settings increment does not establish C08 parity or direct Jetpack CRM compatibility.
+Values can be stored for contacts, companies, addresses, quotes, invoices and transactions. The [outcome register](parity/outcomes.md) tracks C08 evidence and its pending independent decision.
 
 ### Custom field values
 
@@ -242,7 +242,7 @@ Signature checks do not provide malware scanning. Hosts that require scanning sh
 
 Staff can preview and save dynamic contact segments using all or any conditions. Supported fields include name, email, status, tags, creation and last contact. Dates use ISO instants with explicit offsets. Ranges include the start and exclude the end. Missing dates have separate conditions. Last contact currently uses linked enquiries and their merged history. Archived tag references require review before a segment can run.
 
-Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
+Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators.
 
 ## Contact permissions
 
@@ -266,8 +266,8 @@ After an update commits a different normalized address, another person can immed
 
 - Use trusted host staff authentication. Demo mode, anonymous requests, agent sessions and API keys cannot substitute for a granted staff user. Keep client identity separate.
 - Records stay unpublished. Generic content access is closed. The host must protect database access, backups, server extensions, request logs and event handlers. Explicit create or update webhooks that can receive contacts block writes until scoped to other collections.
-- The write path requires an atomic, writable CMS PostgreSQL adapter with collection locks. Local proof covers PGlite. Multi-process PostgreSQL, hosted deployments and production identity providers remain unverified.
-- Contact records require a name and primary email. They support lead and customer. Additional lifecycle states, aliases, tags, tasks, forms, client access, quotes, invoicing, imports and store synchronization remain future work. Custom-field record values remain in progress.
+- The write path requires an atomic, writable CMS PostgreSQL adapter with collection locks. Tests cover PGlite and PostgreSQL 17 in local and hosted CI environments. Production deployments, multi-process configurations and production identity providers remain unverified.
+- Contact records require a name. Email requirements and available statuses are configurable. The [outcome register](parity/outcomes.md) tracks the implemented workflows and remaining verification and release gates.
 
 ## Parity tracking
 
@@ -307,7 +307,7 @@ Authorized staff can configure site status labels, active states, the default fo
 
 ## Bundled feature controls
 
-With a trusted site resolver, staff can open **Feature controls** in the contact directory. The screen lists the fourteen comparison keys, their availability and the controls for installed features. Changes require current read and write grants and the observed settings revision. Company controls currently gate the native company workflow. Disabling it retains records and relationships for reactivation. Other keys remain unavailable until their implementations and entry-point checks are delivered. Host integrations need their own verified gates before they can be enabled.
+With a trusted site resolver, staff can open **Feature controls** in the contact directory. The screen lists the fourteen comparison keys, their availability and the controls for installed features. Changes require current read and write grants and the observed settings revision. The controls gate the corresponding native workflows. Disabling a feature retains its records for reactivation. Host integrations require their own verified configuration.
 
 ### Private work tasks
 
