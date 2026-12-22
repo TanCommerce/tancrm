@@ -752,7 +752,6 @@ async function findEmailMatches(tx: StorageOps, email: string) {
     sort: { field: "id", dir: "asc" },
     limit: 50,
   });
-
 }
 
 async function classify(

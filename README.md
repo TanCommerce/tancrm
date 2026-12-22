@@ -256,4 +256,3 @@ Authorized staff can delete a site-bound contact at its current revision. The op
 ## Environment checks
 
 Open Contacts and choose **Environment checks**, or POST an empty object to `tancrmCheckEnvironment`. Current CMS and CRM read grants are required. The checks report authentication, site resolution, writable atomic Postgres capabilities and private webhook configuration using fixed messages. They do not read customer records, call providers or verify a deployment. Exclude CRM collections from CMS webhooks before enabling them.
-
