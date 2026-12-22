@@ -4,9 +4,10 @@ import { origin, save, signIn } from "./fixture.ts";
 test("toggles companies independently and restores the existing directory", async ({
   page,
   context,
-}) => {
+}, testInfo) => {
+  const email = `feature-person-${testInfo.project.name}@example.test`;
   await signIn(context, "writer");
-  await save(context, "Feature Person", "feature-person@example.test");
+  await save(context, "Feature Person", email);
   await page.goto("/staff/contacts");
   await page.getByRole("button", { name: "Feature controls" }).press("Enter");
   await expect(page.getByText("givewp", { exact: false })).toBeVisible();
@@ -14,7 +15,7 @@ test("toggles companies independently and restores the existing directory", asyn
   await expect(page.getByRole("button", { name: "Enable b2bmode" })).toBeVisible();
   try {
     await page.getByRole("button", { name: "Back to contacts" }).press("Enter");
-    await page.getByRole("searchbox").fill("feature-person@example.test");
+    await page.getByRole("searchbox").fill(email);
     await page.getByRole("searchbox").press("Enter");
     await page.getByRole("button", { name: /Feature Person/ }).press("Enter");
     await expect(page.getByRole("heading", { name: "Feature Person" })).toBeVisible();
@@ -42,7 +43,7 @@ test("toggles companies independently and restores the existing directory", asyn
     }
   }
   await page.reload();
-  await page.getByRole("searchbox").fill("feature-person@example.test");
+  await page.getByRole("searchbox").fill(email);
   await page.getByRole("searchbox").press("Enter");
   await page.getByRole("button", { name: /Feature Person/ }).press("Enter");
   await expect(page.getByRole("region", { name: "Company relationships" })).toBeVisible();

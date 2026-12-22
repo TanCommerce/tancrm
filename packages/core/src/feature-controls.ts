@@ -1,6 +1,6 @@
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
-import type { DocumentIndex } from "@tanstack/cms-core/storage";
+import type { DocumentIndex, StorageOps } from "@tanstack/cms-core/storage";
 import { z } from "zod";
 import {
   bundledFeatures,
@@ -47,14 +47,14 @@ function view(values: Partial<Record<FeatureKey, boolean>>, revision: number) {
     })),
   };
 }
-export async function getFeatureControls(site: string) {
-  const record = await (await getStorage()).getDocument(collection, await siteKey(site));
+export async function getFeatureControls(site: string, tx?: StorageOps) {
+  const record = await (tx ?? (await getStorage())).getDocument(collection, await siteKey(site));
   if (!record || record.deletedAt) return view({}, 0);
   const current = stored(record.doc, site);
   return view(current.values, current.revision);
 }
-export async function assertFeatureEnabled(site: string, key: FeatureKey) {
-  const controls = await getFeatureControls(site);
+export async function assertFeatureEnabled(site: string, key: FeatureKey, tx?: StorageOps) {
+  const controls = await getFeatureControls(site, tx);
   if (!controls.features.find((feature) => feature.key === key)?.enabled)
     throw new CmsError("CRM feature is disabled.", "FORBIDDEN");
 }

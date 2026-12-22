@@ -5,6 +5,17 @@ import {
 } from "./feature-controls.ts";
 import { featureControlsCollection, featureControlsInput } from "./feature-controls-model.ts";
 import {
+  previewContactMerge,
+  confirmContactMerge,
+  getContactMergeReceipt,
+} from "./contact-merging.ts";
+import {
+  contactMergeCollection,
+  mergePairInput,
+  confirmMergeInput,
+  mergeReceiptInput,
+} from "./contact-merge-model.ts";
+import {
   getContactListPreferences,
   saveContactListPreferences,
 } from "./contact-list-preferences.ts";
@@ -266,6 +277,16 @@ export function tancrm(options: TancrmOptions) {
         : []),
   ];
 
+  const mergeCollections = [
+    contactCollection.name,
+    contactMergeCollection.name,
+    companyCollection.name,
+    companyAssociationCollection.name,
+    identityLinkCollection.name,
+    portalGrantCollection.name,
+    customFieldConfigurationCollection.name,
+    customFieldValueCollection.name,
+  ];
   const ops = [
     defineOp({
       name: "tancrmGetFeatureControls",
@@ -287,6 +308,42 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const actor = await staff(ctx, "write", [featureControlsCollection.name]);
         return updateFeatureControls(await staffSite(ctx, actor), actor, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmPreviewContactMerge",
+      method: "POST",
+      access: "content.write",
+      description: "Preview a private contact merge.",
+      input: mergePairInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "write", mergeCollections);
+        return previewContactMerge(await staffSite(ctx, actor), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmConfirmContactMerge",
+      method: "POST",
+      access: "content.write",
+      description: "Confirm a revision-checked contact merge.",
+      input: confirmMergeInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "write", mergeCollections);
+        return confirmContactMerge(await staffSite(ctx, actor), actor, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactMergeReceipt",
+      method: "POST",
+      access: "content.read",
+      description: "Read a private contact merge receipt.",
+      input: mergeReceiptInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "read", [
+          contactCollection.name,
+          contactMergeCollection.name,
+        ]);
+        return getContactMergeReceipt(await staffSite(ctx, actor), input.secondaryId);
       },
     }),
     defineOp({
@@ -403,7 +460,8 @@ export function tancrm(options: TancrmOptions) {
           : undefined;
         return {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
-            ? { companiesDisabled: true } : {}),
+            ? { companiesDisabled: true }
+            : {}),
           canWrite:
             (await canWrite(ctx.session, user)) &&
             (!ctx.session.scope?.collections ||
@@ -438,7 +496,8 @@ export function tancrm(options: TancrmOptions) {
         ]);
         return saveCustomFieldConfiguration(
           await (input.objectType === "company" ? companySite(ctx, user) : staffSite(ctx, user)),
-          user, input,
+          user,
+          input,
         );
       },
     }),
@@ -632,6 +691,7 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
+          ...(options.resolveSiteId ? { contactMergeAvailable: true } : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(options.allowEmailFreeContacts && options.resolveSiteId
             ? { emailFreeAllowed: true }

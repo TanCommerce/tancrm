@@ -28,6 +28,7 @@ export const results = z.object({ items: z.array(contact).max(100), hasMore: z.b
 export const access = z.object({
   canWrite: z.boolean(),
   companiesDisabled: z.boolean().optional(),
+  contactMergeAvailable: z.boolean().optional(),
   contactListAvailable: z.boolean().optional(),
   emailFreeAllowed: z.boolean().optional(),
   canAssignOwner: z.boolean().optional(),
@@ -153,6 +154,31 @@ export async function post<T>(
   return z.object({ result: schema }).parse(body).result;
 }
 
+export const mergePreview = z.object({
+  primaryId: z.uuid(),
+  secondaryId: z.uuid(),
+  primaryRevision: z.int().positive(),
+  secondaryRevision: z.int().positive(),
+  fields: z.array(
+    z.object({
+      field: z.string(),
+      action: z.enum(["fill", "retain"]),
+      primary: z.unknown(),
+      secondary: z.unknown(),
+    }),
+  ),
+  companyLinks: z.int().nonnegative(),
+  security: z.string(),
+  previewHash: z.string().regex(/^[a-f0-9]{64}$/),
+  sourceIdentityLinks: z.int().nonnegative(),
+  sourcePortalGrants: z.int().nonnegative(),
+});
+export const mergeResult = z.object({
+  primaryId: z.uuid(),
+  secondaryId: z.uuid(),
+  revision: z.int().positive(),
+  mergedAt: z.iso.datetime({ offset: true }),
+});
 export const contactListPreferences = z.object({
   columns: z
     .array(z.enum(["name", "email", "status"]))

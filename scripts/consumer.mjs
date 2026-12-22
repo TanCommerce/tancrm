@@ -65,6 +65,7 @@ try {
     emailFreeAllowed: true,
     canAssignOwner: true,
     customFieldsAvailable: true,
+    contactMergeAvailable: true,
   });
   const listPrefs = await post("tancrmGetContactListPreferences", {});
   assert.equal(listPrefs.revision, 0);
@@ -178,11 +179,18 @@ try {
   const initialFeatures = await post("tancrmGetFeatureControls", {});
   assert.equal(initialFeatures.features.length, 14);
   const disabledFeatures = await post("tancrmUpdateFeatureControls", {
-    key: "b2bmode", enabled: false, revision: initialFeatures.revision,
+    key: "b2bmode",
+    enabled: false,
+    revision: initialFeatures.revision,
   });
-  assert.equal(disabledFeatures.features.find((feature) => feature.key === "b2bmode").enabled, false);
+  assert.equal(
+    disabledFeatures.features.find((feature) => feature.key === "b2bmode").enabled,
+    false,
+  );
   await post("tancrmUpdateFeatureControls", {
-    key: "b2bmode", enabled: true, revision: disabledFeatures.revision,
+    key: "b2bmode",
+    enabled: true,
+    revision: disabledFeatures.revision,
   });
   assert.equal(company.status, "lead");
   assert.equal((await post("tancrmGetCompany", { id: company.id })).name, company.name);
@@ -245,9 +253,36 @@ try {
     email: "fields@consumer.example.test",
   });
   assert.notEqual(replacement.id, fieldContact.id);
+  const mergePrimary = await post("tancrmCreateContact", {
+    name: "Packed Merge Primary",
+    email: "merge-primary@consumer.example.test",
+  });
+  const mergeSource = await post("tancrmCreateContact", {
+    name: "Packed Merge Source",
+    email: "merge-source@consumer.example.test",
+    city: "Lagos",
+  });
+  const mergePreview = await post("tancrmPreviewContactMerge", {
+    primaryId: mergePrimary.id,
+    secondaryId: mergeSource.id,
+  });
+  const mergeInput = {
+    primaryId: mergePrimary.id,
+    secondaryId: mergeSource.id,
+    primaryRevision: mergePreview.primaryRevision,
+    secondaryRevision: mergePreview.secondaryRevision,
+    previewHash: mergePreview.previewHash,
+  };
+  const merged = await post("tancrmConfirmContactMerge", mergeInput);
+  assert.equal((await post("tancrmConfirmContactMerge", mergeInput)).replayed, true);
   await closeStore();
   start();
   assert.equal((await post("tancrmGetContact", { id: replacement.id })).email, replacement.email);
+  assert.equal((await post("tancrmGetContact", { id: mergePrimary.id })).city, "Lagos");
+  assert.equal(
+    (await post("tancrmGetContactMergeReceipt", { secondaryId: mergeSource.id })).revision,
+    merged.revision,
+  );
 } finally {
   await closeStore();
 }

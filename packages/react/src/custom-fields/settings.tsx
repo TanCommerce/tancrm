@@ -60,7 +60,12 @@ export function CustomFieldSettings() {
     setState("loading");
     void Promise.all([
       post("GetCustomFieldSettings", { objectType: family }, settings, deny),
-      post("CustomFieldAccess", {}, z.object({ canWrite: z.boolean(), companiesDisabled: z.boolean().optional() }), deny),
+      post(
+        "CustomFieldAccess",
+        {},
+        z.object({ canWrite: z.boolean(), companiesDisabled: z.boolean().optional() }),
+        deny,
+      ),
     ])
       .then(([data, access]) => {
         if (!active) return;
@@ -144,9 +149,11 @@ export function CustomFieldSettings() {
             setFamily(e.target.value as Family);
           }}
         >
-          {families.filter((f) => f !== "company" || !companiesDisabled).map((f) => (
-            <option key={f}>{f}</option>
-          ))}
+          {families
+            .filter((f) => f !== "company" || !companiesDisabled)
+            .map((f) => (
+              <option key={f}>{f}</option>
+            ))}
         </select>
       </label>
       {["quote", "invoice", "transaction"].includes(family) && (

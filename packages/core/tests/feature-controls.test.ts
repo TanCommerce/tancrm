@@ -105,3 +105,56 @@ it("disables company operations independently and restores existing records on r
   expect(on.status).toBe(200);
   expect((await call("GetCompany", { id: company.body.result.id })).status).toBe(200);
 });
+it("prevents a merge from moving company links while the feature is disabled", async () => {
+  const primary = await call("CreateContact", {
+    name: "Feature primary",
+    email: "feature-primary@example.test",
+  });
+  const source = await call("CreateContact", {
+    name: "Feature source",
+    email: "feature-source@example.test",
+  });
+  const company = await call("CreateCompany", { name: "Linked feature company" });
+  expect(
+    (
+      await call("AssociateCompany", {
+        contactId: source.body.result.id,
+        companyId: company.body.result.id,
+      })
+    ).status,
+  ).toBe(200);
+  const settings = await call("GetFeatureControls", {});
+  const off = await call("UpdateFeatureControls", {
+    key: "b2bmode",
+    enabled: false,
+    revision: settings.body.result.revision,
+  });
+  try {
+    expect(
+      (
+        await call("PreviewContactMerge", {
+          primaryId: primary.body.result.id,
+          secondaryId: source.body.result.id,
+        })
+      ).status,
+    ).toBe(403);
+  } finally {
+    expect(
+      (
+        await call("UpdateFeatureControls", {
+          key: "b2bmode",
+          enabled: true,
+          revision: off.body.result.revision,
+        })
+      ).status,
+    ).toBe(200);
+  }
+  expect(
+    (
+      await call("PreviewContactMerge", {
+        primaryId: primary.body.result.id,
+        secondaryId: source.body.result.id,
+      })
+    ).status,
+  ).toBe(200);
+});
