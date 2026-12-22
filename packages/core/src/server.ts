@@ -61,3 +61,5 @@ export { handleProposalAcceptance, type ProposalIdentityVerifier } from "./propo
 
 export { handleClientPortalRequest } from "./client-portal.ts";
 export type { PortalIdentityVerifier } from "./portal-access.ts";
+
+export { handleCrmApiRequest, type CrmApiHost, type CrmApiGrant } from "./crm-api.ts";

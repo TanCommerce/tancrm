@@ -1,6 +1,8 @@
 import { defineConfig } from "vite-plus";
 export default defineConfig({
-  test: { pool: "threads", testTimeout: 20000, hookTimeout: 20000 },
+  // PGlite uses WebAssembly. Isolate its runtime in child processes after V8
+  // JIT allocation failures were observed in threaded hosted runs.
+  test: { pool: "forks", maxWorkers: 2, testTimeout: 20000, hookTimeout: 20000 },
   pack: {
     entry: {
       index: "src/index.ts",
