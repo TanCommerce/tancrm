@@ -1,3 +1,10 @@
+import {
+  taskCompleteInput,
+  taskListInput,
+  taskSaveInput,
+  workTaskCollection,
+} from "./work-task-model.ts";
+import { completeWorkTask, listWorkTasks, saveWorkTask } from "./work-tasks.ts";
 import { getStatusSettings, saveStatusSettings } from "./status-settings.ts";
 import { statusSettingsCollection, statusSettingsInput } from "./status-model.ts";
 import {
@@ -173,6 +180,14 @@ export interface TancrmOptions {
     ownerRef: string;
     request?: Request;
   }) => string | undefined | Promise<string | undefined>;
+  /** Resolve an active staff assignee authorized for the task target at this site. */
+  resolveTaskAssigneeId?: (context: {
+    userId: string;
+    siteId: string;
+    target: { type: "contact" | "company"; id: string };
+    assigneeRef: string;
+    request?: Request;
+  }) => string | undefined | Promise<string | undefined>;
   /** Verify stable source identity from the original staff request. */
   verifyIdentityProof?: IncomingIdentityProofVerifier;
 }
@@ -248,6 +263,13 @@ export function tancrm(options: TancrmOptions) {
     }
   }
 
+  const taskCollections = [
+    workTaskCollection.name,
+    contactCollection.name,
+    companyCollection.name,
+    contactMergeCollection.name,
+    featureControlsCollection.name,
+  ];
   const incomingListInput = z.strictObject({
     offset: z.int().min(0).max(1_000_000).default(0),
     limit: z.int().min(1).max(100).default(25),
@@ -331,6 +353,48 @@ export function tancrm(options: TancrmOptions) {
     tagMembershipCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmListWorkTasks",
+      method: "POST",
+      access: "content.read",
+      description: "List private work tasks in a time window.",
+      input: taskListInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", taskCollections);
+        return listWorkTasks(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveWorkTask",
+      method: "POST",
+      access: "content.write",
+      description: "Schedule or revise a private work task.",
+      input: taskSaveInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", taskCollections);
+        const siteId = await staffSite(ctx, user);
+        return saveWorkTask(siteId, user, input, async (assigneeRef, target) =>
+          options.resolveTaskAssigneeId?.({
+            userId: user,
+            siteId,
+            target,
+            assigneeRef,
+            request: ctx.request,
+          }),
+        );
+      },
+    }),
+    defineOp({
+      name: "tancrmCompleteWorkTask",
+      method: "POST",
+      access: "content.write",
+      description: "Complete a private work task at the observed revision.",
+      input: taskCompleteInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", taskCollections);
+        return completeWorkTask(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmListContactAttachments",
       method: "POST",
@@ -778,6 +842,7 @@ export function tancrm(options: TancrmOptions) {
         return {
           canWrite: writable,
           customFieldsAvailable: customFieldsAvailable(ctx),
+          ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
         };
       },
     }),
@@ -945,6 +1010,7 @@ export function tancrm(options: TancrmOptions) {
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
             : {}),
+          ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactMergeCollection.name,

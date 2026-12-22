@@ -304,3 +304,9 @@ Authorized staff can configure site status labels, active states, the default fo
 ## Bundled feature controls
 
 With a trusted site resolver, staff can open **Feature controls** in the contact directory. The screen lists the fourteen comparison keys, their availability and the controls for installed features. Changes require current read and write grants and the observed settings revision. Company controls currently gate the native company workflow. Disabling it retains records and relationships for reactivation. Other keys remain unavailable until their implementations and entry-point checks are delivered. Host integrations need their own verified gates before they can be enabled.
+
+### Private work tasks
+
+Staff can schedule, assign, edit and complete work on a contact or enabled company from its detail screen. The list uses the browser's local day, including daylight saving transitions. Stored schedules retain their instants and time zone. Tasks remain private and keep their original target after a contact merge.
+
+Hosts may provide `resolveTaskAssigneeId` to resolve an authorized active staff reference for the current site and target. Assignment is denied when the resolver is absent or rejects the reference. Creation retries use the same task key, and edits and completion require the current revision. Due reminders are tracked separately.

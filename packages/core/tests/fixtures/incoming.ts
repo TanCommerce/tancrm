@@ -85,6 +85,8 @@ export async function setupIncomingFixture() {
           authorize: ({ action }) => grants.has(action),
           resolveSiteId: ({ request }) => request?.headers.get("x-test-site") ?? siteA,
           resolveSourceState: ({ siteId }) => sourceStates.get(siteId) ?? "revoked",
+          resolveTaskAssigneeId: ({ siteId, assigneeRef }) =>
+            siteId === siteA && assigneeRef === "staff-a" ? "site-a:staff-a" : undefined,
           resolvePortalPrincipalId: ({ siteId, principalRef }) =>
             siteId === siteA && principalRef.startsWith("host-principal-")
               ? `${siteId}:${principalRef}`
