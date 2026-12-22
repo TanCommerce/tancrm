@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   ready:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,6 +27,6 @@ jobs:
       - name: Check, test, build and verify the packed consumers
         run: pnpm run ready
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+        run: pnpm exec playwright install --only-shell chromium
       - name: Verify the built staff host on desktop and mobile
         run: pnpm exec playwright test

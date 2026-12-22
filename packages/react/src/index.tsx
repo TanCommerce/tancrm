@@ -515,3 +515,5 @@ export function ContactDirectory() {
     </section>
   );
 }
+
+export { CustomFieldSettings } from "./custom-fields/settings.tsx";

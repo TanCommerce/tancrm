@@ -198,6 +198,14 @@ Company reads need current CMS `content.read` and CRM read grants. Company profi
 
 The company operations and screen are native TanCRM workflows. They do not demonstrate direct Jetpack CRM, WooCommerce or other service compatibility. The outcomes index records the company profile, relationship and removal work as partial until each bundled baseline obligation has full local, packed, host, hosted and release evidence plus independent review.
 
+## Custom field settings
+
+Mount the optional `CustomFieldSettings` screen from `@tancrm/react` in a private staff route, following [the example](tests/host/src/routes/custom-fields.tsx). The settings operations `tancrmGetCustomFieldSettings` and `tancrmUpdateCustomFieldSettings` manage one site and object family per request. Reads require current CMS and CRM read grants. Updates require both read and write grants and the current settings revision.
+
+Definitions support contact, company, address, quote, invoice and transaction families. Keys remain reserved after retirement. Labels, visibility and order can change independently. Choice options and auto-number settings are validated on the server. Existing auto-number counters cannot decrease or be reset by changing the field type. Settings and values use private system collections.
+
+Record-value entry and persistence are still in progress. Quote, invoice and transaction record workflows also remain unimplemented. This settings increment does not establish C08 parity or direct Jetpack CRM compatibility.
+
 ## Contact permissions
 
 Use one isolated store per site. The CMS must include contacts in the staff session’s scope. Every operation requires `content.read`. Saving also requires `content.write`, including for custom CMS roles. TanCRM also checks the host grants below. Source-recorded consent additionally requires an active configured source and an active verified identity link.
@@ -221,7 +229,7 @@ After an update commits a different normalized address, another person can immed
 - Use trusted host staff authentication. Demo mode, anonymous requests, agent sessions and API keys cannot substitute for a granted staff user. Keep client identity separate.
 - Records stay unpublished. Generic content access is closed. The host must protect database access, backups, server extensions, request logs and event handlers. Explicit create or update webhooks that can receive contacts block writes until scoped to other collections.
 - The write path requires an atomic, writable CMS PostgreSQL adapter with collection locks. Local proof covers PGlite. Multi-process PostgreSQL, hosted deployments and production identity providers remain unverified.
-- Contact records require a name and primary email. They support lead and customer. Additional lifecycle states, aliases, custom fields, tags, tasks, forms, client access, quotes, invoicing, imports and store synchronization remain future work.
+- Contact records require a name and primary email. They support lead and customer. Additional lifecycle states, aliases, tags, tasks, forms, client access, quotes, invoicing, imports and store synchronization remain future work. Custom-field record values remain in progress.
 
 ## Parity tracking
 
