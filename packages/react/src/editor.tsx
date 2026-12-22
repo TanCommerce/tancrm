@@ -1,10 +1,18 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
-import { contact, post, RequestError, type Contact } from "./api.ts";
+import {
+  contact,
+  post,
+  RequestError,
+  defaultStatusSettings,
+  type StatusSettings,
+  type Contact,
+} from "./api.ts";
 import { CustomFieldControls, useCustomFieldEditor } from "./custom-fields/editor.tsx";
 
 interface Props {
   person?: Contact;
+  statusSettings?: StatusSettings;
   emailFreeAllowed?: boolean;
   secondAddressEnabled: boolean;
   customFieldsAvailable?: boolean;
@@ -20,6 +28,7 @@ const address = z.email().max(254);
 
 export function Editor({
   person,
+  statusSettings = defaultStatusSettings,
   emailFreeAllowed = false,
   secondAddressEnabled,
   customFieldsAvailable = false,
@@ -34,7 +43,7 @@ export function Editor({
   const [name, setName] = useState(person?.name ?? "");
   const [email, setEmail] = useState(person?.email ?? "");
   const [aliases, setAliases] = useState(person?.aliases?.join("\n") ?? "");
-  const [status, setStatus] = useState<string>(person?.status ?? "lead");
+  const [status, setStatus] = useState<string>(person?.status ?? statusSettings.defaultStatus);
   const [address1, setAddress1] = useState(person?.address1 ?? "");
   const [address2, setAddress2] = useState(person?.address2 ?? "");
   const [city, setCity] = useState(person?.city ?? "");
@@ -208,8 +217,14 @@ export function Editor({
         disabled={saving || stale}
         onChange={(e) => setStatus(e.target.value)}
       >
-        <option value="lead">Lead</option>
-        <option value="customer">Customer</option>
+        {statusSettings.statuses
+          .filter((s) => s.active || s.key === person?.status)
+          .map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.label}
+              {s.active ? "" : " (retired)"}
+            </option>
+          ))}
       </select>
       <fieldset>
         <legend>Main address</legend>

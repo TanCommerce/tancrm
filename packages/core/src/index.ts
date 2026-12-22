@@ -1,3 +1,5 @@
+import { getStatusSettings, saveStatusSettings } from "./status-settings.ts";
+import { statusSettingsCollection, statusSettingsInput } from "./status-model.ts";
 import {
   previewContactMerge,
   confirmContactMerge,
@@ -276,6 +278,28 @@ export function tancrm(options: TancrmOptions) {
     customFieldValueCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmGetStatusSettings",
+      method: "POST",
+      access: "content.read",
+      description: "Read the current site's contact status settings.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [statusSettingsCollection.name]);
+        return getStatusSettings(await staffSite(ctx, user));
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateStatusSettings",
+      method: "POST",
+      access: "content.write",
+      description: "Update contact status settings at the observed revision.",
+      input: statusSettingsInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [statusSettingsCollection.name]);
+        return saveStatusSettings(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmPreviewContactMerge",
       method: "POST",
@@ -628,8 +652,12 @@ export function tancrm(options: TancrmOptions) {
       async run(_input, ctx) {
         const userId = await staff(ctx, "read");
         const writable = await canWrite(ctx.session, userId);
+        const statusSettings = options.resolveSiteId
+          ? await getStatusSettings(await staffSite(ctx, userId))
+          : undefined;
         return {
           canWrite: writable,
+          ...(statusSettings?.revision ? { statusSettings } : {}),
           ...(options.resolveSiteId ? { contactMergeAvailable: true } : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(options.allowEmailFreeContacts && options.resolveSiteId
@@ -651,7 +679,7 @@ export function tancrm(options: TancrmOptions) {
         ...contactFields,
         aliases: contactAliases.optional(),
         email: contactFields.email.default(""),
-        status: contactFields.status.default("lead"),
+        status: contactFields.status.optional(),
         customFields: customFieldChangesSchema.optional(),
       }),
       async run({ customFields, aliases, ...input }, ctx) {

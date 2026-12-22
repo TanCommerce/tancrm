@@ -1,3 +1,4 @@
+import { StatusSettingsEditor } from "./status-settings.tsx";
 import { ContactMerge } from "./contact-merge.tsx";
 import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
@@ -10,6 +11,8 @@ import { ContactCompanies } from "./companies.tsx";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   access,
+  defaultStatusSettings,
+  type StatusSettings,
   contact,
   contactAddressSettings,
   contactListPreferences,
@@ -36,6 +39,7 @@ type Page = {
   hasMore: boolean;
   canWrite: boolean;
   contactListAvailable?: boolean;
+  statusSettings?: StatusSettings;
   preferences?: ContactListPreferences;
   emailFreeAllowed?: boolean;
   canAssignOwner?: boolean;
@@ -46,6 +50,7 @@ type View =
   | Page
   | {
       kind: "editor";
+      statusSettings?: StatusSettings;
       person?: Contact;
       emailFreeAllowed?: boolean;
       settings: ContactAddressSettings;
@@ -53,6 +58,7 @@ type View =
       request: number;
     }
   | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
+  | { kind: "status-settings" }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
   | { kind: "merge"; person: Contact; request: number }
   | { kind: "diagnostics" }
@@ -60,6 +66,7 @@ type View =
   | { kind: "error"; id?: string }
   | {
       kind: "detail";
+      statusSettings?: StatusSettings;
       person: Contact;
       canWrite: boolean;
       contactMergeAvailable?: boolean;
@@ -69,10 +76,16 @@ type View =
       settings: ContactAddressSettings;
     };
 
-function Status({ person }: { person: Contact }) {
+function Status({
+  person,
+  settings = defaultStatusSettings,
+}: {
+  person: Contact;
+  settings?: StatusSettings;
+}) {
   return (
     <span className={"tc-tag tc-" + person.status}>
-      {person.status === "lead" ? "Lead" : "Customer"}
+      {settings.statuses.find((s) => s.key === person.status)?.label ?? person.status}
     </span>
   );
 }
@@ -299,6 +312,7 @@ export function ContactDirectory() {
       kind: "editor",
       person,
       settings: view.settings,
+      statusSettings: view.statusSettings,
       customFieldsAvailable: view.customFieldsAvailable,
       emailFreeAllowed: view.emailFreeAllowed,
       request: ++version.current,
@@ -355,6 +369,17 @@ export function ContactDirectory() {
                 List preferences
               </button>
             ) : null}
+            {view.contactListAvailable ? (
+              <button
+                type="button"
+                onClick={() => {
+                  version.current++;
+                  setView({ kind: "status-settings" });
+                }}
+              >
+                Status settings
+              </button>
+            ) : null}
             <button type="button" onClick={() => editAddressSettings(view.settings)}>
               Address settings
             </button>
@@ -392,6 +417,7 @@ export function ContactDirectory() {
       {view.kind === "editor" ? (
         <Editor
           person={view.person}
+          statusSettings={view.statusSettings}
           emailFreeAllowed={view.emailFreeAllowed}
           customFieldsAvailable={view.customFieldsAvailable}
           secondAddressEnabled={view.settings.secondAddressEnabled}
@@ -420,6 +446,9 @@ export function ContactDirectory() {
           onDone={() => void load(filter, view.person.id)}
           onDenied={deny}
         />
+      ) : null}
+      {view.kind === "status-settings" ? (
+        <StatusSettingsEditor onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
       {view.kind === "diagnostics" ? (
         <EnvironmentChecks onClose={() => void load(filter)} onDenied={deny} />
@@ -502,7 +531,7 @@ export function ContactDirectory() {
             ) : null}
             <dt>Status</dt>
             <dd>
-              <Status person={view.person} />
+              <Status person={view.person} settings={view.statusSettings} />
             </dd>
             <AddressRows
               label=""
@@ -582,8 +611,15 @@ export function ContactDirectory() {
             onChange={(e) => search(e.target.value)}
           >
             <option value="">All statuses</option>
-            <option value="lead">Lead</option>
-            <option value="customer">Customer</option>
+            {(view.kind === "list"
+              ? (view.statusSettings ?? defaultStatusSettings)
+              : defaultStatusSettings
+            ).statuses.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label}
+                {s.active ? "" : " (retired)"}
+              </option>
+            ))}
           </select>
           {filtered || query ? (
             <button
@@ -631,7 +667,7 @@ export function ContactDirectory() {
                           {person.email}
                         </span>
                       ) : (
-                        <Status key={column} person={person} />
+                        <Status key={column} person={person} settings={view.statusSettings} />
                       ),
                     )}
                     <span aria-hidden="true" className="tc-arrow">

@@ -272,3 +272,7 @@ Open a primary contact and choose **Merge contact** to find a duplicate and revi
 ## Contact list preferences
 
 With a trusted site resolver, staff can save their own contact directory columns and sort order. Name remains visible. The allowed fields are name, primary email and status. Sorting occurs before pagination, with stable storage ordering for ties. Preference writes require both staff grants and the current revision.
+
+## Contact status and directory defaults
+
+Authorized staff can configure site status labels, active states, the default for new contacts and directory display defaults. Status keys remain stable. Retired statuses stay readable and searchable on existing contacts. Staff with saved list preferences keep their own settings when site defaults change. Settings updates require the current revision and both staff grants.
