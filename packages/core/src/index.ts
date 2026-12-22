@@ -1,6 +1,12 @@
 import { getStatusSettings, saveStatusSettings } from "./status-settings.ts";
 import { statusSettingsCollection, statusSettingsInput } from "./status-model.ts";
 import {
+  assertFeatureEnabled,
+  getFeatureControls,
+  updateFeatureControls,
+} from "./feature-controls.ts";
+import { featureControlsCollection, featureControlsInput } from "./feature-controls-model.ts";
+import {
   previewContactMerge,
   confirmContactMerge,
   getContactMergeReceipt,
@@ -189,6 +195,12 @@ export function tancrm(options: TancrmOptions) {
     return options.resolveSiteId ? staffSite(ctx, userId) : undefined;
   }
 
+  async function companySite(ctx: CmsOpContext, userId: string) {
+    const site = await staffSite(ctx, userId);
+    await assertFeatureEnabled(site, "b2bmode");
+    return site;
+  }
+
   async function sourceIsActive(scope: IncomingSourceScope) {
     try {
       return (
@@ -298,6 +310,28 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "write", [statusSettingsCollection.name]);
         return saveStatusSettings(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetFeatureControls",
+      method: "POST",
+      access: "content.read",
+      description: "Read the current site's bundled feature controls.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const actor = await staff(ctx, "read", [featureControlsCollection.name]);
+        return getFeatureControls(await staffSite(ctx, actor));
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateFeatureControls",
+      method: "POST",
+      access: "content.write",
+      description: "Change one available site feature at the observed revision.",
+      input: featureControlsInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "write", [featureControlsCollection.name]);
+        return updateFeatureControls(await staffSite(ctx, actor), actor, input);
       },
     }),
     defineOp({
@@ -416,7 +450,10 @@ export function tancrm(options: TancrmOptions) {
       input: customFieldValueReadInput,
       async run(input, ctx) {
         const user = await staff(ctx, "read", valueCollections(input.ownerType));
-        return getCustomFieldValues(await staffSite(ctx, user), input);
+        return getCustomFieldValues(
+          await (input.ownerType === "company" ? companySite(ctx, user) : staffSite(ctx, user)),
+          input,
+        );
       },
     }),
     defineOp({
@@ -427,7 +464,11 @@ export function tancrm(options: TancrmOptions) {
       input: customFieldValueUpdateInput,
       async run(input, ctx) {
         const user = await staff(ctx, "write", valueCollections(input.ownerType));
-        return updateCustomFieldValues(await staffSite(ctx, user), user, input);
+        return updateCustomFieldValues(
+          await (input.ownerType === "company" ? companySite(ctx, user) : staffSite(ctx, user)),
+          user,
+          input,
+        );
       },
     }),
     defineOp({
@@ -438,7 +479,13 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({}),
       async run(_input, ctx) {
         const user = await staff(ctx, "read", [customFieldConfigurationCollection.name]);
+        const controls = options.resolveSiteId
+          ? await getFeatureControls(await staffSite(ctx, user))
+          : undefined;
         return {
+          ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
+            ? { companiesDisabled: true }
+            : {}),
           canWrite:
             (await canWrite(ctx.session, user)) &&
             (!ctx.session.scope?.collections ||
@@ -454,7 +501,10 @@ export function tancrm(options: TancrmOptions) {
       input: customFieldSettingsInput,
       async run(input, ctx) {
         const user = await staff(ctx, "read", [customFieldConfigurationCollection.name]);
-        return getCustomFieldConfiguration(await staffSite(ctx, user), input.objectType);
+        return getCustomFieldConfiguration(
+          await (input.objectType === "company" ? companySite(ctx, user) : staffSite(ctx, user)),
+          input.objectType,
+        );
       },
     }),
     defineOp({
@@ -468,7 +518,11 @@ export function tancrm(options: TancrmOptions) {
           customFieldConfigurationCollection.name,
           customFieldValueCollection.name,
         ]);
-        return saveCustomFieldConfiguration(await staffSite(ctx, user), user, input);
+        return saveCustomFieldConfiguration(
+          await (input.objectType === "company" ? companySite(ctx, user) : staffSite(ctx, user)),
+          user,
+          input,
+        );
       },
     }),
     defineOp({
@@ -501,6 +555,7 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({}),
       async run(_input, ctx) {
         const userId = await staff(ctx, "read", [companyCollection.name]);
+        await companySite(ctx, userId);
         const writable = await canWrite(ctx.session, userId);
         return {
           canWrite: writable,
@@ -521,7 +576,7 @@ export function tancrm(options: TancrmOptions) {
             ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
             : []),
         ]);
-        return saveCompany(await staffSite(ctx, userId), userId, input, undefined, customFields);
+        return saveCompany(await companySite(ctx, userId), userId, input, undefined, customFields);
       },
     }),
     defineOp({
@@ -532,7 +587,7 @@ export function tancrm(options: TancrmOptions) {
       input: companyGetInput,
       async run(input, ctx) {
         const userId = await staff(ctx, "read", [companyCollection.name]);
-        return getCompany(await staffSite(ctx, userId), input.id);
+        return getCompany(await companySite(ctx, userId), input.id);
       },
     }),
     defineOp({
@@ -543,7 +598,7 @@ export function tancrm(options: TancrmOptions) {
       input: companySearchOperationInput,
       async run(input, ctx) {
         const userId = await staff(ctx, "read", [companyCollection.name]);
-        return searchCompanies(await staffSite(ctx, userId), input);
+        return searchCompanies(await companySite(ctx, userId), input);
       },
     }),
     defineOp({
@@ -560,7 +615,7 @@ export function tancrm(options: TancrmOptions) {
             : []),
         ]);
         return saveCompany(
-          await staffSite(ctx, userId),
+          await companySite(ctx, userId),
           userId,
           details,
           { id, revision },
@@ -580,7 +635,7 @@ export function tancrm(options: TancrmOptions) {
           companyCollection.name,
           companyAssociationCollection.name,
         ]);
-        return associateCompany(await staffSite(ctx, userId), userId, input);
+        return associateCompany(await companySite(ctx, userId), userId, input);
       },
     }),
     defineOp({
@@ -595,7 +650,7 @@ export function tancrm(options: TancrmOptions) {
           companyCollection.name,
           companyAssociationCollection.name,
         ]);
-        return unlinkCompany(await staffSite(ctx, userId), userId, input);
+        return unlinkCompany(await companySite(ctx, userId), userId, input);
       },
     }),
     defineOp({
@@ -610,7 +665,7 @@ export function tancrm(options: TancrmOptions) {
           companyCollection.name,
           companyAssociationCollection.name,
         ]);
-        return listCompanyContacts(await staffSite(ctx, userId), input);
+        return listCompanyContacts(await companySite(ctx, userId), input);
       },
     }),
     defineOp({
@@ -625,7 +680,7 @@ export function tancrm(options: TancrmOptions) {
           companyCollection.name,
           companyAssociationCollection.name,
         ]);
-        return listContactCompanies(await staffSite(ctx, userId), input);
+        return listContactCompanies(await companySite(ctx, userId), input);
       },
     }),
     defineOp({
@@ -640,7 +695,7 @@ export function tancrm(options: TancrmOptions) {
           companyCollection.name,
           companyAssociationCollection.name,
         ]);
-        return removeCompany(await staffSite(ctx, userId), userId, input);
+        return removeCompany(await companySite(ctx, userId), userId, input);
       },
     }),
     defineOp({
@@ -655,9 +710,15 @@ export function tancrm(options: TancrmOptions) {
         const statusSettings = options.resolveSiteId
           ? await getStatusSettings(await staffSite(ctx, userId))
           : undefined;
+        const controls = options.resolveSiteId
+          ? await getFeatureControls(await staffSite(ctx, userId))
+          : undefined;
         return {
           canWrite: writable,
           ...(statusSettings?.revision ? { statusSettings } : {}),
+          ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
+            ? { companiesDisabled: true }
+            : {}),
           ...(options.resolveSiteId ? { contactMergeAvailable: true } : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(options.allowEmailFreeContacts && options.resolveSiteId

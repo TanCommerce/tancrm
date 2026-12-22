@@ -1,4 +1,5 @@
 import { StatusSettingsEditor } from "./status-settings.tsx";
+import { FeatureControls } from "./feature-controls.tsx";
 import { ContactMerge } from "./contact-merge.tsx";
 import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
@@ -40,6 +41,7 @@ type Page = {
   canWrite: boolean;
   contactListAvailable?: boolean;
   statusSettings?: StatusSettings;
+  companiesDisabled?: boolean;
   preferences?: ContactListPreferences;
   emailFreeAllowed?: boolean;
   canAssignOwner?: boolean;
@@ -57,6 +59,7 @@ type View =
       customFieldsAvailable?: boolean;
       request: number;
     }
+  | { kind: "feature-controls" }
   | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
   | { kind: "status-settings" }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
@@ -68,6 +71,7 @@ type View =
       kind: "detail";
       statusSettings?: StatusSettings;
       person: Contact;
+      companiesDisabled?: boolean;
       canWrite: boolean;
       contactMergeAvailable?: boolean;
       emailFreeAllowed?: boolean;
@@ -385,6 +389,17 @@ export function ContactDirectory() {
             </button>
           </>
         ) : null}
+        {view.kind === "list" && view.canWrite && view.contactListAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "feature-controls" });
+            }}
+          >
+            Feature controls
+          </button>
+        ) : null}
         {view.kind === "list" ? (
           <button
             type="button"
@@ -438,6 +453,9 @@ export function ContactDirectory() {
             if (view.request === version.current) setView({ kind: "uncertain" });
           }}
         />
+      ) : null}
+      {view.kind === "feature-controls" ? (
+        <FeatureControls onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
       {view.kind === "merge" ? (
         <ContactMerge
@@ -576,7 +594,9 @@ export function ContactDirectory() {
             secondaryEnabled={view.settings.secondAddressEnabled}
             enabled={Boolean(view.customFieldsAvailable)}
           />
-          <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
+          {!view.companiesDisabled ? (
+            <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
+          ) : null}
           {view.canWrite ? (
             <DeleteContact
               person={view.person}

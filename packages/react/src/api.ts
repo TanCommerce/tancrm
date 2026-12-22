@@ -56,6 +56,7 @@ export const results = z.object({ items: z.array(contact).max(100), hasMore: z.b
 export const access = z.object({
   canWrite: z.boolean(),
   statusSettings: statusSettings.optional(),
+  companiesDisabled: z.boolean().optional(),
   contactMergeAvailable: z.boolean().optional(),
   contactListAvailable: z.boolean().optional(),
   emailFreeAllowed: z.boolean().optional(),

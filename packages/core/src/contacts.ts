@@ -252,7 +252,7 @@ export async function saveContact(
       status !== current?.doc.status &&
       !settings.statuses.some((s) => s.key === status && s.active)
     )
-      throw new CmsError("Choose an active contact status.", "VALIDATION_FAILED");
+      throw new CmsError("Choose an active contact status.", "BAD_REQUEST");
     const nextDetails: Details = { ...details, status };
     if (edit && current) {
       for (const field of addressFieldNames) {
