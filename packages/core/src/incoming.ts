@@ -739,7 +739,19 @@ export async function recordSourceMarketingConsent(
 }
 
 async function findEmailMatches(tx: StorageOps, email: string) {
-  return queryMatches(tx, contactCollection.name, [["email", email]]);
+  return tx.queryDocuments({
+    collections: [contactCollection.name],
+    where: [
+      {
+        or: [
+          { field: "email", value: email, scalar: true },
+          { field: "aliases", value: email },
+        ],
+      },
+    ],
+    sort: { field: "id", dir: "asc" },
+    limit: 50,
+  });
 }
 
 async function classify(

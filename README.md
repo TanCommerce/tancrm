@@ -245,6 +245,10 @@ After an update commits a different normalized address, another person can immed
 
 [Jetpack CRM](https://wordpress.org/plugins/zero-bs-crm/) 6.8.7 is the behavioral reference. The comparison covers core workflows and bundled modules, with [commercial extensions](https://jetpackcrm.com/extensions/) tracked separately. See [the resume guide](RESUME.md) for local Spec Kit paths and the [constitution](.specify/memory/constitution.md) for project principles. The specification files are local and ignored by Git.
 
+## Contact email aliases
+
+The contact editor accepts one alternate email per line. Create and update operations also accept an optional `aliases` array. Omitting it preserves the current set and an empty array removes it. Primary and alternate addresses must be unique across contacts. Staff search includes aliases. Incoming email matches remain pending unless a verified source identity establishes the contact.
+
 ## Contact deletion
 
 Authorized staff can delete a site-bound contact at its current revision. The operation removes the contact from the directory, revokes linked identity and portal grants, and closes active company associations. Private activity and consent history remain attached to the original ID. The former primary email becomes available after the transaction commits. This operational deletion does not fulfill a privacy erasure request. Hosts need a separate retention and erasure policy.
