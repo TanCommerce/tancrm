@@ -28,6 +28,7 @@ export const implementedFeatures: ReadonlySet<FeatureKey> = new Set([
   "jetpackforms",
   "mailpoet",
   "portal",
+  "woo-sync",
 ]);
 export const featureControlsInput = z.strictObject({
   key: featureKey,

@@ -119,7 +119,11 @@ function safeSourceDenial(): CmsError {
 export function createIncomingSourceAdapter(
   options: IncomingSourceAdapterOptions,
 ): IncomingSourceAdapter {
-  if (options.sourceId === "native-form" || options.sourceId === "csv-import")
+  if (
+    options.sourceId === "native-form" ||
+    options.sourceId === "csv-import" ||
+    options.sourceId === "native-store"
+  )
     throw new TypeError("The source is reserved for native CRM workflows.");
   if (typeof options.verifyRequest !== "function" || typeof options.getSourceState !== "function") {
     throw new TypeError("Incoming source verification and state callbacks are required.");

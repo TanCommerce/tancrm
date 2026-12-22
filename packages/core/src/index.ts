@@ -1,6 +1,18 @@
 import { recordDonation, listDonations, listDonationEvents } from "./donations.ts";
 import { donationCollections, donationInput, donationListInput } from "./donation-model.ts";
 import {
+  startStoreScan,
+  createStoreConnection,
+  disconnectStore,
+  bindStoreIdentity,
+  reviewStoreEvent,
+  listStoreConnections,
+  listStoreOrders,
+  listStorePending,
+  storeDataCollections,
+} from "./store-sync.ts";
+import { storeConnectionInput, storeBindingInput, storeReviewInput } from "./store-sync-model.ts";
+import {
   subscriberDataCollections,
   subscriberQuery,
   subscriberExport,
@@ -934,6 +946,114 @@ export function tancrm(options: TancrmOptions) {
       },
     }),
     defineOp({
+      name: "tancrmStartStoreScan",
+      method: "POST",
+      access: "content.read",
+      description: "Start a fresh store reconciliation after a completed scan.",
+      input: z.strictObject({ id: z.uuid(), scanId: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", storeDataCollections);
+        return startStoreScan(await staffSite(ctx, user), user, input.id, input.scanId);
+      },
+    }),
+    defineOp({
+      name: "tancrmCreateStoreConnection",
+      method: "POST",
+      access: "content.read",
+      description: "Register a private store connection.",
+      input: storeConnectionInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", storeDataCollections);
+        return createStoreConnection(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListStoreConnections",
+      method: "POST",
+      access: "content.read",
+      description: "List private store connections.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", storeDataCollections);
+        return listStoreConnections(await staffSite(ctx, user));
+      },
+    }),
+    defineOp({
+      name: "tancrmDisconnectStore",
+      method: "POST",
+      access: "content.read",
+      description: "Disconnect a store and retain its history.",
+      input: z.strictObject({ id: z.uuid(), confirm: z.literal(true) }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", storeDataCollections);
+        return disconnectStore(await staffSite(ctx, user), user, input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmBindStoreIdentity",
+      method: "POST",
+      access: "content.read",
+      description: "Attest a store identity link.",
+      input: storeBindingInput.extend({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", storeDataCollections);
+        return bindStoreIdentity(
+          await staffSite(ctx, user),
+          user,
+          input.id,
+          storeBindingInput.parse({
+            subject: input.subject,
+            contactId: input.contactId,
+            evidence: input.evidence,
+            attest: input.attest,
+          }),
+        );
+      },
+    }),
+    defineOp({
+      name: "tancrmListStoreOrders",
+      method: "POST",
+      access: "content.read",
+      description: "Read private store order projections.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", storeDataCollections);
+        return listStoreOrders(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmListStorePending",
+      method: "POST",
+      access: "content.read",
+      description: "Read pending store events.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", storeDataCollections);
+        return listStorePending(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmReviewStoreEvent",
+      method: "POST",
+      access: "content.read",
+      description: "Resolve a reviewed store event.",
+      input: storeReviewInput.extend({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", storeDataCollections);
+        return reviewStoreEvent(
+          await staffSite(ctx, user),
+          user,
+          input.id,
+          storeReviewInput.parse({
+            eventId: input.eventId,
+            contactId: input.contactId,
+            evidence: input.evidence,
+            attest: input.attest,
+          }),
+        );
+      },
+    }),
+    defineOp({
       name: "tancrmCreateCsvSource",
       method: "POST",
       access: "content.read",
@@ -1802,6 +1922,7 @@ export function tancrm(options: TancrmOptions) {
           controls?.features.find((f) => f.key === "givewp")?.enabled
             ? { donationsAvailable: true }
             : {}),
+          ...(options.resolveSiteId && collectionsAvailable(ctx, storeDataCollections) ? { storeSyncAvailable: true } : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
             : {}),
