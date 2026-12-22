@@ -114,7 +114,6 @@ export const tancrmDefinition = definePluginDefinition({
     tagCollection,
     tagMembershipCollection,
     installationMigrationCollection,
-    installationMigrationCollection,
     statusSettingsCollection,
     contactListPreferencesCollection,
     featureControlsCollection,

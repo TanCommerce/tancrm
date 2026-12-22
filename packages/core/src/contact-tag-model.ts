@@ -1,10 +1,15 @@
 import { z } from "zod";
 import { privateSystemCollection } from "./incoming-model.ts";
 
-export const tagLabel = z.string().trim().min(1).max(80).refine(
-  (value) => !/[\p{Cc}\p{Cf}]/u.test(value),
-  "Tag labels cannot contain control characters.",
-);
+export const tagLabel = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .refine(
+    (value) => !/[\p{Cc}\p{Cf}]/u.test(value),
+    "Tag labels cannot contain control characters.",
+  );
 export const tagInput = z.strictObject({
   id: z.uuid().optional(),
   label: tagLabel,
@@ -14,7 +19,10 @@ export const tagInput = z.strictObject({
 export const membershipInput = z.strictObject({
   contactId: z.uuid(),
   revision: z.int().nonnegative(),
-  tagIds: z.array(z.uuid()).max(100).refine((ids) => new Set(ids).size === ids.length),
+  tagIds: z
+    .array(z.uuid())
+    .max(100)
+    .refine((ids) => new Set(ids).size === ids.length),
 });
 const privateField = { read: [], write: [] } as const;
 export const tagCollection = privateSystemCollection({

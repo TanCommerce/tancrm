@@ -220,6 +220,10 @@ For installations with multiple legacy contacts, a trusted server operator can u
 
 Restore requires the fingerprint and actor. It stops if any affected contact has changed and creates new revisions on success. The private journal contains contact snapshots. Restrict operator access and protect backups. Do not expose these server operations to untrusted callers. A restore returns affected contacts to their previous unbound state, so review access controls before reopening the installation.
 
+### Contact tags
+
+The staff contact detail provides a site-scoped tag vocabulary and membership editor. Shared labels are unique within a site, including archived labels. Renaming preserves tag IDs. Archiving hides a tag from active memberships and prevents new assignments. Contact merges retain source memberships for audit and copy active tags to the primary contact. Changes require current read and write grants. Segmentation remains a separate workflow.
+
 Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
 
 ## Contact permissions

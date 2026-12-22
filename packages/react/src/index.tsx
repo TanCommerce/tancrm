@@ -75,6 +75,7 @@ type View =
       companiesDisabled?: boolean;
       canWrite: boolean;
       contactMergeAvailable?: boolean;
+      contactTagsAvailable?: boolean;
       emailFreeAllowed?: boolean;
       canAssignOwner?: boolean;
       customFieldsAvailable?: boolean;
@@ -595,7 +596,14 @@ export function ContactDirectory() {
             secondaryEnabled={view.settings.secondAddressEnabled}
             enabled={Boolean(view.customFieldsAvailable)}
           />
-          <ContactTags key={view.person.id} contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
+          {view.contactTagsAvailable ? (
+            <ContactTags
+              key={view.person.id}
+              contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
           {!view.companiesDisabled ? (
             <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
           ) : null}
