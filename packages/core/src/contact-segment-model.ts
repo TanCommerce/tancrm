@@ -19,6 +19,35 @@ const tagCondition = z.strictObject({
   operator: z.enum(["has", "lacks"]),
   value: z.uuid(),
 });
+const count = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,6})$/)
+  .refine((v) => Number(v) <= 1_000_000);
+const storeCustomerCondition = z.strictObject({
+  field: z.literal("storeCustomer"),
+  operator: z.enum(["isTrue", "isFalse"]),
+  connectionId: z.uuid(),
+});
+const storeCountCondition = z
+  .discriminatedUnion("operator", [
+    z.strictObject({
+      field: z.literal("storeOrderCount"),
+      operator: z.enum(["equal", "notEqual", "greater", "less", "greaterEqual", "lessEqual"]),
+      connectionId: z.uuid(),
+      value: count,
+    }),
+    z.strictObject({
+      field: z.literal("storeOrderCount"),
+      operator: z.literal("range"),
+      connectionId: z.uuid(),
+      value: count,
+      end: count,
+    }),
+  ])
+  .refine(
+    (v) => v.operator !== "range" || Number(v.value) <= Number(v.end),
+    "Invalid count range.",
+  );
 const dateCondition = z
   .discriminatedUnion("operator", [
     z.strictObject({
@@ -44,7 +73,16 @@ const dateCondition = z
 export const segmentDefinition = z.strictObject({
   mode: z.enum(["all", "any"]),
   conditions: z
-    .array(z.union([textCondition, statusCondition, tagCondition, dateCondition]))
+    .array(
+      z.union([
+        textCondition,
+        statusCondition,
+        tagCondition,
+        dateCondition,
+        storeCustomerCondition,
+        storeCountCondition,
+      ]),
+    )
     .min(1)
     .max(20),
 });

@@ -185,6 +185,7 @@ export function StoreSync({
       </label>
       {current && (
         <>
+          <p>Connection ID · {current.id}</p>
           <p>
             Scan {current.complete ? "complete" : "in progress"} · {current.cursor ?? "start"}
           </p>
