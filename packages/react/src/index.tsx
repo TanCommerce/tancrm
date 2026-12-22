@@ -1,4 +1,5 @@
 import { ProposalDrafts } from "./proposal-drafts.tsx";
+import { ProposalTemplates } from "./proposal-templates.tsx";
 import { EventMailTemplates } from "./event-mail-templates.tsx";
 import { ContactMail } from "./contact-mail.tsx";
 import { ContactMailSuppression } from "./contact-mail-suppression.tsx";
@@ -57,6 +58,7 @@ type Page = {
   leadFormsAvailable?: boolean;
   eventMailTemplatesAvailable?: boolean;
   proposalDraftsAvailable?: boolean;
+  proposalTemplatesAvailable?: boolean;
   incomingReviewAvailable?: boolean;
   statusSettings?: StatusSettings;
   companiesDisabled?: boolean;
@@ -80,6 +82,7 @@ type View =
   | { kind: "feature-controls" }
   | { kind: "segments"; canWrite: boolean }
   | { kind: "lead-forms"; canWrite: boolean }
+  | { kind: "proposal-templates"; canWrite: boolean }
   | { kind: "event-mail-templates"; canWrite: boolean }
   | { kind: "incoming-review"; canWrite: boolean }
   | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
@@ -102,6 +105,7 @@ type View =
       contactMailConfigured?: boolean;
       eventMailTemplatesAvailable?: boolean;
   proposalDraftsAvailable?: boolean;
+      proposalTemplatesAvailable?: boolean;
       contactAttachmentsAvailable?: boolean;
       workTasksAvailable?: boolean;
       taskRemindersAvailable?: boolean;
@@ -443,6 +447,17 @@ export function ContactDirectory() {
             Review incoming
           </button>
         ) : null}
+        {view.kind === "list" && view.proposalTemplatesAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "proposal-templates", canWrite: view.canWrite });
+            }}
+          >
+            Proposal templates
+          </button>
+        ) : null}
         {view.kind === "list" && view.eventMailTemplatesAvailable ? (
           <button
             type="button"
@@ -535,6 +550,13 @@ export function ContactDirectory() {
       ) : null}
       {view.kind === "incoming-review" ? (
         <IncomingReview
+          canWrite={view.canWrite}
+          onClose={() => void load(filter)}
+          onDenied={deny}
+        />
+      ) : null}
+      {view.kind === "proposal-templates" ? (
+        <ProposalTemplates
           canWrite={view.canWrite}
           onClose={() => void load(filter)}
           onDenied={deny}

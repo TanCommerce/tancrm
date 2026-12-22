@@ -106,6 +106,7 @@ try {
     contactMailAvailable: true,
     contactMailConfigured: true,
     eventMailTemplatesAvailable: true,
+    proposalTemplatesAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,
@@ -114,6 +115,12 @@ try {
 
     contactSegmentsAvailable: true,
   });
+  const proposalExample = await post("tancrmInitializeProposalTemplate", {});
+  assert.equal((await post("tancrmInitializeProposalTemplate", {})).id, proposalExample.id);
+  assert.equal(
+    (await post("tancrmGetProposalTemplate", { id: proposalExample.id, revision: 1 })).revision,
+    1,
+  );
   const listPrefs = await post("tancrmGetContactListPreferences", {});
   assert.equal(listPrefs.revision, 0);
   const updatedPrefs = await post("tancrmUpdateContactListPreferences", {
