@@ -17,6 +17,13 @@ const check = registerHooks({
 const { tancrmDefinition } = await import("tancrm/definition");
 check.deregister();
 const server = await import("tancrm/server");
+assert.equal(
+  server.calculateInvoice({
+    currency: "USD",
+    lines: [{ label: "Service", kind: "item", quantity: "2", unitMinor: 125, taxBps: 1000 }],
+  }).totalMinor,
+  275,
+);
 assert.equal(typeof server.getCustomFieldConfiguration, "function");
 assert.equal(typeof server.saveCustomFieldConfiguration, "function");
 assert.equal(typeof server.bindLegacyContactToSite, "function");
