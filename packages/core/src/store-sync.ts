@@ -1,3 +1,11 @@
+import { businessActivityCollection } from "./business-activity-model.ts";
+import { portalGrantCollection } from "./incoming-model.ts";
+import { portalPolicyCollection } from "./portal-policy-model.ts";
+import { statusSettingsCollection } from "./status-model.ts";
+import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
+import { addContactTagsInTransaction, validateContactTagsInTransaction } from "./contact-tags.ts";
+import { contactView, saveContact } from "./contacts.ts";
+import { storeMappingInput, defaultStoreMapping } from "./store-sync-model.ts";
 import { createHash } from "node:crypto";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
@@ -46,6 +54,12 @@ export const storeDataCollections = [
   contactCollection.name,
   identityLinkCollection.name,
   featureControlsCollection.name,
+  businessActivityCollection.name,
+  portalGrantCollection.name,
+  portalPolicyCollection.name,
+  statusSettingsCollection.name,
+  tagCollection.name,
+  tagMembershipCollection.name,
 ];
 
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
@@ -108,6 +122,7 @@ export async function createStoreConnection(site: string, actor: string, input: 
       cursor: null,
       complete: false,
       updatedBy: actor,
+      mapping: defaultStoreMapping,
     });
     return { id, name: data.name };
   });
@@ -224,6 +239,7 @@ async function apply(
     reason = "missing-order";
   }
   if (state === "applied" && contactId) {
+    await applyStoreMapping(tx, site, id, contactId, event, reviewed?.actor ?? "store-sync");
     const orderId = existing?.id ?? crypto.randomUUID();
     await put(tx, orders.name, orderId, {
       siteId: site,
@@ -429,4 +445,80 @@ export async function startStoreScan(site: string, actor: string, id: string, sc
     });
     return { scanId: next };
   });
+}
+
+function mappingFor(doc: Record<string, unknown>) {
+  return storeMappingInput.parse(doc.mapping ?? defaultStoreMapping);
+}
+export async function getStoreMapping(site: string, id: string) {
+  return transaction(async (tx) => mappingFor((await connection(tx, site, id, false)).doc));
+}
+export async function saveStoreMapping(site: string, actor: string, id: string, input: unknown) {
+  const data = storeMappingInput.parse(input);
+  return transaction(async (tx) => {
+    const row = await connection(tx, site, id);
+    if (mappingFor(row.doc).revision !== data.revision) throw conflict();
+    await validateContactTagsInTransaction(tx, site, [
+      ...Object.values(data.productTags),
+      ...Object.values(data.couponTags),
+    ]);
+    const mapping = { ...data, revision: data.revision + 1 };
+    await put(tx, connections.name, id, { ...row.doc, mapping, updatedBy: actor });
+    return mapping;
+  });
+}
+async function applyStoreMapping(
+  tx: StorageOps,
+  site: string,
+  id: string,
+  contactId: string,
+  event: StoreEvent,
+  actor: string,
+) {
+  const mapping = mappingFor((await connection(tx, site, id)).doc);
+  const tags = [
+    ...(mapping.productEnabled
+      ? (event.products ?? []).flatMap((key) =>
+          Object.hasOwn(mapping.productTags, key) ? [mapping.productTags[key]!] : [],
+        )
+      : []),
+    ...(mapping.couponEnabled
+      ? (event.coupons ?? []).flatMap((key) =>
+          Object.hasOwn(mapping.couponTags, key) ? [mapping.couponTags[key]!] : [],
+        )
+      : []),
+  ];
+  if (tags.length) await addContactTagsInTransaction(tx, site, actor, contactId, tags);
+  if (!mapping.copyBilling && !mapping.copyShipping) return;
+  const row = await tx.getDocument(contactCollection.name, contactId);
+  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  const contact = contactView(row.id, row.doc);
+  const changes: Record<string, string> = {};
+  const fields = ["address1", "address2", "city", "county", "postcode", "country"] as const;
+  const secondary = [
+    "secondaryAddress1",
+    "secondaryAddress2",
+    "secondaryCity",
+    "secondaryCounty",
+    "secondaryPostcode",
+    "secondaryCountry",
+  ] as const;
+  for (const [i, field] of fields.entries()) {
+    if (mapping.copyBilling && event.billingAddress?.[field] && !contact[field])
+      changes[field] = event.billingAddress[field]!;
+    const target = secondary[i]!;
+    if (mapping.copyShipping && event.shippingAddress?.[field] && !contact[target])
+      changes[target] = event.shippingAddress[field]!;
+  }
+  if (Object.keys(changes).length)
+    await saveContact(
+      { name: contact.name, email: contact.email, status: contact.status, ...changes },
+      actor,
+      { id: contactId, revision: contact.revision },
+      site,
+      undefined,
+      undefined,
+      true,
+      tx,
+    );
 }

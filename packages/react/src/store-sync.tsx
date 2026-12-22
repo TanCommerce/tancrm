@@ -12,6 +12,15 @@ const connection = z.object({
 });
 const connections = z.array(connection);
 const ok = z.object({}).passthrough();
+const mappingSchema = z.object({
+  revision: z.int().nonnegative(),
+  productEnabled: z.boolean(),
+  couponEnabled: z.boolean(),
+  copyBilling: z.boolean(),
+  copyShipping: z.boolean(),
+  productTags: z.record(z.string(), z.uuid()),
+  couponTags: z.record(z.string(), z.uuid()),
+});
 const orders = z.array(
   z.object({
     id: z.uuid(),
@@ -49,6 +58,7 @@ export function StoreSync({
   const [attest, setAttest] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mapping, setMapping] = useState("");
   const current = items.find((c) => c.id === selected);
   async function refresh() {
     const list = await post("ListStoreConnections", {}, connections, onDenied);
@@ -98,6 +108,7 @@ export function StoreSync({
       );
       await refresh();
       setSelected(created.id);
+      setMapping("");
       setName("");
       setEvidence("");
       setAttest(false);
@@ -142,6 +153,7 @@ export function StoreSync({
           disabled={busy}
           onChange={(e) => {
             setSelected(e.target.value);
+            setMapping("");
             setOrderRows([]);
             setReviewRows([]);
             setEventId("");
@@ -203,6 +215,51 @@ export function StoreSync({
               >
                 Disconnect store
               </button>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  void action(async () => {
+                    const value = await post(
+                      "GetStoreMapping",
+                      { id: current.id },
+                      mappingSchema,
+                      onDenied,
+                    );
+                    setMapping(JSON.stringify(value, null, 2));
+                  })
+                }
+              >
+                Edit mappings
+              </button>
+              {mapping && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void action(async () => {
+                      const value = mappingSchema.parse(JSON.parse(mapping));
+                      const saved = await post(
+                        "SaveStoreMapping",
+                        { id: current.id, mapping: value },
+                        mappingSchema,
+                        onDenied,
+                      );
+                      setMapping(JSON.stringify(saved, null, 2));
+                      setMessage("Mappings saved.");
+                    });
+                  }}
+                >
+                  <label>
+                    Store mapping settings
+                    <textarea
+                      required
+                      value={mapping}
+                      disabled={busy}
+                      onChange={(e) => setMapping(e.target.value)}
+                    />
+                  </label>
+                  <button disabled={busy}>Save mappings</button>
+                </form>
+              )}
               <form onSubmit={bind}>
                 <fieldset disabled={busy}>
                   <legend>Attest identity or review event</legend>

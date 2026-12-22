@@ -261,3 +261,26 @@ export async function applyMergedTags(
   if (ids.length !== plan.primary.tagIds.length)
     await writeMembership(tx, site, actor, primaryId, ids, plan.primary.revision + 1);
 }
+
+/** Add validated tags while the caller holds contact, tag and membership locks. */
+export async function addContactTagsInTransaction(
+  tx: StorageOps,
+  site: string,
+  actor: string,
+  contactId: string,
+  tagIds: string[],
+) {
+  await requireContact(tx, site, contactId);
+  const current = await membership(tx, site, contactId);
+  for (const id of tagIds) await activeTag(tx, site, id);
+  const next = [...new Set([...current.tagIds, ...tagIds])].sort();
+  if (next.length !== current.tagIds.length)
+    await writeMembership(tx, site, actor, contactId, next, current.revision + 1);
+}
+export async function validateContactTagsInTransaction(
+  tx: StorageOps,
+  site: string,
+  ids: string[],
+) {
+  for (const id of new Set(ids)) await activeTag(tx, site, id);
+}

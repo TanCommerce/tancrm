@@ -13,6 +13,36 @@ export const storeBindingInput = z.strictObject({
   evidence: key,
   attest: z.literal(true),
 });
+const storeAddress = z.strictObject({
+  address1: z.string().trim().max(200).optional(),
+  address2: z.string().trim().max(200).optional(),
+  city: z.string().trim().max(120).optional(),
+  county: z.string().trim().max(120).optional(),
+  postcode: z.string().trim().max(40).optional(),
+  country: z.string().trim().max(120).optional(),
+});
+export const storeMappingInput = z
+  .strictObject({
+    revision: z.int().nonnegative(),
+    productEnabled: z.boolean(),
+    couponEnabled: z.boolean(),
+    copyBilling: z.boolean(),
+    copyShipping: z.boolean(),
+    productTags: z.record(key, z.uuid()),
+    couponTags: z.record(key, z.uuid()),
+  })
+  .refine(
+    (v) => Object.keys(v.productTags).length <= 500 && Object.keys(v.couponTags).length <= 500,
+  );
+export const defaultStoreMapping = {
+  revision: 0,
+  productEnabled: true,
+  couponEnabled: true,
+  copyBilling: false,
+  copyShipping: false,
+  productTags: {},
+  couponTags: {},
+};
 export const storeEventInput = z
   .strictObject({
     eventId: key,
@@ -26,6 +56,10 @@ export const storeEventInput = z
     currency: z.string().regex(/^[A-Z]{3}$/),
     totalMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     refundedMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    products: z.array(key).max(200).optional(),
+    coupons: z.array(key).max(100).optional(),
+    billingAddress: storeAddress.optional(),
+    shippingAddress: storeAddress.optional(),
   })
   .refine((e) => e.refundedMinor <= e.totalMinor, "Refund exceeds order total.");
 export const storePageInput = z
@@ -76,6 +110,7 @@ export const storeConnectionCollection = collection(
   "Store connections",
   "name",
   ["siteId", "name", "evidence", "state", "scanId", "cursor", "lastPageHash", "updatedBy"],
+  ["mapping"],
 );
 export const storeOrderCollection = collection(
   "tancrm_store_order",
