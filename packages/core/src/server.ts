@@ -42,3 +42,9 @@ export {
 export { handleLeadFormRequest, type LeadFormHost } from "./lead-forms.ts";
 
 export { getContactMailSuppression } from "./contact-mail-suppression.ts";
+
+export {
+  processContactMail,
+  reconcileContactMailDelivery,
+  type ContactMailProvider,
+} from "./contact-mail.ts";

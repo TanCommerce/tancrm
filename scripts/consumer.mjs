@@ -41,6 +41,7 @@ function start() {
       tancrm({
         authorize: ({ userId }) => userId === "local-test",
         resolveSiteId: () => "consumer-site",
+        resolveContactMailTransport: () => "packed-mail",
         allowEmailFreeContacts: true,
         resolveTaskAssigneeId: ({ assigneeRef }) =>
           assigneeRef === "staff-a" ? "host:staff-a" : undefined,
@@ -95,6 +96,8 @@ try {
     contactTagsAvailable: true,
     contactTimelineAvailable: true,
     contactMailSuppressionAvailable: true,
+    contactMailAvailable: true,
+    contactMailConfigured: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,
@@ -360,6 +363,40 @@ try {
       .suppressed,
     true,
   );
+  const mailContact = await post("tancrmCreateContact", {
+    name: "Packed mail",
+    email: "mail@consumer.example.test",
+  });
+  const queued = await post("tancrmScheduleContactMail", {
+    contactId: mailContact.id,
+    contactRevision: mailContact.revision,
+    requestKey: crypto.randomUUID(),
+    kind: "transactional",
+    purpose: "service-update",
+    subject: "Update",
+    body: "Private",
+  });
+  const mailReceipts = new Map();
+  await server.processContactMail({
+    siteId: "consumer-site",
+    transportId: "packed-mail",
+    authorizeSender: async () => true,
+    provider: {
+      lookup: async ({ effectKey }) =>
+        mailReceipts.has(effectKey)
+          ? { state: "accepted", receipt: mailReceipts.get(effectKey) }
+          : { state: "absent" },
+      send: async ({ effectKey }) => {
+        mailReceipts.set(effectKey, "packed:mail");
+        return { state: "accepted", receipt: "packed:mail" };
+      },
+    },
+  });
+  assert.equal(
+    (await post("tancrmListContactMail", { contactId: mailContact.id })).items[0].id,
+    queued.id,
+  );
+  assert.equal(mailReceipts.size, 1);
   const workTask = await post("tancrmSaveWorkTask", {
     taskKey: crypto.randomUUID(),
     target: { type: "contact", id: defaulted.id },

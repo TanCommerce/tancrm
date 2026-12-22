@@ -21,6 +21,7 @@ test("previews and confirms a contact merge", async ({ page, context }) => {
   await page.getByRole("button", { name: "Confirm merge" }).click();
   await expect(page.getByRole("heading", { name: primary })).toBeVisible();
   await page.getByRole("button", { name: "Back to contacts" }).click();
+  await expect(page.getByRole("list", { name: "Contacts" })).toBeVisible();
   await page.getByRole("searchbox").fill(secondary);
   await page.getByRole("searchbox").press("Enter");
   await expect(page.getByText("No matching contacts")).toBeVisible();

@@ -1,3 +1,4 @@
+import { ContactMail } from "./contact-mail.tsx";
 import { ContactMailSuppression } from "./contact-mail-suppression.tsx";
 import { IncomingReview } from "./incoming-review.tsx";
 import { LeadForms } from "./lead-forms.tsx";
@@ -92,6 +93,8 @@ type View =
       contactMergeAvailable?: boolean;
       contactTimelineAvailable?: boolean;
       contactMailSuppressionAvailable?: boolean;
+      contactMailAvailable?: boolean;
+      contactMailConfigured?: boolean;
       contactAttachmentsAvailable?: boolean;
       workTasksAvailable?: boolean;
       taskRemindersAvailable?: boolean;
@@ -659,6 +662,15 @@ export function ContactDirectory() {
               setView({ kind: "uncertain" });
             }}
           />
+          {view.contactMailAvailable ? (
+            <ContactMail
+              key={view.person.id}
+              person={view.person}
+              configured={Boolean(view.contactMailConfigured)}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
           {view.contactMailSuppressionAvailable ? (
             <ContactMailSuppression
               key={view.person.id}

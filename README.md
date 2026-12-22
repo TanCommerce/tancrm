@@ -328,3 +328,11 @@ Submissions enter the private incoming review queue. Staff must independently co
 Staff can record an evidence-backed do-not-email preference on a contact. Changes are private and attributed. Changing or reusing an email address leaves the preference with the original contact. Merged contacts retain suppression until staff explicitly review the inherited decisions. Clearing suppression grants no marketing consent or portal access.
 
 The trusted server export `getContactMailSuppression` returns the effective preference for a site and contact. Mail processors must check it together with current purpose-specific consent before sending. This preference alone does not authorize a send.
+
+### Contact mail
+
+Hosts configure `resolveContactMailTransport` to return a stable transport ID for an authorized site, staff sender, message kind and purpose. Restrict transactional purposes to genuine operational messages. Staff queue plain-text messages to the current primary address. A missing transport prevents scheduling.
+
+A trusted host job calls `processContactMail` from `tancrm/server` with the matching site and transport ID, a `ContactMailProvider`, and an `authorizeSender` callback that checks current staff grants and permitted message kinds and purposes. The processor rechecks the contact revision, suppression and purpose-specific marketing consent before sending. A changed contact requires a new message.
+
+The provider must durably deduplicate effect keys, support authoritative lookup and honor abort signals. An unknown result remains uncertain until lookup can resolve it. Definitive retryable rejections stop after five attempts. Use `reconcileContactMailDelivery` for providers that can confirm delivery. Acceptance alone does not prove delivery. Provider callbacks must not reenter CRM storage while the processor holds its locks.

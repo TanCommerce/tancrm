@@ -1,3 +1,4 @@
+import { contactMailCollection } from "./contact-mail-model.ts";
 import { suppressionCollection } from "./contact-mail-suppression-model.ts";
 import { leadFormCollection } from "./lead-form-model.ts";
 import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/definition";
@@ -117,6 +118,7 @@ export const tancrmDefinition = definePluginDefinition({
   collections: [
     contactCollection,
     suppressionCollection,
+    contactMailCollection,
     contactAddressSettingsCollection,
     contactMergeCollection,
     contactNoteCollection,

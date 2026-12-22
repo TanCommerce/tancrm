@@ -50,6 +50,8 @@ export async function setupIncomingReviewFixture() {
   }) => "active" | "revoked" | undefined = ({ siteId }) => sourceStates.get(siteId);
 
   const tancrmOptions = {
+    resolveContactMailTransport: ({ siteId }: { siteId: string }) =>
+      siteId === siteA ? "test-mail" : undefined,
     authorize: ({ userId, action }: { userId: string; action: "read" | "write" }) =>
       crmGrants.get(userId)?.has(action) ?? false,
     resolveSiteId: ({ request }: { request?: Request }) =>
