@@ -47,6 +47,10 @@ try {
   run("pnpm", ["install", "--ignore-scripts", "--prefer-offline"]);
   run("pnpm", ["peers", "check"]);
   copyFileSync(join(root, "scripts", "consumer-identity.mjs"), join(work, "consumer-identity.mjs"));
+  copyFileSync(
+    join(root, "scripts", "consumer-portability.mjs"),
+    join(work, "consumer-portability.mjs"),
+  );
   run(process.execPath, ["consumer.mjs"]);
   writeFileSync(
     join(work, "consumer.ts"),
