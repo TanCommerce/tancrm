@@ -12,6 +12,18 @@ jobs:
   ready:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: tancrm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +44,12 @@ jobs:
         env:
           CHANGESET_BASE: ${{ github.event.pull_request.base.sha }}
         run: pnpm exec changeset status --since "$CHANGESET_BASE"
+      - name: Verify isolated PostgreSQL workflows
+        env:
+          TANCRM_TEST_POSTGRES_URL: postgres://postgres:tancrm_test@localhost:5432/postgres
+        run: |
+          pnpm --dir tests/postgres install --ignore-workspace --frozen-lockfile
+          node tests/postgres/verify.mjs
       - name: Install Chromium
         run: pnpm exec playwright install --only-shell chromium
       - name: Verify the built staff host on desktop and mobile

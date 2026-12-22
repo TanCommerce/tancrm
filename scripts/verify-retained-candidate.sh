@@ -19,9 +19,24 @@ cat > pnpm-workspace.yaml <<'YAML'
 overrides:
   '@tanstack/cms-core': 'file:cms-core.tgz'
 YAML
+if [ -n "${TANCRM_TEST_POSTGRES_URL:-}" ]; then
+  node --input-type=module <<'JS'
+import { readFileSync, writeFileSync } from "node:fs";
+const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+pkg.dependencies.pg = "8.23.1";
+writeFileSync("package.json", JSON.stringify(pkg));
+JS
+fi
 pnpm install --prefer-offline --ignore-scripts
 pnpm peers check
 node consumer.mjs
+if [ -n "${TANCRM_TEST_POSTGRES_URL:-}" ]; then
+  mkdir -p "$work/tests/host/scripts" "$work/tests/postgres" "$work/scripts"
+  cp "$root/tests/host/scripts/postgres-workflows.mjs" "$work/tests/host/scripts/"
+  cp "$root/tests/postgres/verify.mjs" "$work/tests/postgres/"
+  cp "$root/scripts/consumer-api.mjs" "$root/scripts/consumer-identity.mjs" "$root/scripts/consumer-portability.mjs" "$root/scripts/consumer-store.mjs" "$root/scripts/consumer-workflows.mjs" "$work/scripts/"
+  node "$work/tests/postgres/verify.mjs"
+fi
 node --input-type=module <<'JS'
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

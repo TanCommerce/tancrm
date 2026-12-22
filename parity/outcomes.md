@@ -100,3 +100,5 @@ The [packed native store journey](../scripts/consumer-store.mjs) exercises W01â€
 The [packed financial and portal journey](../scripts/consumer-workflows.mjs) covers issued proposals and PDFs, invoice and statement balances, pending and failed receipts, reversal and value reporting, dated growth, client profile updates and revision conflicts, cross-client denial, and status-based revocation. Browser printing and independent parity review remain separate evidence.
 
 The [packed API and search journey](../scripts/consumer-api.mjs) checks filtered, tied-name pagination, versioned reads and search, authenticated creation and replay, revoked and read-only keys, and site isolation. External key infrastructure remains a host responsibility.
+
+The [PostgreSQL 17 host verification](evidence/postgres-17.md) exercises the public workflows and concurrent writes against a real server. Synthetic provider and identity limits still apply.
