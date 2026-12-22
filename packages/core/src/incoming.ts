@@ -226,10 +226,11 @@ export async function resolveIncoming(
   actor: string,
   input: IncomingReviewDecisionInput,
   isSourceActive: (scope: SourceContext, tx: StorageOps) => Promise<boolean>,
+  transactionContext?: StorageOps,
 ): Promise<IncomingDetail> {
   const storage = await getStorage();
   assertStorage(storage);
-  return storage.transaction(async (tx) => {
+  const execute = async (tx: StorageOps) => {
     if (!tx.lockCollection) {
       throw new CmsError(
         "Incoming CRM review requires collection locks.",
@@ -337,7 +338,8 @@ export async function resolveIncoming(
     const { id: activityRecordId, ...activityDoc } = activity;
     await putRecord(tx, activityCollection.name, activityRecordId, activityDoc, reviewDecision.at);
     return incomingDetail(updated);
-  });
+  };
+  return transactionContext ? execute(transactionContext) : storage.transaction(execute);
 }
 
 export async function createIdentityLink(
@@ -346,10 +348,11 @@ export async function createIdentityLink(
   contactId: string,
   actor: string,
   isSourceActive: (scope: SourceContext) => Promise<boolean>,
+  transactionContext?: StorageOps,
 ): Promise<IdentityLink> {
   const storage = await getStorage();
   assertStorage(storage);
-  return storage.transaction(async (tx) => {
+  const execute = async (tx: StorageOps) => {
     if (!tx.lockCollection) {
       throw new CmsError(
         "CRM identity binding requires collection locks.",
@@ -407,17 +410,19 @@ export async function createIdentityLink(
     const { id, ...doc } = link;
     await putRecord(tx, identityLinkCollection.name, id, doc, createdAt);
     return link;
-  });
+  };
+  return transactionContext ? execute(transactionContext) : storage.transaction(execute);
 }
 
 export async function revokeIdentityLink(
   siteId: string,
   id: string,
   actor: string,
+  transactionContext?: StorageOps,
 ): Promise<IdentityLink> {
   const storage = await getStorage();
   assertStorage(storage);
-  return storage.transaction(async (tx) => {
+  const execute = async (tx: StorageOps) => {
     if (!tx.lockCollection) {
       throw new CmsError(
         "CRM identity binding requires collection locks.",
@@ -441,7 +446,8 @@ export async function revokeIdentityLink(
     const { id: recordId, ...doc } = revoked;
     await putRecord(tx, identityLinkCollection.name, recordId, doc, revokedAt);
     return revoked;
-  });
+  };
+  return transactionContext ? execute(transactionContext) : storage.transaction(execute);
 }
 
 function crmRecordNotFound() {
@@ -826,13 +832,13 @@ export async function acceptIncoming(
   source: SourceContext,
   envelope: IncomingEnvelope,
   isSourceActive: (scope: SourceContext, tx: StorageOps) => Promise<boolean>,
-  options: { lockCollections?: string[]; unverified?: boolean } = {},
+  options: { lockCollections?: string[]; unverified?: boolean; transaction?: StorageOps } = {},
 ): Promise<IncomingReceipt> {
   const storage = await getStorage();
   assertStorage(storage);
   const digest = payloadDigest(source, envelope);
   const now = new Date().toISOString();
-  return storage.transaction(async (tx) => {
+  const execute = async (tx: StorageOps) => {
     if (!tx.lockCollection) {
       throw new CmsError(
         "Incoming CRM activity requires collection locks.",
@@ -920,5 +926,6 @@ export async function acceptIncoming(
       await putRecord(tx, activityCollection.name, recordId, activityDoc, now);
     }
     return { disposition: item.disposition, reason: item.reason, replayed: false };
-  });
+  };
+  return options.transaction ? execute(options.transaction) : storage.transaction(execute);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
+import { CsvImport } from "./csv-import.tsx";
 import { post } from "./api.ts";
 
 const fields = [
@@ -34,10 +35,12 @@ const exported = z.object({ csv: z.string(), count: z.int().nonnegative() });
 
 export function ContactCsv({
   canWrite,
+  importAvailable,
   onClose,
   onDenied,
 }: {
   canWrite: boolean;
+  importAvailable?: boolean;
   onClose: () => void;
   onDenied: () => void;
 }) {
@@ -196,6 +199,9 @@ export function ContactCsv({
           </button>
         </fieldset>
       </form>
+      {canWrite && importAvailable ? (
+        <CsvImport csv={csv} mapping={mapping} onDenied={onDenied} />
+      ) : null}
       <button type="button" onClick={onClose}>
         Back to contacts
       </button>

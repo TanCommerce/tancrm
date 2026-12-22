@@ -95,6 +95,7 @@ try {
   );
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
+    csvImportAvailable: true,
     contactCsvAvailable: true,
     contactListAvailable: true,
     emailFreeAllowed: true,
