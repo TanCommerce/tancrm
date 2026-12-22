@@ -51,7 +51,7 @@ it("lists and inspects only pending items in the current site with a sanitized p
 it("links a pending item once with attributed review and an unchanged contact", async () => {
   fixture.setGrants(staff.userId, ["read", "write"]);
   const id = await fixture.createPending("review-link-once");
-  const contactBefore = await getContact(fixture.contactB.id);
+  const contactBefore = await getContact(fixture.contactB.id, "site-a");
   const before = await fixture.snapshot();
   const input = {
     id,
@@ -79,7 +79,7 @@ it("links a pending item once with attributed review and an unchanged contact", 
   expect(after.items).toHaveLength(before.items.length);
   expect(after.activities).toHaveLength(before.activities.length + 1);
   expect(after.activities.at(-1)?.doc.contactId).toBe(fixture.contactB.id);
-  expect(await getContact(fixture.contactB.id)).toEqual(contactBefore);
+  expect(await getContact(fixture.contactB.id, "site-a")).toEqual(contactBefore);
 });
 
 it("keeps staff review writes out of CMS document events", async () => {

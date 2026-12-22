@@ -17,6 +17,8 @@ export default defineConfig({
           public: false,
           custom: [
             index("./index.tsx"),
+            route("/api/client-portal", "./client-portal-api.ts"),
+            route("/client-portal", "./client-portal-page.tsx"),
             route("/api/lead-forms/$formId", "./lead-form-api.ts"),
             route("/api/mail-open-fixture", "./mail-open-fixture.ts"),
             route("/lead-form/$formId", "./lead-form-page.tsx"),

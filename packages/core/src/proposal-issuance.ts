@@ -1,10 +1,17 @@
+import {
+  authorizePortalInTransaction,
+  portalIdentitySchema as identitySchema,
+  type PortalIdentityVerifier,
+} from "./portal-access.ts";
+import { portalPolicyCollection } from "./portal-policy-model.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
 import { z } from "zod";
 import { contactCollection } from "./definition.ts";
 import { appendBusinessActivity, businessActivityCollection } from "./business-activity.ts";
-import { portalGrantCollection, portalGrantSchema } from "./incoming-model.ts";
+import { portalGrantCollection } from "./incoming-model.ts";
 import {
   proposalCollection,
   proposalSequenceCollection,
@@ -14,11 +21,6 @@ import { proposalView } from "./proposal-drafts.ts";
 import { proposalMailLocks, queueProposalMailInTransaction } from "./contact-mail.ts";
 
 const inputSchema = z.strictObject({ id: z.uuid(), revision: z.int().positive() });
-const identitySchema = z.strictObject({
-  siteId: z.string().min(1).max(255),
-  principalId: z.string().min(1).max(128),
-  grantId: z.uuid(),
-});
 const conflict = () => new CmsError("Proposal changed or needs review.", "CONFLICT");
 const missing = () => new CmsError("Proposal not found.", "NOT_FOUND");
 const forbidden = () => new CmsError("Proposal access denied.", "FORBIDDEN");
@@ -162,61 +164,53 @@ export async function issueProposal(
   });
 }
 
-export type ProposalIdentityVerifier = (
-  request: Request,
-) =>
-  | z.input<typeof identitySchema>
-  | undefined
-  | Promise<z.input<typeof identitySchema> | undefined>;
+export type ProposalIdentityVerifier = PortalIdentityVerifier;
 
+export async function acceptProposalInTransaction(
+  tx: StorageOps,
+  data: z.output<typeof inputSchema>,
+  proof: z.output<typeof identitySchema>,
+) {
+  const { grant } = await authorizePortalInTransaction(tx, proof);
+  let doc: z.output<typeof proposalDraftDocument>;
+  try {
+    doc = await proposalAt(tx, proof.siteId, data.id);
+  } catch {
+    throw forbidden();
+  }
+  if (doc.contactId !== grant.contactId) throw forbidden();
+  if (doc.state !== "issued" || doc._revision !== data.revision || !doc.number || !doc.issuedAt)
+    throw conflict();
+  const now = new Date().toISOString();
+  const accepted = proposalDraftDocument.parse({
+    ...doc,
+    state: "accepted",
+    acceptedAt: now,
+    acceptedPrincipal: proof.principalId,
+    updatedBy: proof.principalId,
+    updatedAt: now,
+    _revision: doc._revision + 1,
+  });
+  await save(tx, data.id, accepted, proof.principalId, "Accepted private proposal");
+  await appendBusinessActivity(tx, {
+    siteId: proof.siteId,
+    target: { type: "contact", id: doc.contactId },
+    type: "quote-accepted",
+    sourceId: data.id,
+    revision: accepted._revision,
+    actor: proof.principalId,
+    occurredAt: now,
+  });
+  return proposalView(data.id, accepted);
+}
 async function acceptProposal(
   data: z.output<typeof inputSchema>,
   proof: z.output<typeof identitySchema>,
 ) {
-  return transaction([portalGrantCollection.name], async (tx) => {
-    const row = await tx.getDocument(portalGrantCollection.name, proof.grantId);
-    if (!row || row.deletedAt) throw forbidden();
-    const parsed = portalGrantSchema.safeParse({ ...row.doc, id: row.id });
-    if (
-      !parsed.success ||
-      parsed.data.state !== "active" ||
-      parsed.data.siteId !== proof.siteId ||
-      parsed.data.principalId !== proof.principalId
-    )
-      throw forbidden();
-    const grant = parsed.data;
-    await activeContact(tx, proof.siteId, grant.contactId);
-    let doc: z.output<typeof proposalDraftDocument>;
-    try {
-      doc = await proposalAt(tx, proof.siteId, data.id);
-    } catch {
-      throw forbidden();
-    }
-    if (doc.contactId !== grant.contactId) throw forbidden();
-    if (doc.state !== "issued" || doc._revision !== data.revision || !doc.number || !doc.issuedAt)
-      throw conflict();
-    const now = new Date().toISOString();
-    const accepted = proposalDraftDocument.parse({
-      ...doc,
-      state: "accepted",
-      acceptedAt: now,
-      acceptedPrincipal: proof.principalId,
-      updatedBy: proof.principalId,
-      updatedAt: now,
-      _revision: doc._revision + 1,
-    });
-    await save(tx, data.id, accepted, proof.principalId, "Accepted private proposal");
-    await appendBusinessActivity(tx, {
-      siteId: proof.siteId,
-      target: { type: "contact", id: doc.contactId },
-      type: "quote-accepted",
-      sourceId: data.id,
-      revision: accepted._revision,
-      actor: proof.principalId,
-      occurredAt: now,
-    });
-    return proposalView(data.id, accepted);
-  });
+  return transaction(
+    [portalGrantCollection.name, portalPolicyCollection.name, featureControlsCollection.name],
+    (tx) => acceptProposalInTransaction(tx, data, proof),
+  );
 }
 
 /** The host verifier must validate its authenticated session and return the bound grant and principal. */
@@ -231,7 +225,12 @@ export async function handleProposalAcceptance(
     });
   try {
     if (request.method !== "POST") return response(405, { ok: false });
+    const url = new URL(request.url);
     if (
+      (url.protocol !== "https:" &&
+        !(
+          url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+        )) ||
       request.headers.get("origin") !== new URL(request.url).origin ||
       request.headers.get("sec-fetch-site") === "cross-site" ||
       request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==

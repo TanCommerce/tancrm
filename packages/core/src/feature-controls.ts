@@ -1,3 +1,5 @@
+import { portalGrantCollection } from "./incoming-model.ts";
+import { revokePortalGrantsInTransaction } from "./portal-policy-store.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { DocumentIndex, StorageOps } from "@tanstack/cms-core/storage";
@@ -79,7 +81,11 @@ export async function updateFeatureControls(
         "Feature controls require collection locking.",
         "STORAGE_CAPABILITY_MISSING",
       );
-    await tx.lockCollection(collection);
+    for (const name of [
+      collection,
+      ...(settings.key === "portal" ? [portalGrantCollection.name] : []),
+    ].sort())
+      await tx.lockCollection(name);
     const record = await tx.getDocument(collection, id);
     const current =
       record && !record.deletedAt ? stored(record.doc, site) : { values: {}, revision: 0 };
@@ -104,6 +110,8 @@ export async function updateFeatureControls(
       },
       index(id),
     );
+    if (settings.key === "portal" && !settings.enabled)
+      await revokePortalGrantsInTransaction(tx, site, actor, () => true);
     return view(values, current.revision + 1);
   });
 }

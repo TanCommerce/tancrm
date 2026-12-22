@@ -1,3 +1,5 @@
+import { ContactPortalGrants } from "./portal-grants.tsx";
+export { ClientPortal } from "./client-portal.tsx";
 import { ContactInvoices } from "./invoices.tsx";
 import { ProposalDrafts } from "./proposal-drafts.tsx";
 import { ProposalTemplates } from "./proposal-templates.tsx";
@@ -58,6 +60,7 @@ type Page = {
   contactSegmentsAvailable?: boolean;
   leadFormsAvailable?: boolean;
   eventMailTemplatesAvailable?: boolean;
+  portalGrantsAvailable?: boolean;
   proposalPdfAvailable?: boolean;
   receiptLedgerAvailable?: boolean;
   invoicesAvailable?: boolean;
@@ -109,6 +112,7 @@ type View =
       contactMailAvailable?: boolean;
       contactMailConfigured?: boolean;
       eventMailTemplatesAvailable?: boolean;
+      portalGrantsAvailable?: boolean;
       proposalPdfAvailable?: boolean;
       receiptLedgerAvailable?: boolean;
       invoicesAvailable?: boolean;
@@ -730,6 +734,14 @@ export function ContactDirectory() {
           ) : null}
           {view.contactMailSuppressionAvailable ? (
             <ContactMailSuppression
+              key={view.person.id}
+              contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
+          {view.portalGrantsAvailable ? (
+            <ContactPortalGrants
               key={view.person.id}
               contactId={view.person.id}
               canWrite={view.canWrite}

@@ -1,3 +1,6 @@
+import { portalGrantCollection } from "./incoming-model.ts";
+import { portalPolicyCollection } from "./portal-policy-model.ts";
+import { revokePortalGrantsInTransaction, statusAllowed } from "./portal-policy-store.ts";
 import { appendBusinessActivity, businessActivityCollection } from "./business-activity.ts";
 import { CmsError, getCmsConfig } from "@tanstack/cms-core";
 import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/server";
@@ -225,6 +228,8 @@ export async function saveContact(
       collection,
       businessActivityCollection.name,
       statusSettingsCollection.name,
+      portalGrantCollection.name,
+      portalPolicyCollection.name,
       ...(customFields
         ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
         : []),
@@ -323,6 +328,13 @@ export async function saveContact(
         ctx: systemContext("Authorized CRM staff save"),
       },
     );
+    if (
+      siteId &&
+      edit &&
+      current?.doc.status !== status &&
+      !(await statusAllowed(tx, siteId, status))
+    )
+      await revokePortalGrantsInTransaction(tx, siteId, actor, (contactId) => contactId === id);
     if (siteId && (!edit || current?.doc.status !== status)) {
       await appendBusinessActivity(tx, {
         siteId,

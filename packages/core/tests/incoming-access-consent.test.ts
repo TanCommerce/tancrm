@@ -269,9 +269,9 @@ it("rejects consent without source evidence and keeps cross-site contacts privat
     { contactId: fixture.contactA.id },
     { ...staff, siteId: "site-b" },
   );
-  expect(otherSite.status).toBe(200);
+  expect(otherSite.status).toBe(404);
   const otherSiteBody = await otherSite.json();
-  expect(otherSiteBody.result.items).toEqual([]);
+  expect(otherSiteBody).not.toHaveProperty("result");
   expect(JSON.stringify(otherSiteBody)).not.toContain(fixture.contactA.email);
   expect(await count("tancrm_portal_grant")).toBe(beforeGrants);
   expect(await count("tancrm_marketing_consent")).toBe(beforeConsent);

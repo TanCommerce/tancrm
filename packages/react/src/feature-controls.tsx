@@ -1,3 +1,4 @@
+import { PortalPolicySettings } from "./portal-policy.tsx";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
@@ -68,6 +69,9 @@ export function FeatureControls({
     <section aria-label="Bundled feature controls">
       <h2>Bundled features</h2>
       <p>Unavailable features require an installed implementation and any host dependencies.</p>
+      {state === "ready" && controls?.features.some((f) => f.key === "portal" && f.available) && (
+        <PortalPolicySettings onDenied={onDenied} />
+      )}
       {state === "loading" ? <p role="status">Loading feature controls…</p> : null}
       {state === "ready" && controls ? (
         <ul>
