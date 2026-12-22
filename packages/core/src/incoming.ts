@@ -739,7 +739,7 @@ export async function recordSourceMarketingConsent(
 }
 
 async function findEmailMatches(tx: StorageOps, email: string) {
-  return queryMatches(tx, contactCollection.name, [["email", email]], { includeDeleted: true });
+  return queryMatches(tx, contactCollection.name, [["email", email]]);
 }
 
 async function classify(

@@ -1,3 +1,4 @@
+import { DeleteContact } from "./delete-contact.tsx";
 import { Editor } from "./editor.tsx";
 import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
 import { ContactCompanies } from "./companies.tsx";
@@ -446,6 +447,14 @@ export function ContactDirectory() {
             enabled={Boolean(view.customFieldsAvailable)}
           />
           <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
+          {view.canWrite ? (
+            <DeleteContact
+              person={view.person}
+              onDenied={deny}
+              onDeleted={() => void load(filter)}
+              onReload={() => void load(filter)}
+            />
+          ) : null}
         </>
       ) : null}
       {list ? (
