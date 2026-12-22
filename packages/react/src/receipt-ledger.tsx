@@ -1,3 +1,4 @@
+import { FinancialCustomFields } from "./custom-fields/editor.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
@@ -268,6 +269,12 @@ export function InvoiceReceipts({
             {data.receipts.map((item) => (
               <li key={item.id}>
                 {item.externalId} · {item.status} · {item.amountMinor} minor units
+                <FinancialCustomFields
+                  ownerType="transaction"
+                  ownerId={item.id}
+                  canWrite={canWrite}
+                  onDenied={onDenied}
+                />
                 {canWrite && item.status === "pending" && (
                   <>
                     <button

@@ -39,6 +39,7 @@ const values = z.object({
 });
 type Field = z.infer<typeof field>;
 type Slot = "primary" | "secondary";
+type Owner = "contact" | "company" | "quote" | "invoice" | "transaction";
 type Change = {
   key: string;
   revision: number;
@@ -55,13 +56,14 @@ type Entry = {
 const identity = (key: string, slot?: Slot) => (slot ?? "") + ":" + key;
 
 export function useCustomFieldEditor(
-  ownerType: "contact" | "company",
+  ownerType: Owner,
   ownerId: string | undefined,
   onDenied: () => void,
   secondaryEnabled = true,
   enabled = true,
 ) {
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [ownerRevision, setOwnerRevision] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "error" | "denied">("loading");
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
@@ -91,13 +93,16 @@ export function useCustomFieldEditor(
     }
     readyRef.current = Promise.all([
       post("GetCustomFieldSettings", { objectType: ownerType }, settings, deny),
-      post("GetCustomFieldSettings", { objectType: "address" }, settings, deny),
+      ownerType === "contact" || ownerType === "company"
+        ? post("GetCustomFieldSettings", { objectType: "address" }, settings, deny)
+        : Promise.resolve({ fields: [] }),
       ownerId
         ? post("GetCustomFieldValues", { ownerType, ownerId }, values, deny)
         : Promise.resolve({ fields: [] }),
     ])
       .then(([record, address, saved]) => {
         if (!active) return false;
+        setOwnerRevision("ownerRevision" in saved ? saved.ownerRevision : 0);
         const rows: Entry[] = [];
         function add(fields: Field[], slot?: Slot) {
           for (const f of fields
@@ -187,6 +192,7 @@ export function useCustomFieldEditor(
   }
   return {
     entries,
+    ownerRevision,
     waitReady: () => readyRef.current,
     state,
     message,
@@ -331,5 +337,83 @@ export function CustomFieldDisplay({
         </div>
       ))}
     </dl>
+  );
+}
+
+export function FinancialCustomFields({
+  ownerType,
+  ownerId,
+  canWrite,
+  onDenied,
+}: {
+  ownerType: "quote" | "invoice" | "transaction";
+  ownerId: string;
+  canWrite: boolean;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Custom fields
+      </button>
+      {open && <FinancialFieldEditor {...{ ownerType, ownerId, canWrite, onDenied }} />}
+    </>
+  );
+}
+
+function FinancialFieldEditor({
+  ownerType,
+  ownerId,
+  canWrite,
+  onDenied,
+}: {
+  ownerType: "quote" | "invoice" | "transaction";
+  ownerId: string;
+  canWrite: boolean;
+  onDenied: () => void;
+}) {
+  const editor = useCustomFieldEditor(ownerType, ownerId, onDenied, false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function save() {
+    const fields = editor.changes();
+    if (!fields?.length || !editor.ownerRevision) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await post(
+        "UpdateCustomFieldValues",
+        { ownerType, ownerId, ownerRevision: editor.ownerRevision, fields },
+        values,
+        onDenied,
+      );
+      setMessage("Custom fields saved.");
+      editor.retry();
+    } catch (error) {
+      if (error instanceof RequestError && error.status === 409) {
+        setMessage("Fields changed. Reload before editing.");
+      } else setMessage("Custom fields could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section aria-label="Financial custom fields">
+      <CustomFieldControls editor={editor} disabled={!canWrite || busy} />
+      {canWrite && (
+        <button
+          type="button"
+          disabled={busy || editor.state !== "ready"}
+          onClick={() => void save()}
+        >
+          Save custom fields
+        </button>
+      )}
+      <button type="button" disabled={busy} onClick={editor.retry}>
+        Reload custom fields
+      </button>
+      {message && <p role="status">{message}</p>}
+    </section>
   );
 }

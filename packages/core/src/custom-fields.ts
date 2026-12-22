@@ -1,3 +1,8 @@
+import { proposalCollection } from "./proposal-draft-model.ts";
+import { invoiceCollection } from "./invoice-model.ts";
+import { receiptCollection } from "./receipt-ledger-model.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
+import { assertFeatureEnabled } from "./feature-controls.ts";
 import { createHash } from "node:crypto";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
@@ -249,12 +254,24 @@ type OwnerType = z.output<typeof customFieldOwnerType>;
 const ownerCollections = {
   contact: contactCollection.name,
   company: companyCollection.name,
+  quote: proposalCollection.name,
+  invoice: invoiceCollection.name,
+  transaction: receiptCollection.name,
 } as const;
 
 function ownerCollection(type: OwnerType) {
-  if (type !== "contact" && type !== "company")
-    throw new CmsError("This CRM record workflow is not available.", "NOT_CONFIGURED");
   return ownerCollections[type];
+}
+const ownerFeatures = {
+  quote: "quotebuilder",
+  invoice: "invbuilder",
+  transaction: "transactions",
+} as const;
+function ownerRevision(type: OwnerType, doc: Record<string, unknown>) {
+  return z
+    .int()
+    .positive()
+    .parse(type === "transaction" ? doc.revision : doc._revision);
 }
 function valueId(site: string, type: OwnerType, id: string, slot: string | undefined, key: string) {
   return createHash("sha256")
@@ -271,8 +288,16 @@ function conflict() {
   });
 }
 async function requireOwner(tx: StorageOps, site: string, type: OwnerType, id: string) {
+  if (type === "quote" || type === "invoice" || type === "transaction")
+    await assertFeatureEnabled(site, ownerFeatures[type], tx);
   const row = await tx.getDocument(ownerCollection(type), id);
-  if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site)
+  if (
+    !row ||
+    row.deletedAt ||
+    row.doc.deletedAt ||
+    row.doc.siteId !== site ||
+    (type === "invoice" && row.doc.sourceLifecycle === "deleted")
+  )
     throw new CmsError("CRM record not found.", "NOT_FOUND");
   return row;
 }
@@ -319,7 +344,7 @@ export async function getCustomFieldValues(
     (a, b) =>
       (a.addressSlot ?? "").localeCompare(b.addressSlot ?? "") || a.key.localeCompare(b.key),
   );
-  return { ownerRevision: z.int().positive().parse(owner.doc._revision), fields };
+  return { ownerRevision: ownerRevision(input.ownerType, owner.doc), fields };
 }
 
 export async function applyCustomFieldValues(
@@ -427,10 +452,31 @@ export async function updateCustomFieldValues(
   const collection = ownerCollection(input.ownerType);
   const storage = await getStorage();
   assertStorage(storage);
+  if (
+    input.ownerType === "quote" ||
+    input.ownerType === "invoice" ||
+    input.ownerType === "transaction"
+  ) {
+    const type = input.ownerType;
+    if (input.fields.some((field) => field.addressSlot))
+      throw new CmsError("Address fields require a contact or company.", "BAD_REQUEST");
+    await storage.transaction(async (tx) => {
+      await lockCustomCollections(tx, [
+        collection,
+        configs,
+        values,
+        featureControlsCollection.name,
+      ]);
+      const owner = await requireOwner(tx, site, type, input.ownerId);
+      if (ownerRevision(type, owner.doc) !== input.ownerRevision) throw conflict();
+      await applyCustomFieldValues(tx, site, actor, type, input.ownerId, input.fields);
+    });
+    return getCustomFieldValues(site, { ownerType: type, ownerId: input.ownerId });
+  }
   return storage.transaction(async (tx) => {
     await lockCustomCollections(tx, [collection, configs, values]);
     const owner = await requireOwner(tx, site, input.ownerType, input.ownerId);
-    if (owner.doc._revision !== input.ownerRevision) throw conflict();
+    if (ownerRevision(input.ownerType, owner.doc) !== input.ownerRevision) throw conflict();
     const edit = { id: input.ownerId, revision: input.ownerRevision };
     if (input.ownerType === "contact") {
       const { getContact, saveContact } = await import("./contacts.ts");

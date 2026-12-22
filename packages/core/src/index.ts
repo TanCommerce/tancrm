@@ -490,7 +490,11 @@ export function tancrm(options: TancrmOptions) {
       ? [contactCollection.name]
       : type === "company"
         ? [companyCollection.name]
-        : []),
+        : type === "quote"
+          ? [proposalCollection.name, featureControlsCollection.name]
+          : type === "invoice"
+            ? [invoiceCollection.name, featureControlsCollection.name]
+            : [receiptCollection.name, featureControlsCollection.name]),
   ];
 
   const mailCollections = [

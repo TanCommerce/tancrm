@@ -1,3 +1,4 @@
+import { FinancialCustomFields } from "./custom-fields/editor.tsx";
 import { downloadPdf } from "./print-document.ts";
 import { PricingEditor, pricing, total, initialPricing, type Pricing } from "./pricing-editor.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -221,6 +222,12 @@ export function ProposalDrafts({
                 {item.title} · {item.state}
                 {item.number ? " · " + item.number : ""} · {item.total.currency}{" "}
                 {item.total.totalMinor} minor units
+                <FinancialCustomFields
+                  ownerType="quote"
+                  ownerId={item.id}
+                  canWrite={canWrite}
+                  onDenied={onDenied}
+                />
                 <details>
                   <summary>View proposal</summary>
                   <p>{item.content}</p>
