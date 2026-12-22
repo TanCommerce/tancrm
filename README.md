@@ -202,7 +202,7 @@ The company operations and screen are native TanCRM workflows. They do not demon
 
 Mount the optional `CustomFieldSettings` screen from `@tancrm/react` in a private staff route, following [the example](tests/host/src/routes/custom-fields.tsx). The settings operations `tancrmGetCustomFieldSettings` and `tancrmUpdateCustomFieldSettings` manage one site and object family per request. Reads require current CMS and CRM read grants. Updates require both read and write grants and the current settings revision.
 
-Definitions support contact, company, address, quote, invoice and transaction families. Keys remain reserved after retirement. Labels, visibility and order can change independently. Choice options and auto-number settings are validated on the server. Existing auto-number counters cannot decrease. Settings and values use private system collections.
+Definitions support contact, company, address, quote, invoice and transaction families. Keys remain reserved after retirement. Labels, visibility and order can change independently. Choice options and auto-number settings are validated on the server. Existing auto-number counters cannot decrease or be reset by changing the field type. Settings and values use private system collections.
 
 Record-value entry and persistence are still in progress. Quote, invoice and transaction record workflows also remain unimplemented. This settings increment does not establish C08 parity or direct Jetpack CRM compatibility.
 

@@ -166,6 +166,8 @@ export async function saveCustomFieldConfiguration(
     for (const old of prior.fields) {
       const replacement = fields.find((f) => f.key === old.key);
       if (!replacement) fields.push({ ...old, state: "retired" });
+      else if (old.autoNumber && !replacement.autoNumber)
+        throw new CmsError("An auto-number field cannot change type.", "BAD_REQUEST");
       else if (
         old.autoNumber &&
         replacement.autoNumber &&

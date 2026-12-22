@@ -172,3 +172,22 @@ it("rejects protected keys, duplicate choices and malformed definitions without 
     expect((await save("address", revision, [bad])).status).toBe(400);
   expect(await get("address")).toEqual(before);
 });
+
+it("keeps an auto-number identity from being reset by changing its type", async () => {
+  const serial = {
+    ...field,
+    key: "sequence",
+    type: "autonumber",
+    autoNumber: { prefix: "S-", nextNumber: 12, suffix: "" },
+  };
+  const current = (await get("transaction")).body.result as {
+    revision: number;
+    fields: Array<{ state: string }>;
+  };
+  const revision = current.revision;
+  expect((await save("transaction", revision, [serial])).status).toBe(200);
+  expect((await save("transaction", revision + 1, [{ ...field, key: "sequence" }])).status).toBe(
+    400,
+  );
+  expect(await get("transaction")).toMatchObject({ body: { result: { revision: revision + 1 } } });
+});
