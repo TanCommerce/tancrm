@@ -4,7 +4,10 @@ import type { StorageOps } from "@tanstack/cms-core/storage";
 import { z } from "zod";
 import { contactCollection } from "./definition.ts";
 import { contactMergeCollection } from "./contact-merge-model.ts";
-import { activityCollection } from "./incoming-model.ts";
+import { activityCollection, identityLinkCollection } from "./incoming-model.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import { storeConnectionCollection, storeOrderCollection } from "./store-sync-model.ts";
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { getStatusSettings } from "./status-settings.ts";
@@ -33,6 +36,10 @@ export const segmentDataCollections = [
   tagMembershipCollection.name,
   statusSettingsCollection.name,
   segmentCollection.name,
+  identityLinkCollection.name,
+  featureControlsCollection.name,
+  storeConnectionCollection.name,
+  storeOrderCollection.name,
 ];
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
@@ -44,16 +51,7 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   return storage.transaction(async (tx) => {
     if (!tx.lockCollection)
       throw new CmsError("Segment locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [
-      contactCollection.name,
-      contactMergeCollection.name,
-      activityCollection.name,
-      tagCollection.name,
-      tagMembershipCollection.name,
-      statusSettingsCollection.name,
-      segmentCollection.name,
-    ].sort())
-      await tx.lockCollection(name);
+    for (const name of [...segmentDataCollections].sort()) await tx.lockCollection(name);
     return fn(tx);
   });
 }
@@ -76,6 +74,15 @@ async function validate(tx: StorageOps, site: string, definition: SegmentDefinit
   for (const condition of definition.conditions) {
     if (condition.field === "status" && !settings.statuses.some((s) => s.key === condition.value))
       throw new CmsError("Unknown contact status.", "BAD_REQUEST");
+    if (condition.field === "storeCustomer" || condition.field === "storeOrderCount") {
+      await assertFeatureEnabled(site, "woo-sync", tx);
+      const connection = await tx.getDocument(
+        storeConnectionCollection.name,
+        condition.connectionId,
+      );
+      if (!connection || connection.deletedAt || connection.doc.siteId !== site)
+        throw new CmsError("Store connection is unavailable.", "NOT_FOUND");
+    }
     if (condition.field === "tag") {
       const tag = await tx.getDocument(tagCollection.name, condition.value);
       if (!tag || tag.deletedAt || tag.doc.siteId !== site || tag.doc.state !== "active")
@@ -90,8 +97,34 @@ type Facts = {
   tags: Set<string>;
   created: number | null;
   lastContact: number | null;
+  storeCounts: Map<string, number>;
 };
 function matches(facts: Facts, condition: SegmentDefinition["conditions"][number]) {
+  if (condition.field === "storeCustomer") {
+    const linked = facts.storeCounts.has(condition.connectionId);
+    return condition.operator === "isTrue" ? linked : !linked;
+  }
+  if (condition.field === "storeOrderCount") {
+    const actual = facts.storeCounts.get(condition.connectionId);
+    if (actual === undefined) return false;
+    const expected = Number(condition.value);
+    switch (condition.operator) {
+      case "equal":
+        return actual === expected;
+      case "notEqual":
+        return actual !== expected;
+      case "greater":
+        return actual > expected;
+      case "less":
+        return actual < expected;
+      case "greaterEqual":
+        return actual >= expected;
+      case "lessEqual":
+        return actual <= expected;
+      case "range":
+        return actual >= expected && actual <= Number(condition.end);
+    }
+  }
   if (condition.field === "tag")
     return condition.operator === "has"
       ? facts.tags.has(condition.value)
@@ -153,24 +186,58 @@ export async function previewSegment(
           z.uuid().parse(row.doc.contactId),
           new Set(z.array(z.uuid()).parse(row.doc.tagIds)),
         );
-    const last = new Map<string, number>();
-    if (needsContact) {
-      const parents = new Map<string, string>();
+    const storeIds = new Set(
+      definition.conditions.flatMap((c) =>
+        c.field === "storeCustomer" || c.field === "storeOrderCount" ? [c.connectionId] : [],
+      ),
+    );
+    const parents = new Map<string, string>();
+    if (needsContact || storeIds.size) {
       for (const row of await rows(tx, contactMergeCollection.name, site)) {
         const source = z.uuid().parse(row.doc.secondaryId);
         const target = z.uuid().parse(row.doc.primaryId);
         if (parents.has(source)) throw new CmsError("Merged history needs review.", "CONFLICT");
         parents.set(source, target);
       }
+    }
+    const resolveContact = (value: unknown) => {
+      let id = z.uuid().parse(value);
+      const seen = new Set<string>();
+      while (parents.has(id)) {
+        if (seen.has(id)) throw new CmsError("Merged history needs review.", "CONFLICT");
+        seen.add(id);
+        id = parents.get(id)!;
+      }
+      return id;
+    };
+    const storeCounts = new Map<string, Map<string, number>>();
+    if (storeIds.size) {
+      for (const row of await rows(tx, identityLinkCollection.name, site)) {
+        if (
+          row.doc.sourceId !== "native-store" ||
+          row.doc.state !== "active" ||
+          typeof row.doc.instanceId !== "string" ||
+          !storeIds.has(row.doc.instanceId)
+        )
+          continue;
+        const id = resolveContact(row.doc.contactId);
+        const counts = storeCounts.get(id) ?? new Map<string, number>();
+        counts.set(row.doc.instanceId, 0);
+        storeCounts.set(id, counts);
+      }
+      for (const row of await rows(tx, storeOrderCollection.name, site)) {
+        if (typeof row.doc.connectionId !== "string" || !storeIds.has(row.doc.connectionId))
+          continue;
+        const counts = storeCounts.get(resolveContact(row.doc.contactId));
+        if (counts?.has(row.doc.connectionId))
+          counts.set(row.doc.connectionId, counts.get(row.doc.connectionId)! + 1);
+      }
+    }
+    const last = new Map<string, number>();
+    if (needsContact) {
       for (const row of await rows(tx, activityCollection.name, site)) {
         if (row.doc.activityKind !== "enquiry") continue;
-        let id = z.uuid().parse(row.doc.contactId);
-        const seen = new Set<string>();
-        while (parents.has(id)) {
-          if (seen.has(id)) throw new CmsError("Merged history needs review.", "CONFLICT");
-          seen.add(id);
-          id = parents.get(id)!;
-        }
+        const id = resolveContact(row.doc.contactId);
         const time = Date.parse(z.string().parse(row.doc.occurredAt));
         if (!Number.isFinite(time)) throw new CmsError("Contact history needs review.", "CONFLICT");
         last.set(id, Math.max(last.get(id) ?? -Infinity, time));
@@ -195,6 +262,7 @@ export async function previewSegment(
         tags: memberships.get(row.id) ?? new Set(),
         created,
         lastContact: last.get(row.id) ?? null,
+        storeCounts: storeCounts.get(row.id) ?? new Map(),
       };
       const matched =
         definition.mode === "all"

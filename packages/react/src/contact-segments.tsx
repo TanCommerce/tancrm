@@ -2,13 +2,23 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { post, RequestError, statusSettings } from "./api.ts";
 
-const fields = ["name", "email", "status", "tag", "created", "lastContact"] as const;
+const fields = [
+  "name",
+  "email",
+  "status",
+  "tag",
+  "created",
+  "lastContact",
+  "storeCustomer",
+  "storeOrderCount",
+] as const;
 type Field = (typeof fields)[number];
 const condition = z.object({
   field: z.enum(fields),
   operator: z.string(),
   value: z.string().optional(),
   end: z.string().optional(),
+  connectionId: z.string().optional(),
 });
 type Condition = z.infer<typeof condition>;
 const definition = z.object({ mode: z.enum(["all", "any"]), conditions: z.array(condition) });
@@ -40,9 +50,19 @@ const operators: Record<Field, string[]> = {
   status: ["equal", "notEqual"],
   tag: ["has", "lacks"],
   created: ["before", "after", "onOrBefore", "onOrAfter", "range", "missing", "present"],
+  storeCustomer: ["isTrue", "isFalse"],
+  storeOrderCount: ["equal", "notEqual", "greater", "less", "greaterEqual", "lessEqual", "range"],
   lastContact: ["before", "after", "onOrBefore", "onOrAfter", "range", "missing", "present"],
 };
 const labels: Record<string, string> = {
+  storeCustomer: "Store customer",
+  storeOrderCount: "Store order count",
+  isTrue: "Is a customer",
+  isFalse: "Is not a customer",
+  greater: "Greater than",
+  less: "Less than",
+  greaterEqual: "At least",
+  lessEqual: "At most",
   name: "Name",
   email: "Email",
   status: "Status",
@@ -70,8 +90,13 @@ function clean(c: Condition) {
   return {
     field: c.field,
     operator: c.operator,
-    ...(!["missing", "present"].includes(c.operator) ? { value: c.value ?? "" } : {}),
+    ...(!["missing", "present", "isTrue", "isFalse"].includes(c.operator)
+      ? { value: c.value ?? "" }
+      : {}),
     ...(c.operator === "range" ? { end: c.end ?? "" } : {}),
+    ...(c.field === "storeCustomer" || c.field === "storeOrderCount"
+      ? { connectionId: c.connectionId ?? "" }
+      : {}),
   };
 }
 
@@ -248,7 +273,10 @@ export function ContactSegments({
                 changeCondition(i, {
                   field,
                   operator: operators[field][0]!,
-                  value: defaultValue(field),
+                  value: field === "storeOrderCount" ? "0" : defaultValue(field),
+                  ...(field === "storeCustomer" || field === "storeOrderCount"
+                    ? { connectionId: "" }
+                    : {}),
                 });
               }}
             >
@@ -272,7 +300,16 @@ export function ContactSegments({
               ))}
             </select>
           </label>
-          {!["missing", "present"].includes(c.operator) && (
+          {(c.field === "storeCustomer" || c.field === "storeOrderCount") && (
+            <label>
+              Store connection ID
+              <input
+                value={c.connectionId ?? ""}
+                onChange={(e) => changeCondition(i, { ...c, connectionId: e.target.value })}
+              />
+            </label>
+          )}
+          {!["missing", "present", "isTrue", "isFalse"].includes(c.operator) && (
             <label>
               Value
               {c.field === "tag" || c.field === "status" ? (
@@ -308,10 +345,10 @@ export function ContactSegments({
           )}
           {c.operator === "range" && (
             <label>
-              End instant
+              {c.field === "storeOrderCount" ? "Maximum count" : "End instant"}
               <input
                 value={c.end ?? ""}
-                placeholder="2026-01-02T00:00:00Z"
+                placeholder={c.field === "storeOrderCount" ? "10" : "2026-01-02T00:00:00Z"}
                 onChange={(e) => changeCondition(i, { ...c, end: e.target.value })}
               />
             </label>
