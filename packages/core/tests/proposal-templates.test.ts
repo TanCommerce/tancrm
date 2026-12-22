@@ -1,3 +1,4 @@
+import { exportPublicCmsContent } from "../src/public-transfer.ts";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import {
   initializeProposalTemplate,
@@ -70,4 +71,24 @@ it("replays creation safely and rejects conflicting or stale changes", async () 
     }),
   ).rejects.toThrow();
   expect((await getProposalTemplate("site-a", first.id, 1)).template.state).toBe("active");
+});
+
+it("requires current read and write grants and keeps template revisions private", async () => {
+  const example = await initializeProposalTemplate("site-a", "staff");
+  fixture.grants.delete("write");
+  try {
+    expect((await fixture.call("tancrmGetProposalTemplate", { id: example.id })).status).toBe(200);
+    expect((await fixture.call("tancrmInitializeProposalTemplate", {})).status).toBe(403);
+    expect((await fixture.call("tancrmSaveProposalTemplate", {
+      id: example.id, revision: example.revision, template: example.template,
+    })).status).toBe(403);
+    fixture.grants.delete("read");
+    fixture.grants.add("write");
+    expect((await fixture.call("tancrmListProposalTemplates", {})).status).toBe(403);
+    expect((await fixture.call("tancrmInitializeProposalTemplate", {})).status).toBe(403);
+    await expect(exportPublicCmsContent(["tancrm_proposal_template"])).rejects.toThrow();
+  } finally {
+    fixture.grants.add("read");
+    fixture.grants.add("write");
+  }
 });
