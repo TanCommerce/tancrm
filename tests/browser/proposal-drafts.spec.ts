@@ -85,7 +85,7 @@ test("issues a numbered private invoice from server-calculated pricing", async (
   await section.getByRole("button", { name: "Preview invoice total" }).click();
   await expect(section.getByText("Total USD 11000 minor units")).toBeVisible();
   await section.getByRole("button", { name: "Issue invoice" }).click();
-  await expect(section.getByText(/I-\d+ · USD 11000 minor units/)).toBeVisible();
+  await expect(section.getByText(/I-\d+ · issued · USD 11000 minor units/)).toBeVisible();
 });
 
 test("downloads an issued private proposal PDF and prints an invoice", async ({
