@@ -30,6 +30,13 @@ import { checkEnvironment } from "./environment-checks.ts";
 import { activityCollection, identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
 import { contactNoteCollection, noteInput, timelineInput } from "./contact-timeline-model.ts";
 import { createContactNote, getContactTimeline } from "./contact-timeline.ts";
+import {
+  membershipInput,
+  tagCollection,
+  tagInput,
+  tagMembershipCollection,
+} from "./contact-tag-model.ts";
+import { getContactTags, listTags, saveContactTag, setContactTags } from "./contact-tags.ts";
 import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
@@ -272,7 +279,9 @@ export function tancrm(options: TancrmOptions) {
   }
   function collectionsAvailable(ctx: CmsOpContext, names: string[]) {
     const scope = ctx.session.scope?.collections;
-    return Boolean(options.resolveSiteId && (!scope || names.every((name) => scope.includes(name))));
+    return Boolean(
+      options.resolveSiteId && (!scope || names.every((name) => scope.includes(name))),
+    );
   }
 
   const valueCollections = (type: string) => [
@@ -294,6 +303,8 @@ export function tancrm(options: TancrmOptions) {
     portalGrantCollection.name,
     customFieldConfigurationCollection.name,
     customFieldValueCollection.name,
+    tagCollection.name,
+    tagMembershipCollection.name,
   ];
   const ops = [
     defineOp({
@@ -310,6 +321,58 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "write", [contactCollection.name, contactNoteCollection.name]);
         return createContactNote(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListTags",
+      method: "POST",
+      access: "content.read",
+      description: "List the current site's private contact tags.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [tagCollection.name]);
+        return listTags(await staffSite(ctx, user));
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveContactTag",
+      method: "POST",
+      access: "content.write",
+      description: "Create, rename or archive a shared contact tag.",
+      input: tagInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [tagCollection.name]);
+        return saveContactTag(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactTags",
+      method: "POST",
+      access: "content.read",
+      description: "Read active tags for a private contact.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          tagCollection.name,
+          tagMembershipCollection.name,
+        ]);
+        return getContactTags(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmSetContactTags",
+      method: "POST",
+      access: "content.write",
+      description: "Replace a private contact's tag memberships at the observed revision.",
+      input: membershipInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          tagCollection.name,
+          tagMembershipCollection.name,
+        ]);
+        return setContactTags(await staffSite(ctx, user), user, input);
       },
     }),
     defineOp({
@@ -741,7 +804,10 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
-          ...(options.resolveSiteId ? { contactMergeAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, mergeCollections) ? { contactMergeAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, [tagCollection.name, tagMembershipCollection.name])
+            ? { contactTagsAvailable: true }
+            : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(collectionsAvailable(ctx, [contactCollection.name, contactNoteCollection.name, activityCollection.name, contactMergeCollection.name]) ? { contactTimelineAvailable: true } : {}),
           ...(options.allowEmailFreeContacts && options.resolveSiteId

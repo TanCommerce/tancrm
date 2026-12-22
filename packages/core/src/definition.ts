@@ -2,6 +2,7 @@ import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/def
 import { installationMigrationCollection } from "./installation-migration-model.ts";
 import { contactMergeCollection } from "./contact-merge-model.ts";
 import { contactNoteCollection } from "./contact-timeline-model.ts";
+import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { contactListPreferencesCollection } from "./contact-list-model.ts";
 import { featureControlsCollection } from "./feature-controls-model.ts";
@@ -112,6 +113,8 @@ export const tancrmDefinition = definePluginDefinition({
     contactAddressSettingsCollection,
     contactMergeCollection,
     contactNoteCollection,
+    tagCollection,
+    tagMembershipCollection,
     installationMigrationCollection,
     statusSettingsCollection,
     contactListPreferencesCollection,
