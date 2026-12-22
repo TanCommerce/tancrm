@@ -4,4 +4,6 @@ The [0.3 baseline](jetpack-crm-6.8.7/0.3/inventory/core.md) preserves the approv
 
 Run `node scripts/check-parity-baseline.mjs` to verify the frozen files. The snapshot preserves original Spec Kit links and historical observations. Some links refer to the local Spec Kit workspace. The current public evidence and claim limits are recorded in the [outcome register](outcomes.md).
 
+Review the [native workflow packet](native-workflows.md) and [release gates](review-and-release.md) before recording decisions.
+
 The local Spec Kit working files remain under `specs/`. Changes to the approved baseline require a new revision and review. A passing hash check establishes file integrity only.
