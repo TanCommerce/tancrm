@@ -1,5 +1,6 @@
 import { ContactPortalGrants } from "./portal-grants.tsx";
 export { ClientPortal } from "./client-portal.tsx";
+import { CRMReports } from "./reports.tsx";
 import { ContactInvoices } from "./invoices.tsx";
 import { ProposalDrafts } from "./proposal-drafts.tsx";
 import { ProposalTemplates } from "./proposal-templates.tsx";
@@ -56,6 +57,7 @@ type Page = {
   items: Contact[];
   hasMore: boolean;
   canWrite: boolean;
+  reportsAvailable?: boolean;
   contactListAvailable?: boolean;
   contactSegmentsAvailable?: boolean;
   leadFormsAvailable?: boolean;
@@ -87,6 +89,7 @@ type View =
       customFieldsAvailable?: boolean;
       request: number;
     }
+  | { kind: "reports" }
   | { kind: "feature-controls" }
   | { kind: "segments"; canWrite: boolean }
   | { kind: "lead-forms"; canWrite: boolean }
@@ -438,6 +441,9 @@ export function ContactDirectory() {
             </button>
           </>
         ) : null}
+        {view.kind === "list" && view.reportsAvailable ? (
+          <button type="button" onClick={() => { version.current++; setView({ kind: "reports" }); }}>CRM reports</button>
+        ) : null}
         {view.kind === "list" && view.canWrite && view.contactListAvailable ? (
           <button
             type="button"
@@ -557,6 +563,9 @@ export function ContactDirectory() {
             if (view.request === version.current) setView({ kind: "uncertain" });
           }}
         />
+      ) : null}
+      {view.kind === "reports" ? (
+        <CRMReports onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
       {view.kind === "feature-controls" ? (
         <FeatureControls onClose={() => void load(filter)} onDenied={deny} />
