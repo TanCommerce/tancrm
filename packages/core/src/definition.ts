@@ -1,3 +1,4 @@
+import { leadFormCollection } from "./lead-form-model.ts";
 import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/definition";
 import { taskReminderCollection } from "./task-reminder-model.ts";
 import { workTaskCollection } from "./work-task-model.ts";
@@ -118,6 +119,7 @@ export const tancrmDefinition = definePluginDefinition({
     contactMergeCollection,
     contactNoteCollection,
     workTaskCollection,
+    leadFormCollection,
     taskReminderCollection,
     attachmentCollection,
     attachmentBlobCollection,

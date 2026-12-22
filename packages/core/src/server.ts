@@ -38,3 +38,5 @@ export {
   reconcileTaskReminderDelivery,
   type TaskReminderProvider,
 } from "./task-reminders.ts";
+
+export { handleLeadFormRequest, type LeadFormHost } from "./lead-forms.ts";

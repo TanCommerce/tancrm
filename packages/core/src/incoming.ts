@@ -222,7 +222,7 @@ export async function resolveIncoming(
   siteId: string,
   actor: string,
   input: IncomingReviewDecisionInput,
-  isSourceActive: (scope: SourceContext) => Promise<boolean>,
+  isSourceActive: (scope: SourceContext, tx: StorageOps) => Promise<boolean>,
 ): Promise<IncomingDetail> {
   const storage = await getStorage();
   assertStorage(storage);
@@ -251,7 +251,7 @@ export async function resolveIncoming(
       instanceId: item.instanceId,
       state: "active",
     });
-    if (!(await isSourceActive(source))) throw forbiddenReview();
+    if (!(await isSourceActive(source, tx))) throw forbiddenReview();
 
     const links = await findLinks(tx, source, [item.subject, ...item.additionalSubjects]);
     for (const subject of [item.subject, ...item.additionalSubjects]) {
@@ -303,7 +303,12 @@ export async function resolveIncoming(
     if (!input.contactId)
       throw new CmsError("A contact is required for this decision.", "VALIDATION_FAILED");
     const contact = await tx.getDocument(contactCollection.name, input.contactId);
-    if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+    if (
+      !contact ||
+      contact.deletedAt ||
+      (source.sourceId === "native-form" && contact.doc.siteId !== siteId) ||
+      (contact.doc.siteId && contact.doc.siteId !== siteId)
+    )
       throw new CmsError("Contact not found.", "NOT_FOUND");
     const activityId = crypto.randomUUID();
     const updated = incomingSchema.parse({
@@ -812,7 +817,8 @@ async function putRecord(
 export async function acceptIncoming(
   source: SourceContext,
   envelope: IncomingEnvelope,
-  isSourceActive: (scope: SourceContext) => Promise<boolean>,
+  isSourceActive: (scope: SourceContext, tx: StorageOps) => Promise<boolean>,
+  options: { lockCollections?: string[]; unverified?: boolean } = {},
 ): Promise<IncomingReceipt> {
   const storage = await getStorage();
   assertStorage(storage);
@@ -829,12 +835,15 @@ export async function acceptIncoming(
       contactCollection.name,
       identityLinkCollection.name,
       incomingCollection.name,
-    ].sort()) {
+      ...(options.lockCollections ?? []),
+    ]
+      .filter((name, index, all) => all.indexOf(name) === index)
+      .sort()) {
       await tx.lockCollection(collection);
     }
     let sourceActive = false;
     try {
-      sourceActive = await isSourceActive(source);
+      sourceActive = await isSourceActive(source, tx);
     } catch {
       sourceActive = false;
     }
@@ -859,7 +868,9 @@ export async function acceptIncoming(
       return { disposition: item.disposition, reason: item.reason, replayed: true };
     }
 
-    const match = await classify(tx, source, envelope);
+    const match: { contactId?: string; reason: Incoming["reason"] } = options.unverified
+      ? { reason: "unbound" as const }
+      : await classify(tx, source, envelope);
     const id = crypto.randomUUID();
     const activityId = match.contactId ? crypto.randomUUID() : undefined;
     const receivedAt = now;

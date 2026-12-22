@@ -96,6 +96,8 @@ try {
     contactTimelineAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
+    leadFormsAvailable: true,
+    incomingReviewAvailable: true,
     taskRemindersAvailable: true,
 
     contactSegmentsAvailable: true,
@@ -358,6 +360,37 @@ try {
     taskRevision: 1,
     dueAt: "2026-11-01T06:00:00.000Z",
   });
+  const leadForm = await post("tancrmSaveLeadForm", {
+    id: crypto.randomUUID(),
+    revision: 0,
+    title: "Packed form",
+    introduction: "",
+    nameLabel: "Name",
+    emailLabel: "Email",
+    messageLabel: "Message",
+    enabled: true,
+  });
+  const submission = {
+    submissionKey: crypto.randomUUID(),
+    name: "Packed visitor",
+    email: "form@consumer.example.test",
+    message: "Packed enquiry",
+    website: "",
+  };
+  const formRequest = () =>
+    new Request("https://consumer.example.test/form", {
+      method: "POST",
+      headers: { origin: "https://consumer.example.test", "content-type": "application/json" },
+      body: JSON.stringify(submission),
+    });
+  const formHost = {
+    siteId: "consumer-site",
+    formId: leadForm.id,
+    allowedOrigin: "https://consumer.example.test",
+    allowSubmission: async () => true,
+  };
+  assert.equal((await server.handleLeadFormRequest(formRequest(), formHost)).status, 202);
+  assert.equal((await server.handleLeadFormRequest(formRequest(), formHost)).status, 202);
   const segmentDefinition = {
     mode: "all",
     conditions: [{ field: "email", operator: "equal", value: defaulted.email }],
@@ -420,6 +453,11 @@ try {
     (await post("tancrmCompleteWorkTask", { id: workTask.id, revision: 1 })).state,
     "completed",
   );
+  const pendingForm = (await post("tancrmListIncoming", { offset: 0, limit: 25 })).items.filter(
+    (item) => item.instanceId === leadForm.id,
+  );
+  assert.equal(pendingForm.length, 1);
+  await post("tancrmResolveIncoming", { id: pendingForm[0].id, action: "dismiss" });
   assert.equal((await post("tancrmGetSegment", { id: segment.id })).name, "Packed segment");
 } finally {
   await closeStore();

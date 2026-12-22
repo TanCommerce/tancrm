@@ -4,7 +4,7 @@ import { createRoutes } from "@tanstack/cms-ui-react/virtual-routes";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { index } from "@tanstack/virtual-file-routes";
+import { index, route } from "@tanstack/virtual-file-routes";
 import { definition } from "./src/definition.ts";
 
 export default defineConfig({
@@ -15,7 +15,11 @@ export default defineConfig({
       router: {
         virtualRouteConfig: createRoutes(definition, {
           public: false,
-          custom: [index("./index.tsx")],
+          custom: [
+            index("./index.tsx"),
+            route("/api/lead-forms/$formId", "./lead-form-api.ts"),
+            route("/lead-form/$formId", "./lead-form-page.tsx"),
+          ],
           admin: ["content"],
           api: ["apiV1"],
         }),
