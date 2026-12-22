@@ -23,6 +23,7 @@ export const subscriberDataCollections = [
   ...new Set([
     ...segmentDataCollections,
     marketingConsentCollection.name,
+    suppressionCollection.name,
     featureControlsCollection.name,
   ]),
 ];
