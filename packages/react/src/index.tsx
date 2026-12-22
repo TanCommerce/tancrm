@@ -85,6 +85,7 @@ type View =
       contactTimelineAvailable?: boolean;
       contactAttachmentsAvailable?: boolean;
       workTasksAvailable?: boolean;
+      taskRemindersAvailable?: boolean;
       contactTagsAvailable?: boolean;
       emailFreeAllowed?: boolean;
       canAssignOwner?: boolean;
@@ -629,6 +630,7 @@ export function ContactDirectory() {
             <WorkTasks
               key={view.person.id}
               target={{ type: "contact", id: view.person.id }}
+              remindersAvailable={Boolean(view.taskRemindersAvailable)}
               canWrite={view.canWrite}
               onDenied={deny}
             />

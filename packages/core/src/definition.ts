@@ -1,4 +1,5 @@
 import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/definition";
+import { taskReminderCollection } from "./task-reminder-model.ts";
 import { workTaskCollection } from "./work-task-model.ts";
 import { installationMigrationCollection } from "./installation-migration-model.ts";
 import { contactMergeCollection } from "./contact-merge-model.ts";
@@ -117,6 +118,7 @@ export const tancrmDefinition = definePluginDefinition({
     contactMergeCollection,
     contactNoteCollection,
     workTaskCollection,
+    taskReminderCollection,
     attachmentCollection,
     attachmentBlobCollection,
     tagCollection,

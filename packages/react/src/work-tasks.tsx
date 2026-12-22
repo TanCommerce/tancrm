@@ -49,11 +49,13 @@ function bounds(date: string) {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 export function WorkTasks({
+  remindersAvailable = false,
   target,
   canWrite,
   onDenied,
 }: {
   target: Target;
+  remindersAvailable?: boolean;
   canWrite: boolean;
   onDenied: () => void;
 }) {
@@ -384,6 +386,9 @@ export function WorkTasks({
               {task.assigneeId ?? "Unassigned"}
             </p>
             {task.description && <p>{task.description}</p>}
+            {remindersAvailable && (
+              <TaskReminders task={task} canWrite={canWrite} onDenied={onDenied} />
+            )}
             {canWrite && task.state === "open" && (
               <>
                 <button
@@ -411,5 +416,120 @@ export function WorkTasks({
         </button>
       )}
     </section>
+  );
+}
+
+const reminder = z.object({
+  id: z.uuid(),
+  taskId: z.uuid(),
+  taskRevision: z.int().positive(),
+  dueAt: z.string(),
+  state: z.enum([
+    "pending",
+    "processing",
+    "retry",
+    "uncertain",
+    "accepted",
+    "delivered",
+    "failed",
+    "skipped",
+  ]),
+  attempts: z.int().nonnegative(),
+  reason: z.string().optional(),
+});
+const reminders = z.object({ items: z.array(reminder) });
+function TaskReminders({
+  task,
+  canWrite,
+  onDenied,
+}: {
+  task: Task;
+  canWrite: boolean;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<z.infer<typeof reminder>[]>([]);
+  const [due, setDue] = useState(() => local(new Date(Date.parse(task.startsAt) - 15 * 60000)));
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setItems([]);
+    setError("");
+    post("ListTaskReminders", { taskId: task.id }, reminders, onDenied)
+      .then((result) => {
+        if (active) setItems(result.items);
+      })
+      .catch(() => {
+        if (active) setError("Could not load reminder status.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, task.id, reload, onDenied]);
+  async function schedule(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await post(
+        "ScheduleTaskReminder",
+        { taskId: task.id, taskRevision: task.revision, dueAt: instant(due) },
+        reminder,
+        onDenied,
+      );
+      setReload((n) => n + 1);
+    } catch (cause) {
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      setError("Reminder could not be confirmed. Reload status before retrying.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Reminders
+      </button>
+      {open && (
+        <section aria-label="Task reminders">
+          <ul>
+            {items.map((item) => (
+              <li key={item.id}>
+                {new Date(item.dueAt).toLocaleString()} · {item.state} · revision{" "}
+                {item.taskRevision}
+              </li>
+            ))}
+          </ul>
+          {canWrite &&
+            task.state === "open" &&
+            task.assigneeId &&
+            !items.some((item) => item.taskRevision === task.revision) && (
+              <form className="tc-editor" onSubmit={schedule}>
+                <label>
+                  Remind at
+                  <input
+                    type="datetime-local"
+                    required
+                    value={due}
+                    disabled={busy}
+                    onChange={(e) => setDue(e.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={busy}>
+                  Schedule reminder
+                </button>
+              </form>
+            )}
+          {error && <p role="alert">{error}</p>}
+          <button type="button" disabled={busy} onClick={() => setReload((n) => n + 1)}>
+            Reload reminder status
+          </button>
+        </section>
+      )}
+    </div>
   );
 }

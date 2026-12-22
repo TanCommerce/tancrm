@@ -96,6 +96,7 @@ try {
     contactTimelineAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
+    taskRemindersAvailable: true,
 
     contactSegmentsAvailable: true,
   });
@@ -352,6 +353,11 @@ try {
     timeZone: "America/New_York",
     assigneeRef: "staff-a",
   });
+  const reminder = await post("tancrmScheduleTaskReminder", {
+    taskId: workTask.id,
+    taskRevision: 1,
+    dueAt: "2026-11-01T06:00:00.000Z",
+  });
   const segmentDefinition = {
     mode: "all",
     conditions: [{ field: "email", operator: "equal", value: defaulted.email }],
@@ -391,6 +397,25 @@ try {
     ).items[0].id,
     workTask.id,
   );
+  const receipts = new Map();
+  await server.processDueTaskReminders({
+    siteId: "consumer-site",
+    now: "2026-11-01T06:10:00.000Z",
+    provider: {
+      authorizeRecipient: async () => true,
+      lookup: async ({ effectKey }) =>
+        receipts.has(effectKey)
+          ? { state: "accepted", receipt: receipts.get(effectKey) }
+          : { state: "absent" },
+      send: async ({ effectKey }) => {
+        receipts.set(effectKey, "packed-receipt");
+        return { state: "accepted", receipt: "packed-receipt" };
+      },
+    },
+  });
+  const status = (await post("tancrmListTaskReminders", { taskId: workTask.id })).items[0];
+  assert.equal(status.id, reminder.id);
+  assert.equal(status.state, "accepted");
   assert.equal(
     (await post("tancrmCompleteWorkTask", { id: workTask.id, revision: 1 })).state,
     "completed",
