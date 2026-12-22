@@ -104,3 +104,5 @@ The [packed API and search journey](../scripts/consumer-api.mjs) checks filtered
 The [PostgreSQL 17 host verification](evidence/postgres-17.md) exercises the public workflows and concurrent writes against a real server. Synthetic provider and identity limits still apply.
 
 The [linked proposal invoice tests](../packages/core/tests/proposal-invoice.test.ts) and [staff browser journey](../tests/browser/proposal-drafts.spec.ts) cover the accepted-proposal handoff for Q03 and B01. Staff explicitly issues the invoice from the accepted snapshot. The [packed workflow](../scripts/consumer-workflows.mjs) checks concurrent issuance and replay. Independent outcome decisions remain pending.
+
+The [store settlement tests](../packages/core/tests/store-settlement.test.ts) and [packed store journey](../scripts/consumer-store.mjs) cover verified capture and refund reconciliation for W04 and W05. The [host snapshot test](../packages/core/tests/snapshot-restore.test.ts) exercises interrupted migration and store processing, separate USD and EUR ledgers, company relationships and restoration. Provider verification remains host-owned and independent decisions remain pending.

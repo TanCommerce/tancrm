@@ -352,3 +352,11 @@ Quote, invoice, statement, task and portal templates have separate placeholder s
 A trusted host may call `recordVerifiedContactMailOpen` from `tancrm/server` after connecting a provider. Supply the site and transport scope, a current connection authorization check and a verifier that authenticates the original request and returns the receipt, event key, observation time and opaque evidence reference. The host must verify provider signatures and bound request bodies.
 
 Observations are private and deduplicated. They do not establish a human read or delivery. TanCRM does not install tracking pixels or collect IP addresses.
+
+## Reconcile verified store settlements
+
+A configured store adapter may include cumulative `settlements` in a verified order event or page. Only supply this field when the host verifier has independently established the provider's confirmed payment and refund evidence. A completed order status alone never creates a receipt. The host must enable invoice generation and the Transactions feature. Events with settlements and no available invoice remain pending.
+
+Each capture supplies an opaque `externalId`, `amountMinor`, `feeMinor`, `taxMinor`, `discountMinor`, an ISO `occurredAt` and a `refunds` array. Each refund supplies its own `externalId`, `amountMinor`, `feeReturnedMinor`, `taxReversedMinor`, `discountReversedMinor` and `occurredAt`. Amounts use the order currency's minor units. The refund amounts must sum to `refundedMinor`. Captures cannot exceed the order total. Previously recorded evidence must remain present and unchanged in later events. New captures and refunds are applied once, in the same transaction as the order and invoice. Changed or missing evidence is held for review. Store lifecycle changes retain ledger history.
+
+The host owns provider verification and must supply stable references scoped to the connection. This path supports confirmed captures and refunds with complete breakdowns. Chargebacks, overpayments and provider-specific settlement reconciliation require separate host handling.

@@ -163,10 +163,16 @@ async function saveReceipt(
     createdAt: doc.updatedAt,
   });
 }
-export async function recordReceipt(site: string, actor: string, input: unknown) {
+export async function recordReceipt(
+  site: string,
+  actor: string,
+  input: unknown,
+  transactionContext?: StorageOps,
+) {
   const data = receiptInput.parse(input);
   const requestHash = await hash(data);
-  return transaction(site, async (tx) => {
+  const execute = async (tx: StorageOps) => {
+    await assertFeatureEnabled(site, "transactions", tx);
     const invoice = await readInvoiceInTransaction(tx, site, data.invoiceId);
     if (invoice.state !== "issued" || invoice.total.currency !== data.currency) throw conflict();
     const existing = await byReference(
@@ -205,7 +211,8 @@ export async function recordReceipt(site: string, actor: string, input: unknown)
       occurredAt: now,
     });
     return receiptView(id, doc);
-  });
+  };
+  return transactionContext ? execute(transactionContext) : transaction(site, execute);
 }
 export async function changeReceiptStatus(site: string, actor: string, input: unknown) {
   const data = receiptStatusInput.parse(input);
@@ -240,10 +247,16 @@ export async function changeReceiptStatus(site: string, actor: string, input: un
     return receiptView(data.id, doc);
   });
 }
-export async function recordReversal(site: string, actor: string, input: unknown) {
+export async function recordReversal(
+  site: string,
+  actor: string,
+  input: unknown,
+  transactionContext?: StorageOps,
+) {
   const data = reversalInput.parse(input);
   const requestHash = await hash(data);
-  return transaction(site, async (tx) => {
+  const execute = async (tx: StorageOps) => {
+    await assertFeatureEnabled(site, "transactions", tx);
     const receipt = await receiptAt(tx, site, data.receiptId);
     const existing = await byReference(
       tx,
@@ -298,7 +311,8 @@ export async function recordReversal(site: string, actor: string, input: unknown
       occurredAt: now,
     });
     return reversalView(id, doc);
-  });
+  };
+  return transactionContext ? execute(transactionContext) : transaction(site, execute);
 }
 function safe(value: bigint) {
   if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) throw conflict();

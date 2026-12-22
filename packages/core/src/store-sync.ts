@@ -1,6 +1,8 @@
 import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
 import { issueInvoice, setStoreInvoiceLifecycle } from "./invoices.ts";
 import { calculateInvoice } from "./invoice-calculation.ts";
+import { recordReceipt, recordReversal } from "./receipt-ledger.ts";
+import { receiptCollection, reversalCollection } from "./receipt-ledger-model.ts";
 import { businessActivityCollection } from "./business-activity-model.ts";
 import { portalGrantCollection } from "./incoming-model.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
@@ -59,6 +61,8 @@ export const storeDataCollections = [
   featureControlsCollection.name,
   invoiceCollection.name,
   invoiceSequenceCollection.name,
+  receiptCollection.name,
+  reversalCollection.name,
   businessActivityCollection.name,
   portalGrantCollection.name,
   portalPolicyCollection.name,
@@ -172,6 +176,85 @@ export async function bindStoreIdentity(site: string, actor: string, id: string,
     return { id: link.id };
   });
 }
+type Settlement = NonNullable<StoreEvent["settlements"]>[number];
+
+/** Cumulative provider evidence can grow, but recorded captures and refunds cannot change. */
+function settlementContinuation(
+  previous: Settlement[] | undefined,
+  next: Settlement[] | undefined,
+  allowNew: boolean,
+) {
+  if (!previous?.length) return allowNew || !next?.length;
+  if (!next || (!allowNew && next.length !== previous.length)) return false;
+  return previous.every((capture) => {
+    const current = next.find((item) => item.externalId === capture.externalId);
+    return (
+      current &&
+      current.amountMinor === capture.amountMinor &&
+      current.occurredAt === capture.occurredAt &&
+      current.feeMinor === capture.feeMinor &&
+      current.taxMinor === capture.taxMinor &&
+      current.discountMinor === capture.discountMinor &&
+      (allowNew || current.refunds.length === capture.refunds.length) &&
+      capture.refunds.every((refund) =>
+        current.refunds.some(
+          (item) =>
+            item.externalId === refund.externalId &&
+            item.amountMinor === refund.amountMinor &&
+            item.occurredAt === refund.occurredAt &&
+            item.feeReturnedMinor === refund.feeReturnedMinor &&
+            item.taxReversedMinor === refund.taxReversedMinor &&
+            item.discountReversedMinor === refund.discountReversedMinor,
+        ),
+      )
+    );
+  });
+}
+async function reconcileSettlements(
+  tx: StorageOps,
+  site: string,
+  connectionId: string,
+  invoiceId: string,
+  event: StoreEvent,
+) {
+  for (const capture of event.settlements ?? []) {
+    const receipt = await recordReceipt(
+      site,
+      "store-sync",
+      {
+        invoiceId,
+        source: "native-store",
+        externalId: digest([connectionId, "capture", capture.externalId]),
+        currency: event.currency,
+        amountMinor: capture.amountMinor,
+        feeMinor: capture.feeMinor,
+        taxMinor: capture.taxMinor,
+        discountMinor: capture.discountMinor,
+        occurredAt: capture.occurredAt,
+        status: "settled",
+      },
+      tx,
+    );
+    for (const refund of capture.refunds) {
+      await recordReversal(
+        site,
+        "store-sync",
+        {
+          receiptId: receipt.id,
+          source: "native-store",
+          externalId: digest([connectionId, "refund", refund.externalId]),
+          amountMinor: refund.amountMinor,
+          feeReturnedMinor: refund.feeReturnedMinor,
+          taxReversedMinor: refund.taxReversedMinor,
+          discountReversedMinor: refund.discountReversedMinor,
+          occurredAt: refund.occurredAt,
+        },
+        tx,
+      );
+    }
+  }
+}
+
 async function apply(
   tx: StorageOps,
   site: string,
@@ -257,6 +340,17 @@ async function apply(
       reason = "invoiced-total-changed";
     }
   }
+  if (state === "applied") {
+    const previous = existing ? storeEventInput.parse(existing.doc.snapshot) : undefined;
+    const allowNew = event.lifecycle === "active" || event.lifecycle === "recover";
+    if (!settlementContinuation(previous?.settlements, event.settlements, allowNew)) {
+      state = "pending";
+      reason = "settlement-evidence-changed";
+    } else if (event.settlements?.length && !invoiceId && !shouldIssue) {
+      state = "pending";
+      reason = "settlement-invoice-required";
+    }
+  }
   if (state === "applied" && shouldIssue) {
     try {
       const total = calculateInvoice(event.invoicePricing);
@@ -297,6 +391,12 @@ async function apply(
         event.lifecycle === "trash" || event.lifecycle === "delete" ? "deleted" : "active",
         reviewed?.actor ?? "store-sync",
       );
+    if (
+      linkedInvoice &&
+      event.settlements?.length &&
+      (event.lifecycle === "active" || event.lifecycle === "recover")
+    )
+      await reconcileSettlements(tx, site, id, linkedInvoice, event);
     await put(tx, orders.name, orderId, {
       siteId: site,
       connectionId: id,

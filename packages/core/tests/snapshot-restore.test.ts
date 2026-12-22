@@ -19,8 +19,9 @@ import {
   listStoreOrders,
   saveStoreMapping,
 } from "../src/store-sync.ts";
-import { recordReceipt, recordReversal } from "../src/receipt-ledger.ts";
+import { getInvoiceLedger } from "../src/receipt-ledger.ts";
 import { invoiceCollection } from "../src/invoice-model.ts";
+import { companyAssociationCollection, companyCollection } from "../src/company-model.ts";
 import { receiptCollection, reversalCollection } from "../src/receipt-ledger-model.ts";
 
 // The host owns backup and restore. This test only touches a fresh temporary PGlite directory.
@@ -74,6 +75,7 @@ it("restores the empty host snapshot after an interrupted import and store activ
     });
     expect(contacts.items).toHaveLength(4);
     const contactId = contacts.items.find((row) => row.doc.email === "a@example.test")!.id;
+    const contactC = contacts.items.find((row) => row.doc.email === "c@example.test")!.id;
     const north = await saveCompany(site, "staff", { name: "North" });
     const south = await saveCompany(site, "staff", { name: "South" });
     for (const [email, companyId] of [
@@ -82,8 +84,22 @@ it("restores the empty host snapshot after an interrupted import and store activ
       ["c@example.test", south.id],
     ]) {
       const person = contacts.items.find((row) => row.doc.email === email)!;
-      await associateCompany(site, "staff", { contactId: person.id, companyId });
+      const link = await associateCompany(site, "staff", { contactId: person.id, companyId });
+      expect((await associateCompany(site, "staff", { contactId: person.id, companyId })).id).toBe(
+        link.id,
+      );
     }
+    expect(
+      (await storage.queryDocuments({ collections: [companyCollection.name], limit: 10 })).items,
+    ).toHaveLength(2);
+    expect(
+      (
+        await storage.queryDocuments({
+          collections: [companyAssociationCollection.name],
+          limit: 10,
+        })
+      ).items,
+    ).toHaveLength(3);
     await updateFeatureControls(site, "staff", { key: "woo-sync", enabled: true, revision: 0 });
     const connection = await createStoreConnection(site, "staff", {
       name: "Store",
@@ -93,6 +109,12 @@ it("restores the empty host snapshot after an interrupted import and store activ
       subject: "account-a",
       contactId,
       evidence: "proof",
+      attest: true,
+    });
+    await bindStoreIdentity(site, "staff", connection.id, {
+      subject: "account-c",
+      contactId: contactC,
+      evidence: "proof-c",
       attest: true,
     });
     await saveStoreMapping(site, "staff", connection.id, {
@@ -127,59 +149,105 @@ it("restores the empty host snapshot after an interrupted import and store activ
       totalMinor: 6000,
       refundedMinor: 0,
       invoicePricing: pricing,
+      settlements: [
+        {
+          externalId: "capture-a",
+          amountMinor: 6000,
+          feeMinor: 0,
+          taxMinor: 0,
+          discountMinor: 0,
+          occurredAt: "2026-12-20T12:00:00.000Z",
+          refunds: [],
+        },
+      ],
     };
     const request = (body: unknown) =>
       new Request("https://fixture.example.test", { method: "POST", body: JSON.stringify(body) });
-    const page = { scanId, cursor: null, nextCursor: "next", events: [event] };
+    const euro = {
+      ...event,
+      eventId: "order-c",
+      orderId: "order-c",
+      subject: "account-c",
+      currency: "EUR",
+      totalMinor: 2000,
+      invoicePricing: {
+        currency: "EUR",
+        lines: [{ label: "Item", kind: "item", quantity: "1", unitMinor: 2000, taxBps: 0 }],
+      },
+      settlements: [
+        {
+          externalId: "capture-c",
+          amountMinor: 2000,
+          feeMinor: 0,
+          taxMinor: 0,
+          discountMinor: 0,
+          occurredAt: "2026-12-20T12:00:00.000Z",
+          refunds: [],
+        },
+      ],
+    };
+    const page = { scanId, cursor: null, nextCursor: "next", events: [event, euro] };
+    await expect(
+      adapter.receivePage(request({ ...page, events: [event, { ...event, status: "cancelled" }] })),
+    ).rejects.toThrow();
+    expect(await adapter.getCheckpoint()).toBeNull();
+    await closeStore();
+    configure();
     await adapter.receivePage(request(page));
     expect(await adapter.receivePage(request(page))).toMatchObject({ replayed: true });
-    const refund = { ...event, eventId: "refund-1", version: 2, refundedMinor: 1000 };
+    const refund = {
+      ...event,
+      eventId: "refund-1",
+      version: 2,
+      refundedMinor: 1000,
+      settlements: [
+        {
+          ...event.settlements[0]!,
+          refunds: [
+            {
+              externalId: "refund-a",
+              amountMinor: 1000,
+              feeReturnedMinor: 0,
+              taxReversedMinor: 0,
+              discountReversedMinor: 0,
+              occurredAt: "2026-12-21T12:00:00.000Z",
+            },
+          ],
+        },
+      ],
+    };
     await adapter.receiveEvent(request(refund));
     expect(await adapter.receiveEvent(request(refund))).toMatchObject({ replayed: true });
     expect(await adapter.receiveEvent(request({ ...event, eventId: "old-order" }))).toMatchObject({
       state: "stale",
     });
-    const invoices = await storage.queryDocuments({
+    const reopened = await getStorage();
+    const invoices = await reopened.queryDocuments({
       collections: [invoiceCollection.name],
       limit: 10,
     });
-    expect(invoices.items).toHaveLength(1);
-    const invoiceId = invoices.items[0]!.id;
-    const receipt = await recordReceipt(site, "staff", {
-      invoiceId,
-      source: "manual",
-      externalId: "receipt-1",
-      currency: "USD",
-      amountMinor: 6000,
-      feeMinor: 0,
-      taxMinor: 0,
-      discountMinor: 0,
-      occurredAt: "2026-12-20T12:00:00.000Z",
-      status: "settled",
-    });
-    await recordReversal(site, "staff", {
-      receiptId: receipt.id,
-      source: "manual",
-      externalId: "refund-1",
-      amountMinor: 1000,
-      feeReturnedMinor: 0,
-      taxReversedMinor: 0,
-      discountReversedMinor: 0,
-      occurredAt: "2026-12-20T12:00:00.000Z",
-    });
+    expect(invoices.items).toHaveLength(2);
+    for (const invoice of invoices.items) {
+      const ledger = await getInvoiceLedger(site, invoice.id);
+      expect(ledger.balance).toMatchObject(
+        invoice.doc.contactId === contactId
+          ? { currency: "USD", appliedMinor: 5000, reversedMinor: 1000 }
+          : { currency: "EUR", appliedMinor: 2000, reversedMinor: 0 },
+      );
+    }
     expect(
       (
-        await storage.queryDocuments({
+        await reopened.queryDocuments({
           collections: [receiptCollection.name, reversalCollection.name],
           limit: 10,
         })
       ).items,
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     await disconnectStore(site, "staff", connection.id);
     await expect(
       adapter.receiveEvent(request({ ...event, eventId: "late", version: 3 })),
     ).rejects.toThrow();
-    expect(await listStoreOrders(site, connection.id)).toHaveLength(1);
+    expect(await listStoreOrders(site, connection.id)).toHaveLength(2);
     await closeStore();
     await rm(dataDir, { recursive: true, force: true });
     await cp(snapshot, dataDir, { recursive: true });
