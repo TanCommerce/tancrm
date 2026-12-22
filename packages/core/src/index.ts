@@ -1,3 +1,11 @@
+import {
+  getContactListPreferences,
+  saveContactListPreferences,
+} from "./contact-list-preferences.ts";
+import {
+  contactListPreferencesCollection,
+  contactListPreferencesInput,
+} from "./contact-list-model.ts";
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
 import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
@@ -246,6 +254,28 @@ export function tancrm(options: TancrmOptions) {
 
   const ops = [
     defineOp({
+      name: "tancrmGetContactListPreferences",
+      method: "POST",
+      access: "content.read",
+      description: "Read the current staff member's contact directory preferences.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [contactListPreferencesCollection.name]);
+        return getContactListPreferences(await staffSite(ctx, user), user);
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateContactListPreferences",
+      method: "POST",
+      access: "content.write",
+      description: "Save private contact directory preferences at the observed revision.",
+      input: contactListPreferencesInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [contactListPreferencesCollection.name]);
+        return saveContactListPreferences(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
       name: "tancrmSetContactOwner",
       method: "POST",
       access: "content.write",
@@ -391,9 +421,6 @@ export function tancrm(options: TancrmOptions) {
         const writable = await canWrite(ctx.session, userId);
         return {
           canWrite: writable,
-          ...(options.resolveContactOwnerId && options.resolveSiteId
-            ? { canAssignOwner: writable }
-            : {}),
           customFieldsAvailable: customFieldsAvailable(ctx),
         };
       },
@@ -544,6 +571,7 @@ export function tancrm(options: TancrmOptions) {
         const writable = await canWrite(ctx.session, userId);
         return {
           canWrite: writable,
+          ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(options.resolveContactOwnerId && options.resolveSiteId
             ? { canAssignOwner: writable }
             : {}),

@@ -27,6 +27,7 @@ export type Contact = z.infer<typeof contact>;
 export const results = z.object({ items: z.array(contact).max(100), hasMore: z.boolean() });
 export const access = z.object({
   canWrite: z.boolean(),
+  contactListAvailable: z.boolean().optional(),
   canAssignOwner: z.boolean().optional(),
   customFieldsAvailable: z.boolean().optional(),
 });
@@ -149,3 +150,16 @@ export async function post<T>(
   const body: unknown = await response.json();
   return z.object({ result: schema }).parse(body).result;
 }
+
+export const contactListPreferences = z.object({
+  columns: z
+    .array(z.enum(["name", "email", "status"]))
+    .min(1)
+    .max(3),
+  sort: z.object({
+    field: z.enum(["id", "name", "email", "status"]),
+    dir: z.enum(["asc", "desc"]),
+  }),
+  revision: z.int().nonnegative(),
+});
+export type ContactListPreferences = z.infer<typeof contactListPreferences>;
