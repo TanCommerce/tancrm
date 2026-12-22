@@ -16,6 +16,10 @@ The preparation step builds the CMS core, HTTP API, React UI and Postgres adapte
 
 To run just the HTTP workflow tests, use `pnpm --filter tancrm run test`. The [test fixture](packages/core/tests/contacts.test.ts) supplies synthetic staff identities for that process only. The [consumer](scripts/consumer.mjs) is also a test fixture. Keep test identities out of real hosts.
 
+## Workspace quality checks
+
+`pnpm run ready` builds both packages and the host, checks formatting and types, runs tests and hygiene checks, and verifies packed consumers. `pnpm run test:docs` checks relative links and heading anchors in the tracked guides and parity records. After building, `pnpm run test:dts` checks the published declaration imports for both packages. Run `pnpm run test:quality-scripts` to verify that these checks reject broken fixtures.
+
 ## Integrate with a host
 
 Use the local package and the same pinned CMS build across your host and plugin. There is no public release. Add the definition to the host's existing collection and plugin configuration.
