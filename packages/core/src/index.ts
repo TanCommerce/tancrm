@@ -1,3 +1,4 @@
+import { getProposalPdf } from "./private-documents.ts";
 import {
   invoiceCollection,
   invoiceIssueInput,
@@ -223,6 +224,14 @@ import {
 
 type Action = "read" | "write";
 export interface TancrmOptions {
+  /** Enable on-demand private proposal PDFs for authorized staff. Defaults to false. */
+  enableDocumentPdf?: boolean;
+  /** Optional licensed, embeddable font for private PDFs. */
+  resolveDocumentPdfFont?: (context: {
+    siteId: string;
+    userId: string;
+    request?: Request;
+  }) => Uint8Array | undefined | Promise<Uint8Array | undefined>;
   /** Allow named contacts without a primary email. Defaults to false. */
   allowEmailFreeContacts?: boolean;
   /** Confirm each current site grant. Writes require both read and write. */
@@ -452,6 +461,22 @@ export function tancrm(options: TancrmOptions) {
     activityCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmGetProposalPdf",
+      method: "POST",
+      access: "content.read",
+      description: "Generate an authorized private issued proposal PDF.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", [contactCollection.name, proposalCollection.name]);
+        const siteId = await staffSite(ctx, userId);
+        return getProposalPdf(siteId, input.id, {
+          enabled: options.enableDocumentPdf === true,
+          resolveFont: () =>
+            options.resolveDocumentPdfFont?.({ siteId, userId, request: ctx.request }),
+        });
+      },
+    }),
     defineOp({
       name: "tancrmIssueInvoice",
       method: "POST",
@@ -1337,6 +1362,10 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { proposalIssuanceAvailable: true }
+            : {}),
+          ...(options.enableDocumentPdf &&
+          collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
+            ? { proposalPdfAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [

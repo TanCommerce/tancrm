@@ -1,3 +1,4 @@
+import { downloadPdf } from "./print-document.ts";
 import { PricingEditor, pricing, total, initialPricing, type Pricing } from "./pricing-editor.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
@@ -35,11 +36,13 @@ export function ProposalDrafts({
   contactId,
   canWrite,
   canIssue,
+  canPdf,
   onDenied,
 }: {
   contactId: string;
   canWrite: boolean;
   canIssue: boolean;
+  canPdf: boolean;
   onDenied: () => void;
 }) {
   const [items, setItems] = useState<Proposal[]>([]);
@@ -145,6 +148,27 @@ export function ProposalDrafts({
       setBusy(false);
     }
   }
+  async function pdf(item: Proposal) {
+    if (!canPdf || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const file = await post(
+        "GetProposalPdf",
+        { id: item.id },
+        z.object({
+          filename: z.string().regex(/^Q-[1-9]\d*\.pdf$/),
+          base64: z.string().max(20_000_000),
+        }),
+        onDenied,
+      );
+      downloadPdf(file.filename, file.base64);
+    } catch {
+      setError("Could not generate the proposal PDF. Check the document font configuration.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function issue(item: Proposal) {
     if (!canWrite || !canIssue || busy) return;
     setBusy(true);
@@ -211,6 +235,11 @@ export function ProposalDrafts({
                 {canWrite && item.state === "draft" && (
                   <button type="button" onClick={() => edit(item)}>
                     Edit proposal
+                  </button>
+                )}
+                {canPdf && item.state !== "draft" && (
+                  <button type="button" disabled={busy} onClick={() => void pdf(item)}>
+                    Download proposal PDF
                   </button>
                 )}
                 {canWrite && canIssue && item.state === "draft" && (

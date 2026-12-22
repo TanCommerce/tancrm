@@ -1,3 +1,4 @@
+import { printDocument } from "./print-document.ts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
@@ -125,6 +126,34 @@ export function ContactInvoices({
         {items.map((item) => (
           <li key={item.id}>
             {item.number} · {item.total.currency} {item.total.totalMinor} minor units
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  printDocument("Invoice " + item.number, [
+                    "Issued " + item.issuedAt.slice(0, 10),
+                    ...item.pricing.lines.map(
+                      (line) =>
+                        line.label +
+                        " · " +
+                        line.quantity +
+                        " × " +
+                        line.unitMinor +
+                        " minor units",
+                    ),
+                    "Subtotal " + item.total.subtotalMinor,
+                    "Discounts " + (item.total.lineDiscountMinor + item.total.invoiceDiscountMinor),
+                    "Tax " + (item.total.taxMinor + item.total.shippingTaxMinor),
+                    "Shipping " + item.total.shippingMinor,
+                    "Total " + item.total.currency + " " + item.total.totalMinor + " minor units",
+                  ]);
+                } catch {
+                  setError("The print window was blocked.");
+                }
+              }}
+            >
+              Print invoice
+            </button>
             <details>
               <summary>View invoice</summary>
               <ul>
