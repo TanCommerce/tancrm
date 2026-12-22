@@ -1,4 +1,5 @@
 import { Editor } from "./editor.tsx";
+import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
 import { ContactCompanies } from "./companies.tsx";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
@@ -26,15 +27,28 @@ type Page = {
   items: Contact[];
   hasMore: boolean;
   canWrite: boolean;
+  customFieldsAvailable?: boolean;
   settings: ContactAddressSettings;
 };
 type View =
   | Page
-  | { kind: "editor"; person?: Contact; settings: ContactAddressSettings; request: number }
+  | {
+      kind: "editor";
+      person?: Contact;
+      settings: ContactAddressSettings;
+      customFieldsAvailable?: boolean;
+      request: number;
+    }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
   | { kind: "uncertain" | "loading" | "opening" | "missing" | "denied" | "start" }
   | { kind: "error"; id?: string }
-  | { kind: "detail"; person: Contact; canWrite: boolean; settings: ContactAddressSettings };
+  | {
+      kind: "detail";
+      person: Contact;
+      canWrite: boolean;
+      customFieldsAvailable?: boolean;
+      settings: ContactAddressSettings;
+    };
 
 function Status({ person }: { person: Contact }) {
   return (
@@ -255,7 +269,13 @@ export function ContactDirectory() {
 
   function edit(person?: Contact) {
     if (view.kind !== "list" && view.kind !== "detail") return;
-    setView({ kind: "editor", person, settings: view.settings, request: ++version.current });
+    setView({
+      kind: "editor",
+      person,
+      settings: view.settings,
+      customFieldsAvailable: view.customFieldsAvailable,
+      request: ++version.current,
+    });
   }
   function editAddressSettings(settings: ContactAddressSettings) {
     setView({ kind: "settings", settings, request: ++version.current });
@@ -306,6 +326,7 @@ export function ContactDirectory() {
       {view.kind === "editor" ? (
         <Editor
           person={view.person}
+          customFieldsAvailable={view.customFieldsAvailable}
           secondAddressEnabled={view.settings.secondAddressEnabled}
           secondAddressLabel={view.settings.secondAddressLabel}
           onCancel={() => {
@@ -316,7 +337,13 @@ export function ContactDirectory() {
           onDenied={deny}
           onSaved={(person) => {
             if (view.request === version.current)
-              setView({ kind: "detail", person, canWrite: true, settings: view.settings });
+              setView({
+                kind: "detail",
+                person,
+                canWrite: true,
+                settings: view.settings,
+                customFieldsAvailable: view.customFieldsAvailable,
+              });
           }}
           onMissing={() => {
             if (view.request === version.current) setView({ kind: "missing" });
@@ -411,6 +438,13 @@ export function ContactDirectory() {
               />
             ) : null}
           </dl>
+          <CustomFieldDisplay
+            ownerType="contact"
+            ownerId={view.person.id}
+            onDenied={deny}
+            secondaryEnabled={view.settings.secondAddressEnabled}
+            enabled={Boolean(view.customFieldsAvailable)}
+          />
           <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
         </>
       ) : null}

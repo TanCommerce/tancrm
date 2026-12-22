@@ -54,7 +54,10 @@ async function post(name, input) {
 }
 try {
   start();
-  assert.deepEqual(await post("tancrmContactAccess", {}), { canWrite: true });
+  assert.deepEqual(await post("tancrmContactAccess", {}), {
+    canWrite: true,
+    customFieldsAvailable: true,
+  });
   const saved = await post("tancrmCreateContact", {
     name: "Test Contact",
     email: "consumer@example.test",

@@ -9,6 +9,15 @@ import type {
 import { z } from "zod";
 import { contactCollection } from "./definition.ts";
 import {
+  applyCustomFieldValues,
+  type CustomFieldChange,
+  customFieldChangesSchema,
+} from "./custom-fields.ts";
+import {
+  customFieldConfigurationCollection,
+  customFieldValueCollection,
+} from "./custom-field-model.ts";
+import {
   companyAssociationCollection,
   companyAssociationDocumentSchema,
   companyAssociationSchema,
@@ -163,6 +172,7 @@ export async function saveCompany(
   actor: string,
   details: CompanyDetails | CompanyPatch,
   edit?: { id: string; revision: number },
+  customFields?: CustomFieldChange[],
 ) {
   ensureNoCompanyWebhook();
   const storage = await getStorage();
@@ -172,7 +182,12 @@ export async function saveCompany(
     ? companyProfileSchema.partial().parse(details)
     : companyProfileSchema.parse(details);
   return storage.transaction(async (tx) => {
-    await lockCollections(tx, [companies]);
+    await lockCollections(tx, [
+      companies,
+      ...(customFields
+        ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
+        : []),
+    ]);
     const id = edit?.id ?? crypto.randomUUID();
     const current = edit ? await tx.getDocument(companies, id) : undefined;
     if (edit && (!current || current.doc.siteId !== siteId || current.doc.deletedAt)) {
@@ -209,6 +224,7 @@ export async function saveCompany(
       updatedBy: actor,
     });
     await putCompany(tx, id, doc, edit ? edit.revision + 1 : 1, now);
+    if (customFields) await applyCustomFieldValues(tx, siteId, actor, "company", id, customFields);
     return companyView(id, { ...doc, _revision: edit ? edit.revision + 1 : 1 });
   });
 }
@@ -242,9 +258,10 @@ async function putAssociation(
   return associationView(id, doc);
 }
 
-async function requireActiveContact(tx: StorageOps, id: string) {
+async function requireActiveContact(tx: StorageOps, siteId: string, id: string) {
   const record = await tx.getDocument(contacts, id);
-  if (!record || record.deletedAt) throw new CmsError("CRM record not found.", "NOT_FOUND");
+  if (!record || record.deletedAt || (record.doc.siteId && record.doc.siteId !== siteId))
+    throw new CmsError("CRM record not found.", "NOT_FOUND");
   return record;
 }
 
@@ -264,7 +281,7 @@ export async function associateCompany(
   const now = new Date().toISOString();
   return storage.transaction(async (tx) => {
     await lockCollections(tx, [companies, associations, contacts]);
-    await requireActiveContact(tx, input.contactId);
+    await requireActiveContact(tx, siteId, input.contactId);
     await requireActiveCompany(tx, siteId, input.companyId);
     const existing = await tx.queryDocuments({
       collections: [associations],
@@ -313,7 +330,7 @@ export async function unlinkCompany(
       });
     }
     if (current.state === "removed") return current;
-    await requireActiveContact(tx, current.contactId);
+    await requireActiveContact(tx, siteId, current.contactId);
     await requireActiveCompany(tx, siteId, current.companyId);
     const { id: _id, revision: _revision, ...currentDoc } = current;
     const removed = companyAssociationDocumentSchema.parse({
@@ -371,7 +388,8 @@ export async function listCompanyContacts(
     page.records.map(async (row) => {
       const relationship = associationView(row.id, row.doc);
       const person = await storage.getDocument(contacts, relationship.contactId);
-      if (!person || person.deletedAt) throw new CmsError("CRM record not found.", "NOT_FOUND");
+      if (!person || person.deletedAt || (person.doc.siteId && person.doc.siteId !== siteId))
+        throw new CmsError("CRM record not found.", "NOT_FOUND");
       return {
         associationId: row.id,
         associationRevision: relationship.revision,
@@ -390,7 +408,8 @@ export async function listContactCompanies(
   const storage = await getStorage();
   assertStorage(storage);
   const person = await storage.getDocument(contacts, input.contactId);
-  if (!person || person.deletedAt) throw new CmsError("CRM record not found.", "NOT_FOUND");
+  if (!person || person.deletedAt || (person.doc.siteId && person.doc.siteId !== siteId))
+    throw new CmsError("CRM record not found.", "NOT_FOUND");
   const page = await activeRelationships(siteId, input, {
     field: "contactId",
     id: input.contactId,
@@ -480,7 +499,7 @@ export async function removeCompany(
           "Company relationship state changed. Reload before removing.",
           "CONFLICT",
         );
-      await requireActiveContact(tx, existing.contactId);
+      await requireActiveContact(tx, siteId, existing.contactId);
       const { id: _id, revision: _revision, ...currentDoc } = existing;
       const removed = companyAssociationDocumentSchema.parse({
         ...currentDoc,
@@ -503,9 +522,12 @@ export async function removeCompany(
   });
 }
 
-export const companyCreateInput = companyProfileSchema;
+export const companyCreateInput = companyProfileSchema.extend({
+  customFields: customFieldChangesSchema.optional(),
+});
 export const companyUpdateInput = z.strictObject({
   ...companyProfileSchema.partial().shape,
+  customFields: customFieldChangesSchema.optional(),
   id: z.uuid(),
   revision: z.int().positive(),
 });

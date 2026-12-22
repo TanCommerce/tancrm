@@ -263,7 +263,12 @@ export async function resolveIncoming(
       const activeLink = activeLinks[0];
       if (activeLink) {
         const linkedContact = await tx.getDocument(contactCollection.name, activeLink.contactId);
-        if (!linkedContact || linkedContact.deletedAt) throw forbiddenReview();
+        if (
+          !linkedContact ||
+          linkedContact.deletedAt ||
+          (linkedContact.doc.siteId && linkedContact.doc.siteId !== siteId)
+        )
+          throw forbiddenReview();
       }
     }
 
@@ -298,7 +303,8 @@ export async function resolveIncoming(
     if (!input.contactId)
       throw new CmsError("A contact is required for this decision.", "VALIDATION_FAILED");
     const contact = await tx.getDocument(contactCollection.name, input.contactId);
-    if (!contact || contact.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
+    if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+      throw new CmsError("Contact not found.", "NOT_FOUND");
     const activityId = crypto.randomUUID();
     const updated = incomingSchema.parse({
       ...item,
@@ -347,7 +353,12 @@ export async function createIdentityLink(
     }
     if (!(await isSourceActive(source))) throw forbiddenReview();
     const contact = await tx.getDocument(contactCollection.name, contactId);
-    if (!contact || contact.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
+    if (
+      !contact ||
+      contact.deletedAt ||
+      (contact.doc.siteId && contact.doc.siteId !== source.siteId)
+    )
+      throw new CmsError("Contact not found.", "NOT_FOUND");
 
     const links = await findLinks(tx, source, [proof.subject]);
     const active = (links.get(proof.subject) ?? []).filter((link) => link.state === "active");
@@ -360,7 +371,11 @@ export async function createIdentityLink(
         throw new CmsError("Source identity already belongs to another contact.", "CONFLICT");
       }
       const existingContact = await tx.getDocument(contactCollection.name, existing.contactId);
-      if (!existingContact || existingContact.deletedAt) {
+      if (
+        !existingContact ||
+        existingContact.deletedAt ||
+        (existingContact.doc.siteId && existingContact.doc.siteId !== source.siteId)
+      ) {
         throw new CmsError("Source identity cannot be reused.", "CONFLICT");
       }
       return existing;
@@ -433,9 +448,10 @@ function marketingConsentRecord(id: string, doc: Record<string, unknown>): Marke
   return marketingConsentEventSchema.parse({ id, ...doc });
 }
 
-async function requireActiveContact(tx: StorageOps, contactId: string) {
+async function requireActiveContact(tx: StorageOps, siteId: string, contactId: string) {
   const contact = await tx.getDocument(contactCollection.name, contactId);
-  if (!contact || contact.deletedAt) throw crmRecordNotFound();
+  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+    throw crmRecordNotFound();
 }
 
 export async function listPortalGrants(
@@ -445,7 +461,8 @@ export async function listPortalGrants(
   const storage = await getStorage();
   assertStorage(storage);
   const contact = await storage.getDocument(contactCollection.name, options.contactId);
-  if (!contact || contact.deletedAt) throw crmRecordNotFound();
+  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+    throw crmRecordNotFound();
   const result = await storage.queryDocuments({
     collections: [portalGrantCollection.name],
     where: [
@@ -480,7 +497,7 @@ export async function createPortalGrant(
     for (const collection of [contactCollection.name, portalGrantCollection.name].sort()) {
       await tx.lockCollection(collection);
     }
-    await requireActiveContact(tx, contactId);
+    await requireActiveContact(tx, siteId, contactId);
     const rows = await queryMatches(tx, portalGrantCollection.name, [
       ["siteId", siteId],
       ["principalId", principalId],
@@ -532,7 +549,7 @@ export async function revokePortalGrant(
     const stored = await tx.getDocument(portalGrantCollection.name, id);
     if (!stored || stored.doc.siteId !== siteId) throw crmRecordNotFound();
     const grant = portalGrantRecord(stored.id, stored.doc);
-    await requireActiveContact(tx, grant.contactId);
+    await requireActiveContact(tx, siteId, grant.contactId);
     if (grant.state === "revoked") return grant;
     const revokedAt = new Date().toISOString();
     const revoked = portalGrantSchema.parse({
@@ -564,7 +581,8 @@ export async function listMarketingConsentEvents(
   const storage = await getStorage();
   assertStorage(storage);
   const contact = await storage.getDocument(contactCollection.name, options.contactId);
-  if (!contact || contact.deletedAt) throw crmRecordNotFound();
+  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+    throw crmRecordNotFound();
   const result = await storage.queryDocuments({
     collections: [marketingConsentCollection.name],
     where: [
@@ -600,7 +618,7 @@ export async function recordMarketingConsent(
     for (const collection of [contactCollection.name, marketingConsentCollection.name].sort()) {
       await tx.lockCollection(collection);
     }
-    await requireActiveContact(tx, input.contactId);
+    await requireActiveContact(tx, siteId, input.contactId);
     const rows = await queryMatches(tx, marketingConsentCollection.name, [
       ["siteId", siteId],
       ["eventKey", input.eventKey],
@@ -672,7 +690,7 @@ export async function recordSourceMarketingConsent(
     const contactId = active[0]?.contactId;
     if (!contactId)
       throw new CmsError("Incoming source request could not be verified.", "FORBIDDEN");
-    await requireActiveContact(tx, contactId);
+    await requireActiveContact(tx, source.siteId, contactId);
 
     const namespacedKey = `source-${createHash("sha256")
       .update(JSON.stringify([source.sourceId, source.instanceId, input.eventKey]))
@@ -749,7 +767,8 @@ async function classify(
 
   const contactId = primary.contactId;
   const contact = await tx.getDocument(contactCollection.name, contactId);
-  if (!contact || contact.deletedAt) return { reason: "revoked" };
+  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== source.siteId))
+    return { reason: "revoked" };
 
   if ((envelope.additionalSubjects?.length ?? 0) > 0) {
     const additional = (envelope.additionalSubjects ?? []).flatMap((subject) =>

@@ -13,6 +13,11 @@ import {
 } from "./definition.ts";
 import {
   customFieldSettingsInput,
+  customFieldChangesSchema,
+  customFieldValueReadInput,
+  customFieldValueUpdateInput,
+  getCustomFieldValues,
+  updateCustomFieldValues,
   updateCustomFieldSettingsInput,
   getCustomFieldConfiguration,
   saveCustomFieldConfiguration,
@@ -138,6 +143,10 @@ export function tancrm(options: TancrmOptions) {
     }
   }
 
+  async function optionalStaffSite(ctx: CmsOpContext, userId: string) {
+    return options.resolveSiteId ? staffSite(ctx, userId) : undefined;
+  }
+
   async function sourceIsActive(scope: IncomingSourceScope) {
     try {
       return (
@@ -195,7 +204,50 @@ export function tancrm(options: TancrmOptions) {
     evidenceRef: opaqueReferenceSchema(128),
   });
 
+  function customFieldsAvailable(ctx: CmsOpContext) {
+    const scope = ctx.session.scope?.collections;
+    return Boolean(
+      options.resolveSiteId &&
+      (!scope ||
+        [customFieldConfigurationCollection.name, customFieldValueCollection.name].every((name) =>
+          scope.includes(name),
+        )),
+    );
+  }
+
+  const valueCollections = (type: string) => [
+    customFieldConfigurationCollection.name,
+    customFieldValueCollection.name,
+    ...(type === "contact"
+      ? [contactCollection.name]
+      : type === "company"
+        ? [companyCollection.name]
+        : []),
+  ];
+
   const ops = [
+    defineOp({
+      name: "tancrmGetCustomFieldValues",
+      method: "POST",
+      access: "content.read",
+      description: "Read private CRM field values for a record.",
+      input: customFieldValueReadInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", valueCollections(input.ownerType));
+        return getCustomFieldValues(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateCustomFieldValues",
+      method: "POST",
+      access: "content.write",
+      description: "Save private CRM field values at the observed revisions.",
+      input: customFieldValueUpdateInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", valueCollections(input.ownerType));
+        return updateCustomFieldValues(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmCustomFieldAccess",
       method: "POST",
@@ -267,7 +319,10 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({}),
       async run(_input, ctx) {
         const userId = await staff(ctx, "read", [companyCollection.name]);
-        return { canWrite: await canWrite(ctx.session, userId) };
+        return {
+          canWrite: await canWrite(ctx.session, userId),
+          customFieldsAvailable: customFieldsAvailable(ctx),
+        };
       },
     }),
     defineOp({
@@ -276,9 +331,14 @@ export function tancrm(options: TancrmOptions) {
       access: "content.write",
       description: "Create a private CRM company.",
       input: companyCreateInput,
-      async run(input, ctx) {
-        const userId = await staff(ctx, "write", [companyCollection.name]);
-        return saveCompany(await staffSite(ctx, userId), userId, input);
+      async run({ customFields, ...input }, ctx) {
+        const userId = await staff(ctx, "write", [
+          companyCollection.name,
+          ...(customFields
+            ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
+            : []),
+        ]);
+        return saveCompany(await staffSite(ctx, userId), userId, input, undefined, customFields);
       },
     }),
     defineOp({
@@ -309,9 +369,20 @@ export function tancrm(options: TancrmOptions) {
       access: "content.write",
       description: "Update private CRM company details at the observed revision.",
       input: companyUpdateInput,
-      async run({ id, revision, ...details }, ctx) {
-        const userId = await staff(ctx, "write", [companyCollection.name]);
-        return saveCompany(await staffSite(ctx, userId), userId, details, { id, revision });
+      async run({ id, revision, customFields, ...details }, ctx) {
+        const userId = await staff(ctx, "write", [
+          companyCollection.name,
+          ...(customFields
+            ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
+            : []),
+        ]);
+        return saveCompany(
+          await staffSite(ctx, userId),
+          userId,
+          details,
+          { id, revision },
+          customFields,
+        );
       },
     }),
     defineOp({
@@ -397,7 +468,10 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({}),
       async run(_input, ctx) {
         const userId = await staff(ctx, "read");
-        return { canWrite: await canWrite(ctx.session, userId) };
+        return {
+          canWrite: await canWrite(ctx.session, userId),
+          ...(options.resolveSiteId ? { customFieldsAvailable: customFieldsAvailable(ctx) } : {}),
+        };
       },
     }),
     defineOp({
@@ -405,9 +479,25 @@ export function tancrm(options: TancrmOptions) {
       method: "POST",
       access: "content.write",
       description: "Create a private CRM contact.",
-      input: z.strictObject({ ...contactFields, status: contactFields.status.default("lead") }),
-      async run(input, ctx) {
-        return saveContact(input, await staff(ctx, "write"));
+      input: z.strictObject({
+        ...contactFields,
+        status: contactFields.status.default("lead"),
+        customFields: customFieldChangesSchema.optional(),
+      }),
+      async run({ customFields, ...input }, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          ...(customFields
+            ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
+            : []),
+        ]);
+        return saveContact(
+          input,
+          user,
+          undefined,
+          customFields ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields,
+        );
       },
     }),
     defineOp({
@@ -417,8 +507,8 @@ export function tancrm(options: TancrmOptions) {
       description: "Read a private CRM contact.",
       input: z.strictObject({ id: z.uuid() }),
       async run(input, ctx) {
-        await staff(ctx, "read");
-        return getContact(input.id);
+        const user = await staff(ctx, "read");
+        return getContact(input.id, await optionalStaffSite(ctx, user));
       },
     }),
     defineOp({
@@ -428,8 +518,8 @@ export function tancrm(options: TancrmOptions) {
       description: "Find private contacts by name, email and lifecycle status.",
       input: searchInput,
       async run(input, ctx) {
-        await staff(ctx, "read");
-        return searchContacts(input);
+        const user = await staff(ctx, "read");
+        return searchContacts(input, await optionalStaffSite(ctx, user));
       },
     }),
     defineOp({
@@ -437,9 +527,26 @@ export function tancrm(options: TancrmOptions) {
       method: "POST",
       access: "content.write",
       description: "Replace editable contact details at the observed revision.",
-      input: z.strictObject({ ...contactFields, id: z.uuid(), revision: z.int().positive() }),
-      async run({ id, revision, ...details }, ctx) {
-        return saveContact(details, await staff(ctx, "write"), { id, revision });
+      input: z.strictObject({
+        ...contactFields,
+        customFields: customFieldChangesSchema.optional(),
+        id: z.uuid(),
+        revision: z.int().positive(),
+      }),
+      async run({ id, revision, customFields, ...details }, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          ...(customFields
+            ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
+            : []),
+        ]);
+        return saveContact(
+          details,
+          user,
+          { id, revision },
+          customFields ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields,
+        );
       },
     }),
     defineOp({
