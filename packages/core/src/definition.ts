@@ -1,3 +1,4 @@
+import { csvImportCollections } from "./csv-import-model.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
 import { receiptCollection, reversalCollection } from "./receipt-ledger-model.ts";
 import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
@@ -157,5 +158,6 @@ export const tancrmDefinition = definePluginDefinition({
     ...companyCollections,
     ...customFieldCollections,
     ...incomingCollections,
+    ...csvImportCollections,
   ] as const,
 });

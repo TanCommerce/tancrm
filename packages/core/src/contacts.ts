@@ -4,7 +4,7 @@ import { revokePortalGrantsInTransaction, statusAllowed } from "./portal-policy-
 import { appendBusinessActivity, businessActivityCollection } from "./business-activity.ts";
 import { CmsError, getCmsConfig } from "@tanstack/cms-core";
 import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/server";
-import type { WhereClause } from "@tanstack/cms-core/storage";
+import type { StorageOps, WhereClause } from "@tanstack/cms-core/storage";
 import { z } from "zod";
 import { contactListSort } from "./contact-list-model.ts";
 import { contactCollection } from "./definition.ts";
@@ -206,6 +206,7 @@ export async function saveContact(
   customFields?: CustomFieldChange[],
   aliases?: string[],
   allowEmailFree = false,
+  transactionContext?: StorageOps,
 ) {
   assertNoContactWebhook();
   const storage = await getStorage();
@@ -215,7 +216,7 @@ export async function saveContact(
       "STORAGE_CAPABILITY_MISSING",
     );
   }
-  return storage.transaction(async (tx) => {
+  const save = async (tx: StorageOps) => {
     if (!tx.lockCollection)
       throw new CmsError(
         "Contact writes require collection locking.",
@@ -347,5 +348,6 @@ export async function saveContact(
       });
     }
     return view(id, doc);
-  });
+  };
+  return transactionContext ? save(transactionContext) : storage.transaction(save);
 }
