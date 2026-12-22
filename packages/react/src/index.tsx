@@ -591,7 +591,14 @@ export function ContactDirectory() {
               setView({ kind: "uncertain" });
             }}
           />
-          {view.contactTimelineAvailable ? <ContactTimeline key={view.person.id} contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} /> : null}
+          {view.contactTimelineAvailable ? (
+            <ContactTimeline
+              key={view.person.id}
+              contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
           <CustomFieldDisplay
             ownerType="contact"
             ownerId={view.person.id}

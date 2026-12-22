@@ -27,7 +27,11 @@ import {
 } from "./contact-list-model.ts";
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
-import { activityCollection, identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
+import {
+  activityCollection,
+  identityLinkCollection,
+  portalGrantCollection,
+} from "./incoming-model.ts";
 import { contactNoteCollection, noteInput, timelineInput } from "./contact-timeline-model.ts";
 import { createContactNote, getContactTimeline } from "./contact-timeline.ts";
 import {
@@ -308,18 +312,32 @@ export function tancrm(options: TancrmOptions) {
   ];
   const ops = [
     defineOp({
-      name: "tancrmGetContactTimeline", method: "POST", access: "content.read",
-      description: "Read private contact notes and attributed activity.", input: timelineInput,
+      name: "tancrmGetContactTimeline",
+      method: "POST",
+      access: "content.read",
+      description: "Read private contact notes and attributed activity.",
+      input: timelineInput,
       async run(input, ctx) {
-        const user = await staff(ctx, "read", [contactCollection.name, contactNoteCollection.name, activityCollection.name, contactMergeCollection.name]);
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          contactNoteCollection.name,
+          activityCollection.name,
+          contactMergeCollection.name,
+        ]);
         return getContactTimeline(await staffSite(ctx, user), input);
       },
     }),
     defineOp({
-      name: "tancrmCreateContactNote", method: "POST", access: "content.write",
-      description: "Create an internal contact note with an idempotency key.", input: noteInput,
+      name: "tancrmCreateContactNote",
+      method: "POST",
+      access: "content.write",
+      description: "Create an internal contact note with an idempotency key.",
+      input: noteInput,
       async run(input, ctx) {
-        const user = await staff(ctx, "write", [contactCollection.name, contactNoteCollection.name]);
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          contactNoteCollection.name,
+        ]);
         return createContactNote(await staffSite(ctx, user), user, input);
       },
     }),
@@ -809,7 +827,14 @@ export function tancrm(options: TancrmOptions) {
             ? { contactTagsAvailable: true }
             : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
-          ...(collectionsAvailable(ctx, [contactCollection.name, contactNoteCollection.name, activityCollection.name, contactMergeCollection.name]) ? { contactTimelineAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, [
+            contactCollection.name,
+            contactNoteCollection.name,
+            activityCollection.name,
+            contactMergeCollection.name,
+          ])
+            ? { contactTimelineAvailable: true }
+            : {}),
           ...(options.allowEmailFreeContacts && options.resolveSiteId
             ? { emailFreeAllowed: true }
             : {}),

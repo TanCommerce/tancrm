@@ -21,7 +21,9 @@ export const contactNoteCollection = privateSystemCollection({
   label: "CRM contact notes",
   titleField: "contactId",
   fields: ["siteId", "contactId", "noteKey", "body", "actor", "occurredAt"].map((name) => ({
-    name, label: name, type: name === "body" ? "textarea" as const : "text" as const,
+    name,
+    label: name,
+    type: name === "body" ? ("textarea" as const) : ("text" as const),
     access: { read: [], write: [] },
   })),
 });
