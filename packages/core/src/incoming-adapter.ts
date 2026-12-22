@@ -119,6 +119,8 @@ function safeSourceDenial(): CmsError {
 export function createIncomingSourceAdapter(
   options: IncomingSourceAdapterOptions,
 ): IncomingSourceAdapter {
+  if (options.sourceId === "native-form")
+    throw new TypeError("The native form source is reserved.");
   if (typeof options.verifyRequest !== "function" || typeof options.getSourceState !== "function") {
     throw new TypeError("Incoming source verification and state callbacks are required.");
   }

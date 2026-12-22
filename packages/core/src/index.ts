@@ -1,3 +1,5 @@
+import { leadFormCollection, leadFormInput } from "./lead-form-model.ts";
+import { listLeadForms, nativeFormExists, saveLeadForm } from "./lead-forms.ts";
 import {
   taskCompleteInput,
   taskListInput,
@@ -353,6 +355,20 @@ export function tancrm(options: TancrmOptions) {
     tagMembershipCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmListLeadForms", method: "POST", access: "content.read", description: "List private lead form configurations.", input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [leadFormCollection.name, featureControlsCollection.name]);
+        return listLeadForms(await staffSite(ctx, user));
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveLeadForm", method: "POST", access: "content.write", description: "Save a private lead form configuration.", input: leadFormInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [leadFormCollection.name, featureControlsCollection.name]);
+        return saveLeadForm(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmListWorkTasks",
       method: "POST",
@@ -1010,6 +1026,10 @@ export function tancrm(options: TancrmOptions) {
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
             : {}),
+          ...(controls?.features.find((f) => f.key === "forms")?.enabled &&
+          collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name])
+            ? { leadFormsAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1153,7 +1173,12 @@ export function tancrm(options: TancrmOptions) {
       input: incomingReviewInput,
       async run(input, ctx) {
         const userId = await staff(ctx, "write");
-        return resolveIncoming(await staffSite(ctx, userId), userId, input, sourceIsActive);
+        return resolveIncoming(await staffSite(ctx, userId), userId, input, async (scope, tx) =>
+          scope.sourceId === "native-form"
+            ? collectionsAvailable(ctx, [leadFormCollection.name]) &&
+              nativeFormExists(scope.siteId, scope.instanceId, tx)
+            : sourceIsActive(scope),
+        );
       },
     }),
     defineOp({

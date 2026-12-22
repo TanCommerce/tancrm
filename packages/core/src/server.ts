@@ -32,3 +32,5 @@ export {
   applyInstallationMigration,
   restoreInstallationMigration,
 } from "./installation-migrations.ts";
+
+export { handleLeadFormRequest, type LeadFormHost } from "./lead-forms.ts";
