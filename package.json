@@ -7,13 +7,23 @@
     "check": "vp check",
     "test": "vp run -r test",
     "build": "vp run -r build",
-    "ready": "pnpm run build && pnpm run build:host && vp check && vp run -r test && node scripts/check-build.mjs",
+    "ready": "pnpm run build && pnpm run build:host && vp check && vp run -r test && pnpm run test:hygiene && pnpm run test:publint && node scripts/check-build.mjs",
     "test:browser": "pnpm run build && pnpm run build:host && playwright test",
-    "build:host": "pnpm --dir tests/host exec vp build"
+    "build:host": "pnpm --dir tests/host exec vp build",
+    "changeset": "changeset",
+    "changeset:status": "changeset status",
+    "test:sherif": "sherif --ignore-rule root-package-dependencies",
+    "test:knip": "knip --no-progress",
+    "test:publint": "publint packages/core --strict && publint packages/react --strict",
+    "test:hygiene": "pnpm run test:sherif && pnpm run test:knip"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@playwright/test": "1.66.0",
     "@types/node": "^26.6.12",
+    "knip": "^6.57.0",
+    "publint": "^0.3.25",
+    "sherif": "^1.13.0",
     "tsrs": "7.1.0",
     "vite-plus": "1.11.1"
   },

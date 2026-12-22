@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignore": ["scripts/consumer.mjs"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.{mjs,ts}"],
+      "ignoreDependencies": ["tsrs"]
+    },
+    "packages/core": {
+      "entry": ["tests/**/*.ts"],
+      "ignoreDependencies": ["tsrs"]
+    },
+    "packages/react": {
+      "ignoreDependencies": ["tsrs"]
+    },
+    "tests/host": {
+      "entry": ["src/routes/**/*.{ts,tsx}"]
+    }
+  }
+}

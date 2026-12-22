@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
           node-version: 24
@@ -26,6 +27,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check, test, build and verify the packed consumers
         run: pnpm run ready
+      - name: Validate changeset metadata against the base
+        if: github.event_name == 'pull_request'
+        env:
+          CHANGESET_BASE: ${{ github.event.pull_request.base.sha }}
+        run: pnpm exec changeset status --since "$CHANGESET_BASE"
       - name: Install Chromium
         run: pnpm exec playwright install --only-shell chromium
       - name: Verify the built staff host on desktop and mobile
