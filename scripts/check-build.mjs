@@ -51,6 +51,7 @@ try {
     join(root, "scripts", "consumer-portability.mjs"),
     join(work, "consumer-portability.mjs"),
   );
+  copyFileSync(join(root, "scripts", "consumer-store.mjs"), join(work, "consumer-store.mjs"));
   run(process.execPath, ["consumer.mjs"]);
   writeFileSync(
     join(work, "consumer.ts"),
