@@ -1,3 +1,4 @@
+import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
 import { proposalSequenceCollection } from "./proposal-draft-model.ts";
 import { proposalCollection } from "./proposal-draft-model.ts";
 import { proposalTemplateCollection } from "./proposal-template-model.ts";
@@ -130,6 +131,8 @@ export const tancrmDefinition = definePluginDefinition({
     proposalTemplateCollection,
     proposalCollection,
     proposalSequenceCollection,
+    invoiceCollection,
+    invoiceSequenceCollection,
     contactAddressSettingsCollection,
     contactMergeCollection,
     contactNoteCollection,
