@@ -13,3 +13,14 @@ export {
 } from "./incoming-adapter.ts";
 export type { IncomingEnvelope, IncomingReceipt } from "./incoming.ts";
 export type { VerifiedIdentityProof, VerifiedMarketingConsent } from "./incoming-model.ts";
+export {
+  getCustomFieldConfiguration,
+  saveCustomFieldConfiguration,
+  validateCustomFieldValue,
+} from "./custom-fields.ts";
+export type {
+  CustomFieldConfiguration,
+  CustomFieldDefinition,
+  CustomFieldObjectType,
+  CustomFieldValue,
+} from "./custom-field-model.ts";

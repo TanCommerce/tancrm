@@ -268,3 +268,20 @@
 [data-cms-theme="dark"] .tancrm .tc-editor {
   --cms-admin-danger: #fda4af;
 }
+
+.tancrm fieldset {
+  border: 1px solid var(--tc-border);
+  border-radius: 0.6rem;
+  padding: 1rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+.tancrm fieldset label {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.65rem;
+}
+.tancrm :is(fieldset, textarea, select, input) {
+  max-width: 100%;
+  box-sizing: border-box;
+}

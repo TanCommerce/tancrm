@@ -11,6 +11,16 @@ import {
   contactCollection,
   tancrmDefinition,
 } from "./definition.ts";
+import {
+  customFieldSettingsInput,
+  updateCustomFieldSettingsInput,
+  getCustomFieldConfiguration,
+  saveCustomFieldConfiguration,
+} from "./custom-fields.ts";
+import {
+  customFieldConfigurationCollection,
+  customFieldValueCollection,
+} from "./custom-field-model.ts";
 import { contactFields, getContact, saveContact, searchInput, searchContacts } from "./contacts.ts";
 import {
   getContactAddressSettings,
@@ -186,6 +196,47 @@ export function tancrm(options: TancrmOptions) {
   });
 
   const ops = [
+    defineOp({
+      name: "tancrmCustomFieldAccess",
+      method: "POST",
+      access: "content.read",
+      description: "Check access to private CRM field settings.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [customFieldConfigurationCollection.name]);
+        return {
+          canWrite:
+            (await canWrite(ctx.session, user)) &&
+            (!ctx.session.scope?.collections ||
+              ctx.session.scope.collections.includes(customFieldValueCollection.name)),
+        };
+      },
+    }),
+    defineOp({
+      name: "tancrmGetCustomFieldSettings",
+      method: "POST",
+      access: "content.read",
+      description: "Read private CRM field settings for this site.",
+      input: customFieldSettingsInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [customFieldConfigurationCollection.name]);
+        return getCustomFieldConfiguration(await staffSite(ctx, user), input.objectType);
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateCustomFieldSettings",
+      method: "POST",
+      access: "content.write",
+      description: "Update private CRM field settings at the observed revision.",
+      input: updateCustomFieldSettingsInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          customFieldConfigurationCollection.name,
+          customFieldValueCollection.name,
+        ]);
+        return saveCustomFieldConfiguration(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmGetContactAddressSettings",
       method: "POST",
