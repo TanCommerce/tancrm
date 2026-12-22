@@ -27,6 +27,8 @@ export function CsvImport({
   const [evidence, setEvidence] = useState("");
   const [attest, setAttest] = useState(false);
   const [keyHeader, setKeyHeader] = useState("id");
+  const [subjectHeader, setSubjectHeader] = useState("");
+  const [additionalHeaders, setAdditionalHeaders] = useState(["", "", "", ""]);
   const [waiting, setWaiting] = useState<z.infer<typeof pending>>([]);
   const [rowId, setRowId] = useState("");
   const [query, setQuery] = useState("");
@@ -107,7 +109,17 @@ export function CsvImport({
       do {
         const result: z.infer<typeof batch> = await post(
           "ImportCsvBatch",
-          { sourceId, csv, mapping: mapped, keyHeader, offset },
+          {
+            sourceId,
+            csv,
+            mapping: mapped,
+            keyHeader,
+            ...(subjectHeader.trim() ? { subjectHeader: subjectHeader.trim() } : {}),
+            additionalSubjectHeaders: additionalHeaders
+              .map((header) => header.trim())
+              .filter(Boolean),
+            offset,
+          },
           batch,
           onDenied,
         );
@@ -222,6 +234,24 @@ export function CsvImport({
             Source key header
             <input required value={keyHeader} onChange={(e) => setKeyHeader(e.target.value)} />
           </label>
+          <label>
+            Source identity header (optional)
+            <input value={subjectHeader} onChange={(e) => setSubjectHeader(e.target.value)} />
+          </label>
+          {additionalHeaders.map((header, index) => (
+            <label key={index}>
+              Additional identity header {index + 1} (optional)
+              <input
+                value={header}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setAdditionalHeaders((headers) =>
+                    headers.map((h, i) => (i === index ? value : h)),
+                  );
+                }}
+              />
+            </label>
+          ))}
           <button disabled={!csv}>Import mapped CSV</button>
         </fieldset>
       </form>
