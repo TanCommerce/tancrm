@@ -42,6 +42,8 @@ function start() {
         authorize: ({ userId }) => userId === "local-test",
         resolveSiteId: () => "consumer-site",
         allowEmailFreeContacts: true,
+        resolveTaskAssigneeId: ({ assigneeRef }) =>
+          assigneeRef === "staff-a" ? "host:staff-a" : undefined,
         resolveContactOwnerId: ({ ownerRef }) =>
           ownerRef === "staff-a" ? "host:staff-a" : undefined,
       }),
@@ -93,6 +95,7 @@ try {
     contactTagsAvailable: true,
     contactTimelineAvailable: true,
     contactAttachmentsAvailable: true,
+    workTasksAvailable: true,
 
     contactSegmentsAvailable: true,
   });
@@ -339,6 +342,16 @@ try {
     data: Buffer.from("Packed private file").toString("base64"),
   });
 
+  const workTask = await post("tancrmSaveWorkTask", {
+    taskKey: crypto.randomUUID(),
+    target: { type: "contact", id: defaulted.id },
+    title: "Packed task",
+    description: "",
+    startsAt: "2026-11-01T06:30:00.000Z",
+    endsAt: "2026-11-01T07:00:00.000Z",
+    timeZone: "America/New_York",
+    assigneeRef: "staff-a",
+  });
   const segmentDefinition = {
     mode: "all",
     conditions: [{ field: "email", operator: "equal", value: defaulted.email }],
@@ -369,6 +382,19 @@ try {
     Buffer.from("Packed private file").toString("base64"),
   );
 
+  assert.equal(
+    (
+      await post("tancrmListWorkTasks", {
+        from: "2026-11-01T04:00:00.000Z",
+        to: "2026-11-02T05:00:00.000Z",
+      })
+    ).items[0].id,
+    workTask.id,
+  );
+  assert.equal(
+    (await post("tancrmCompleteWorkTask", { id: workTask.id, revision: 1 })).state,
+    "completed",
+  );
   assert.equal((await post("tancrmGetSegment", { id: segment.id })).name, "Packed segment");
 } finally {
   await closeStore();
