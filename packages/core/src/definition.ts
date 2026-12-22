@@ -1,4 +1,5 @@
 import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/definition";
+import { contactListPreferencesCollection } from "./contact-list-model.ts";
 import { privateSystemCollection } from "./incoming-model.ts";
 import { companyCollections } from "./company-model.ts";
 import { customFieldCollections } from "./custom-field-model.ts";
@@ -105,6 +106,7 @@ export const tancrmDefinition = definePluginDefinition({
   collections: [
     contactCollection,
     contactAddressSettingsCollection,
+    contactListPreferencesCollection,
     ...companyCollections,
     ...customFieldCollections,
     ...incomingCollections,

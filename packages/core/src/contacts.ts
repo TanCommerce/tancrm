@@ -2,6 +2,7 @@ import { CmsError, getCmsConfig } from "@tanstack/cms-core";
 import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/server";
 import type { WhereClause } from "@tanstack/cms-core/storage";
 import { z } from "zod";
+import { contactListSort } from "./contact-list-model.ts";
 import { contactCollection, contactStatuses } from "./definition.ts";
 import {
   applyCustomFieldValues,
@@ -91,12 +92,13 @@ export async function getContact(id: string, siteId?: string) {
 export const searchInput = z.strictObject({
   query: z.string().trim().max(160).optional(),
   status: contactFields.status.optional(),
+  sort: contactListSort.optional(),
   offset: z.int().min(0).max(1_000_000).default(0),
   limit: z.int().min(1).max(100).default(25),
 });
 
 export async function searchContacts(
-  { query, status, offset, limit }: z.output<typeof searchInput>,
+  { query, status, sort, offset, limit }: z.output<typeof searchInput>,
   siteId?: string,
 ) {
   const where: WhereClause[] = [];
@@ -120,7 +122,7 @@ export async function searchContacts(
   const { items } = await storage.queryDocuments({
     collections: [collection],
     where,
-    sort: { field: "id", dir: "asc" },
+    sort: sort ?? { field: "id", dir: "asc" },
     offset,
     limit: limit + 1,
   });

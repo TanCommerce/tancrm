@@ -61,10 +61,19 @@ try {
   start();
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
+    contactListAvailable: true,
     emailFreeAllowed: true,
     canAssignOwner: true,
     customFieldsAvailable: true,
   });
+  const listPrefs = await post("tancrmGetContactListPreferences", {});
+  assert.equal(listPrefs.revision, 0);
+  const updatedPrefs = await post("tancrmUpdateContactListPreferences", {
+    revision: 0,
+    columns: ["name", "status"],
+    sort: { field: "name", dir: "desc" },
+  });
+  assert.equal(updatedPrefs.revision, 1);
   const saved = await post("tancrmCreateContact", {
     name: "Test Contact",
     email: "consumer@example.test",
