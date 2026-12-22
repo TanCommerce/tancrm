@@ -123,10 +123,14 @@ export async function setupIncomingReviewFixture() {
   const contactA = await saveContact(
     { name: "Review Contact A", email: "a@example.test", status: "customer" },
     "review-fixture",
+    undefined,
+    siteA,
   );
   const contactB = await saveContact(
     { name: "Review Contact B", email: "b@example.test", status: "lead" },
     "review-fixture",
+    undefined,
+    siteA,
   );
 
   async function seedLink(

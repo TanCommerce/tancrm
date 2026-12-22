@@ -1,3 +1,6 @@
+import { assertPortalContact } from "./portal-access.ts";
+import { portalPolicyCollection } from "./portal-policy-model.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { createHash } from "node:crypto";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
@@ -499,10 +502,15 @@ export async function createPortalGrant(
         "STORAGE_CAPABILITY_MISSING",
       );
     }
-    for (const collection of [contactCollection.name, portalGrantCollection.name].sort()) {
+    for (const collection of [
+      contactCollection.name,
+      portalGrantCollection.name,
+      portalPolicyCollection.name,
+      featureControlsCollection.name,
+    ].sort()) {
       await tx.lockCollection(collection);
     }
-    await requireActiveContact(tx, siteId, contactId);
+    await assertPortalContact(tx, siteId, contactId);
     const rows = await queryMatches(tx, portalGrantCollection.name, [
       ["siteId", siteId],
       ["principalId", principalId],

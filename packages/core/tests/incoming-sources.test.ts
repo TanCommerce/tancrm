@@ -46,8 +46,8 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
   expect(consent.status).toBe(200);
 
   const contactsBefore = [
-    await getContact(fixture.contactA.id),
-    await getContact(fixture.contactB.id),
+    await getContact(fixture.contactA.id, "site-a"),
+    await getContact(fixture.contactB.id, "site-a"),
   ];
   const grantsBefore = new Set(fixture.grants);
   const before = await fixture.counts();
@@ -113,8 +113,8 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
       });
     }
     const afterSource = await fixture.counts();
-    expect(await getContact(fixture.contactA.id)).toEqual(contactsBefore[0]);
-    expect(await getContact(fixture.contactB.id)).toEqual(contactsBefore[1]);
+    expect(await getContact(fixture.contactA.id, "site-a")).toEqual(contactsBefore[0]);
+    expect(await getContact(fixture.contactB.id, "site-a")).toEqual(contactsBefore[1]);
     expect(afterSource.portalGrants).toEqual(before.portalGrants);
     expect(afterSource.consents).toEqual(before.consents);
   }
@@ -160,8 +160,8 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
   expect(
     afterRestartReplay.activities.every((row) => row.doc.contactId === fixture.contactA.id),
   ).toBe(true);
-  expect(await getContact(fixture.contactA.id)).toEqual(contactsBefore[0]);
-  expect(await getContact(fixture.contactB.id)).toEqual(contactsBefore[1]);
+  expect(await getContact(fixture.contactA.id, "site-a")).toEqual(contactsBefore[0]);
+  expect(await getContact(fixture.contactB.id, "site-a")).toEqual(contactsBefore[1]);
   expect(afterRestartReplay.portalGrants).toEqual(before.portalGrants);
   expect(afterRestartReplay.consents).toEqual(before.consents);
   expect(fixture.grants).toEqual(grantsBefore);

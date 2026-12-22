@@ -58,3 +58,6 @@ export {
 export { calculateInvoice, invoiceCalculationInput } from "./invoice-calculation.ts";
 
 export { handleProposalAcceptance, type ProposalIdentityVerifier } from "./proposal-issuance.ts";
+
+export { handleClientPortalRequest } from "./client-portal.ts";
+export type { PortalIdentityVerifier } from "./portal-access.ts";

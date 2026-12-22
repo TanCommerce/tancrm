@@ -107,10 +107,14 @@ export async function setupIncomingFixture() {
   const contactA = await saveContact(
     { name: "Contact A", email: "a@example.test", status: "customer" },
     "incoming-fixture",
+    undefined,
+    siteA,
   );
   const contactB = await saveContact(
     { name: "Contact B", email: "b@example.test", status: "lead" },
     "incoming-fixture",
+    undefined,
+    siteA,
   );
 
   async function seedLink(

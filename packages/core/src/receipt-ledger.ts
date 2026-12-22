@@ -300,7 +300,7 @@ function safe(value: bigint) {
   if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) throw conflict();
   return Number(value);
 }
-async function ledgerInTransaction(tx: StorageOps, site: string, invoiceId: string) {
+export async function ledgerInTransaction(tx: StorageOps, site: string, invoiceId: string) {
   const invoice = await readInvoiceInTransaction(tx, site, invoiceId);
   const receipts = (await rows(tx, receiptCollection.name, site, "invoiceId", invoiceId)).map((r) =>
     receiptView(r.id, r.doc),

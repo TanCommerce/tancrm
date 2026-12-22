@@ -1,3 +1,4 @@
+import { portalPolicyCollection } from "./portal-policy-model.ts";
 import { receiptCollection, reversalCollection } from "./receipt-ledger-model.ts";
 import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
 import { proposalSequenceCollection } from "./proposal-draft-model.ts";
@@ -134,6 +135,7 @@ export const tancrmDefinition = definePluginDefinition({
     proposalSequenceCollection,
     invoiceCollection,
     invoiceSequenceCollection,
+    portalPolicyCollection,
     receiptCollection,
     reversalCollection,
     contactAddressSettingsCollection,

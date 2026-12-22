@@ -14,11 +14,11 @@ afterAll(async () => {
 
 it("links one active verified subject and replays the stored disposition", async () => {
   const adapter = fixture.createAdapter();
-  const before = await getContact(fixture.contactA.id);
+  const before = await getContact(fixture.contactA.id, "site-a");
   const beforeCounts = await fixture.counts();
   const first = await adapter.receive(fixture.request(item("verified-001")));
   const replay = await adapter.receive(fixture.request(item("verified-001")));
-  const after = await getContact(fixture.contactA.id);
+  const after = await getContact(fixture.contactA.id, "site-a");
   const counts = await fixture.counts();
 
   expect(first).toMatchObject({ disposition: "linked", reason: "verified", replayed: false });
@@ -32,7 +32,7 @@ it("links one active verified subject and replays the stored disposition", async
 
 it("holds an email-only match for review without changing the contact", async () => {
   const adapter = fixture.createAdapter();
-  const before = await getContact(fixture.contactA.id);
+  const before = await getContact(fixture.contactA.id, "site-a");
   const grantsBefore = new Set(fixture.grants);
   const beforeCounts = await fixture.counts();
   const result = await adapter.receive(
@@ -40,7 +40,7 @@ it("holds an email-only match for review without changing the contact", async ()
       item("email-only-001", { subject: "unbound-subject", email: "a@example.test" }),
     ),
   );
-  const after = await getContact(fixture.contactA.id);
+  const after = await getContact(fixture.contactA.id, "site-a");
   const counts = await fixture.counts();
 
   expect(result).toMatchObject({ disposition: "pending", reason: "email-only", replayed: false });
@@ -135,7 +135,7 @@ it("keeps authenticated source instances isolated when identifiers are reused", 
 
 it("keeps unbound items pending without matching a contact by email", async () => {
   const adapter = fixture.createAdapter();
-  const contactBefore = await getContact(fixture.contactB.id);
+  const contactBefore = await getContact(fixture.contactB.id, "site-a");
   const beforeCounts = await fixture.counts();
   const result = await adapter.receive(
     fixture.request(
@@ -147,7 +147,7 @@ it("keeps unbound items pending without matching a contact by email", async () =
   expect(result).toMatchObject({ disposition: "pending", reason: "unbound", replayed: false });
   expect(counts.items).toHaveLength(beforeCounts.items.length + 1);
   expect(counts.activities).toHaveLength(beforeCounts.activities.length);
-  expect(await getContact(fixture.contactB.id)).toEqual(contactBefore);
+  expect(await getContact(fixture.contactB.id, "site-a")).toEqual(contactBefore);
 });
 
 it("rejects malformed requests and unregistered source instances before private lookup", async () => {

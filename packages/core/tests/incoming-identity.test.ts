@@ -23,7 +23,7 @@ function createInput(contactId: string) {
 it("creates one verified source identity, replays it and rejects competing ownership", async () => {
   fixture.setGrants(staff.userId, ["read", "write"]);
   const before = await fixture.snapshot();
-  const contactBefore = await getContact(fixture.contactA.id);
+  const contactBefore = await getContact(fixture.contactA.id, "site-a");
   const input = createInput(fixture.contactA.id);
   const proof = { ...staff, proofSubject: "verified-person-001" };
 
@@ -50,7 +50,7 @@ it("creates one verified source identity, replays it and rejects competing owner
     items: before.items,
     activities: before.activities,
   });
-  expect(await getContact(fixture.contactA.id)).toEqual(contactBefore);
+  expect(await getContact(fixture.contactA.id, "site-a")).toEqual(contactBefore);
 
   const conflict = await fixture.call(
     "tancrmCreateIdentityLink",
@@ -289,14 +289,14 @@ it("keeps source history with A when A's former email is assigned to B", async (
   );
   expect(consentResponse.status).toBe(200);
   const consent = (await consentResponse.json()) as { result: { id: string } };
-  const contactA = await getContact(fixture.contactA.id);
+  const contactA = await getContact(fixture.contactA.id, "site-a");
   const moved = await fixture.call(
     "tancrmUpdateContact",
     { ...contactA, email: "a-new@example.test" },
     staff,
   );
   expect(moved.status).toBe(200);
-  const contactB = await getContact(fixture.contactB.id);
+  const contactB = await getContact(fixture.contactB.id, "site-a");
   const reused = await fixture.call(
     "tancrmUpdateContact",
     { ...contactB, email: contactA.email },
@@ -348,11 +348,11 @@ it("keeps source history with A when A's former email is assigned to B", async (
     contactId: fixture.contactA.id,
     state: "active",
   });
-  expect(await getContact(fixture.contactA.id)).toMatchObject({
+  expect(await getContact(fixture.contactA.id, "site-a")).toMatchObject({
     id: fixture.contactA.id,
     email: "a-new@example.test",
   });
-  expect(await getContact(fixture.contactB.id)).toMatchObject({
+  expect(await getContact(fixture.contactB.id, "site-a")).toMatchObject({
     id: fixture.contactB.id,
     email: contactA.email,
   });

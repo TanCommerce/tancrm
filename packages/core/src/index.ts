@@ -1,3 +1,5 @@
+import { portalPolicyCollection, portalPolicyInput } from "./portal-policy-model.ts";
+import { getPortalPolicy, updatePortalPolicy } from "./portal-policy.ts";
 import { getProposalPdf } from "./private-documents.ts";
 import {
   receiptCollection,
@@ -1012,6 +1014,32 @@ export function tancrm(options: TancrmOptions) {
       },
     }),
     defineOp({
+      name: "tancrmGetPortalPolicy",
+      method: "POST",
+      access: "content.read",
+      description: "Read the site portal status policy.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const actor = await staff(ctx, "read", [portalPolicyCollection.name]);
+        return getPortalPolicy(await staffSite(ctx, actor));
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdatePortalPolicy",
+      method: "POST",
+      access: "content.write",
+      description: "Update portal status access and revoke disallowed grants.",
+      input: portalPolicyInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "write", [
+          portalPolicyCollection.name,
+          portalGrantCollection.name,
+          contactCollection.name,
+        ]);
+        return updatePortalPolicy(await staffSite(ctx, actor), actor, input);
+      },
+    }),
+    defineOp({
       name: "tancrmGetFeatureControls",
       method: "POST",
       access: "content.read",
@@ -1029,7 +1057,10 @@ export function tancrm(options: TancrmOptions) {
       description: "Change one available site feature at the observed revision.",
       input: featureControlsInput,
       async run(input, ctx) {
-        const actor = await staff(ctx, "write", [featureControlsCollection.name]);
+        const actor = await staff(ctx, "write", [
+          featureControlsCollection.name,
+          ...(input.key === "portal" ? [portalGrantCollection.name] : []),
+        ]);
         return updateFeatureControls(await staffSite(ctx, actor), actor, input);
       },
     }),
@@ -1443,6 +1474,15 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
+          ...(options.resolvePortalPrincipalId &&
+          collectionsAvailable(ctx, [
+            contactCollection.name,
+            portalGrantCollection.name,
+            portalPolicyCollection.name,
+            featureControlsCollection.name,
+          ])
+            ? { portalGrantsAvailable: true }
+            : {}),
           ...(options.enableDocumentPdf &&
           collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
             ? { proposalPdfAvailable: true }
@@ -1724,7 +1764,10 @@ export function tancrm(options: TancrmOptions) {
       description: "List private portal grants attached to one contact in the current site.",
       input: contactRecordsListInput,
       async run(input, ctx) {
-        const userId = await staff(ctx, "read");
+        const userId = await staff(ctx, "read", [
+          contactCollection.name,
+          portalGrantCollection.name,
+        ]);
         return listPortalGrants(await staffSite(ctx, userId), input);
       },
     }),
@@ -1735,7 +1778,12 @@ export function tancrm(options: TancrmOptions) {
       description: "Attach a host-resolved portal principal to one contact.",
       input: portalGrantInput,
       async run(input, ctx) {
-        const userId = await staff(ctx, "write");
+        const userId = await staff(ctx, "write", [
+          contactCollection.name,
+          portalGrantCollection.name,
+          portalPolicyCollection.name,
+          featureControlsCollection.name,
+        ]);
         const siteId = await staffSite(ctx, userId);
         if (!options.resolvePortalPrincipalId) {
           throw new CmsError("CRM staff access required.", "FORBIDDEN");
@@ -1763,7 +1811,10 @@ export function tancrm(options: TancrmOptions) {
       description: "Revoke a private portal grant in the current site with staff attribution.",
       input: z.strictObject({ id: z.uuid() }),
       async run(input, ctx) {
-        const userId = await staff(ctx, "write");
+        const userId = await staff(ctx, "write", [
+          contactCollection.name,
+          portalGrantCollection.name,
+        ]);
         return revokePortalGrant(await staffSite(ctx, userId), input.id, userId);
       },
     }),
