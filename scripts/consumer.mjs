@@ -1,3 +1,4 @@
+import { verifyPackedStore } from "./consumer-store.mjs";
 import { verifyPackedPortability } from "./consumer-portability.mjs";
 import { verifyPackedIdentity } from "./consumer-identity.mjs";
 import { verifyPackedWorkflows } from "./consumer-workflows.mjs";
@@ -704,6 +705,16 @@ try {
   await verifyPackedPortability({
     post,
     requestOp,
+    setGrants,
+    restart: async () => {
+      await closeStore();
+      start();
+    },
+  });
+  await verifyPackedStore({
+    post,
+    requestOp,
+    server,
     setGrants,
     restart: async () => {
       await closeStore();
