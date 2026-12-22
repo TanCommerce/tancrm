@@ -164,7 +164,14 @@ async function boundedBody(request: Request) {
   }
 }
 /** Mount on a host-owned route with a trusted site, origin and rate limiter. */
-export async function handleLeadFormRequest(request: Request, host: LeadFormHost) {
+export function handleLeadFormRequest(request: Request, host: LeadFormHost) {
+  return handleFormRequest(request, host);
+}
+/** Native equivalent for the enquiry workflow. Mount on a host-owned route. */
+export function handleEnquiryWorkflowRequest(request: Request, host: LeadFormHost) {
+  return handleFormRequest(request, host, "jetpackforms");
+}
+async function handleFormRequest(request: Request, host: LeadFormHost, workflow?: "jetpackforms") {
   try {
     const origin = new URL(host.allowedOrigin);
     if (
@@ -189,6 +196,7 @@ export async function handleLeadFormRequest(request: Request, host: LeadFormHost
       return response(403, { ok: false });
     const form = await transaction(async (tx) => {
       await assertFeatureEnabled(host.siteId, "forms", tx);
+      if (workflow) await assertFeatureEnabled(host.siteId, workflow, tx);
       const { doc } = await formAt(tx, host.siteId, host.formId);
       if (!doc.enabled) throw missing();
       return doc;
@@ -226,6 +234,7 @@ export async function handleLeadFormRequest(request: Request, host: LeadFormHost
         if (!tx) return false;
         try {
           await assertFeatureEnabled(host.siteId, "forms", tx);
+          if (workflow) await assertFeatureEnabled(host.siteId, workflow, tx);
           const { doc } = await formAt(tx, host.siteId, host.formId);
           return doc.enabled && doc._revision === form._revision;
         } catch {

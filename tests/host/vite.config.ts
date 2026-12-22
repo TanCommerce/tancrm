@@ -21,6 +21,7 @@ export default defineConfig({
             route("/api/crm/$", "./crm-api.ts"),
             route("/client-portal", "./client-portal-page.tsx"),
             route("/api/lead-forms/$formId", "./lead-form-api.ts"),
+            route("/api/enquiry-workflow/$formId", "./enquiry-workflow.ts"),
             route("/api/mail-open-fixture", "./mail-open-fixture.ts"),
             route("/lead-form/$formId", "./lead-form-page.tsx"),
           ],
