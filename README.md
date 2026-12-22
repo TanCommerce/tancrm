@@ -267,7 +267,7 @@ After an update commits a different normalized address, another person can immed
 
 ## Parity tracking
 
-[Jetpack CRM](https://wordpress.org/plugins/zero-bs-crm/) 6.8.7 is the behavioral reference. The comparison covers core workflows and bundled modules, with [commercial extensions](https://jetpackcrm.com/extensions/) tracked separately. See [the resume guide](RESUME.md) for local Spec Kit paths and the [constitution](.specify/memory/constitution.md) for project principles. The specification files are local and ignored by Git.
+[Jetpack CRM](https://wordpress.org/plugins/zero-bs-crm/) 6.8.7 is the behavioral reference. The comparison covers core workflows and bundled modules, with [commercial extensions](https://jetpackcrm.com/extensions/) tracked separately. See [the resume guide](RESUME.md) for local Spec Kit paths and the [constitution](.specify/memory/constitution.md) for project principles. The Spec Kit working files are local and ignored by Git. The [versioned baseline and public outcome register](parity/README.md) preserve the approved comparison scope and evidence limits.
 
 ## Contact email aliases
 
