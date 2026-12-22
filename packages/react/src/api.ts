@@ -4,6 +4,7 @@ export const contact = z.object({
   id: z.uuid(),
   name: z.string(),
   email: z.string(),
+  aliases: z.array(z.string()).max(50).optional(),
   status: z.enum(["lead", "customer"]),
   address1: z.string().optional(),
   address2: z.string().optional(),

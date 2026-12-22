@@ -1,5 +1,7 @@
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
+import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
+import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
 import { z } from "zod";
@@ -28,7 +30,14 @@ import {
   customFieldConfigurationCollection,
   customFieldValueCollection,
 } from "./custom-field-model.ts";
-import { contactFields, getContact, saveContact, searchInput, searchContacts } from "./contacts.ts";
+import {
+  contactAliases,
+  contactFields,
+  getContact,
+  saveContact,
+  searchInput,
+  searchContacts,
+} from "./contacts.ts";
 import {
   getContactAddressSettings,
   saveContactAddressSettings,
@@ -268,6 +277,22 @@ export function tancrm(options: TancrmOptions) {
           // A missing or failing host resolver is reported as a fixed remedy.
         }
         return checkEnvironment(siteReady);
+      },
+    }),
+    defineOp({
+      name: "tancrmDeleteContact",
+      method: "POST",
+      access: "content.write",
+      description: "Delete a private contact and revoke linked access at the observed revision.",
+      input: deleteContactInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "write", [
+          contactCollection.name,
+          companyAssociationCollection.name,
+          identityLinkCollection.name,
+          portalGrantCollection.name,
+        ]);
+        return deleteContact(await staffSite(ctx, actor), actor, input);
       },
     }),
     defineOp({
@@ -533,10 +558,11 @@ export function tancrm(options: TancrmOptions) {
       description: "Create a private CRM contact.",
       input: z.strictObject({
         ...contactFields,
+        aliases: contactAliases.optional(),
         status: contactFields.status.default("lead"),
         customFields: customFieldChangesSchema.optional(),
       }),
-      async run({ customFields, ...input }, ctx) {
+      async run({ customFields, aliases, ...input }, ctx) {
         const user = await staff(ctx, "write", [
           contactCollection.name,
           ...(customFields
@@ -547,8 +573,9 @@ export function tancrm(options: TancrmOptions) {
           input,
           user,
           undefined,
-          customFields ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields || aliases ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
           customFields,
+          aliases,
         );
       },
     }),
@@ -581,11 +608,12 @@ export function tancrm(options: TancrmOptions) {
       description: "Replace editable contact details at the observed revision.",
       input: z.strictObject({
         ...contactFields,
+        aliases: contactAliases.optional(),
         customFields: customFieldChangesSchema.optional(),
         id: z.uuid(),
         revision: z.int().positive(),
       }),
-      async run({ id, revision, customFields, ...details }, ctx) {
+      async run({ id, revision, customFields, aliases, ...details }, ctx) {
         const user = await staff(ctx, "write", [
           contactCollection.name,
           ...(customFields
@@ -596,8 +624,9 @@ export function tancrm(options: TancrmOptions) {
           details,
           user,
           { id, revision },
-          customFields ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields || aliases ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
           customFields,
+          aliases,
         );
       },
     }),

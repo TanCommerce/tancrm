@@ -1,4 +1,6 @@
 import { ContactOwner } from "./contact-owner.tsx";
+import { DeleteContact } from "./delete-contact.tsx";
+
 import { Editor } from "./editor.tsx";
 import { EnvironmentChecks } from "./environment-checks.tsx";
 import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
@@ -424,6 +426,12 @@ export function ContactDirectory() {
           <dl className="tc-profile">
             <dt>Primary email</dt>
             <dd>{view.person.email}</dd>
+            {view.person.aliases?.length ? (
+              <>
+                <dt>Email aliases</dt>
+                <dd>{view.person.aliases.join(", ")}</dd>
+              </>
+            ) : null}
             <dt>Status</dt>
             <dd>
               <Status person={view.person} />
@@ -472,6 +480,14 @@ export function ContactDirectory() {
             enabled={Boolean(view.customFieldsAvailable)}
           />
           <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
+          {view.canWrite ? (
+            <DeleteContact
+              person={view.person}
+              onDenied={deny}
+              onDeleted={() => void load(filter)}
+              onReload={() => void load(filter)}
+            />
+          ) : null}
         </>
       ) : null}
       {list ? (

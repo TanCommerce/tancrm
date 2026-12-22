@@ -144,6 +144,18 @@ try {
   assert.deepEqual(fieldValues.fields, [
     { key: "packed_code", revision: 1, value: "private packed value" },
   ]);
+  const aliasContact = await post("tancrmCreateContact", {
+    name: "Packed Alias",
+    email: "alias-primary@consumer.example.test",
+    aliases: ["alias-secondary@consumer.example.test"],
+  });
+  assert.deepEqual(aliasContact.aliases, ["alias-secondary@consumer.example.test"]);
+  assert.deepEqual(
+    (
+      await post("tancrmSearchContacts", { query: "alias-secondary@consumer.example.test" })
+    ).items.map((item) => item.id),
+    [aliasContact.id],
+  );
   const company = await post("tancrmCreateCompany", {
     name: "Packed Consumer Company",
     email: "company@consumer.example.test",
@@ -198,6 +210,19 @@ try {
     await post("tancrmGetCustomFieldValues", { ownerType: "contact", ownerId: fieldContact.id }),
     fieldValues,
   );
+  const deleted = await post("tancrmDeleteContact", {
+    id: fieldContact.id,
+    revision: fieldContact.revision,
+  });
+  assert.equal(deleted.revision, fieldContact.revision + 1);
+  const replacement = await post("tancrmCreateContact", {
+    name: "Packed Replacement",
+    email: "fields@consumer.example.test",
+  });
+  assert.notEqual(replacement.id, fieldContact.id);
+  await closeStore();
+  start();
+  assert.equal((await post("tancrmGetContact", { id: replacement.id })).email, replacement.email);
 } finally {
   await closeStore();
 }

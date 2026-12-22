@@ -42,6 +42,8 @@ export const contactCollection = defineCollection({
       defaultValue: "lead",
       access: privateField,
     },
+    { name: "aliases", label: "Email aliases", type: "json", access: privateField },
+    { name: "aliasSearch", label: "Email alias search", type: "text", access: privateField },
     { name: "address1", label: "Address line 1", type: "text", access: privateField },
     { name: "address2", label: "Address line 2", type: "text", access: privateField },
     { name: "city", label: "City", type: "text", access: privateField },

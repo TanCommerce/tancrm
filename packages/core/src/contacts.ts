@@ -34,12 +34,17 @@ export const contactFields = {
   secondaryCountry: addressText(120),
 };
 const fields = z.object(contactFields);
+export const contactAliases = z.array(contactFields.email).max(50).refine(
+  (aliases) => new Set(aliases).size === aliases.length,
+  { message: "Aliases must be distinct." },
+);
 const projection = fields.extend({
-  id: z.uuid(),
-  revision: z.int().positive(),
+  id: z.uuid(), revision: z.int().positive(),
+  aliases: contactAliases.optional(),
   ownerId: z.string().min(1).optional(),
   ownerAssignedAt: z.iso.datetime({ offset: true }).optional(),
   ownerAssignedBy: z.string().min(1).optional(),
+
 });
 type Details = z.output<typeof fields>;
 const addressFieldNames = [
@@ -58,14 +63,17 @@ const addressFieldNames = [
 ] as const satisfies ReadonlyArray<keyof Details>;
 
 export function contactView(id: string, doc: Record<string, unknown>) {
-  return projection.parse({
+  const result = projection.parse({
     ...doc,
+    aliases: Array.isArray(doc.aliases) ? doc.aliases : undefined,
     ownerId: doc.ownerId || undefined,
     ownerAssignedAt: doc.ownerAssignedAt || undefined,
     ownerAssignedBy: doc.ownerAssignedBy || undefined,
-    id,
-    revision: doc._revision,
+    id, revision: doc._revision,
   });
+  if (!result.aliases?.length) delete result.aliases;
+  return result;
+
 }
 const view = contactView;
 
@@ -101,6 +109,7 @@ export async function searchContacts(
       or: [
         { field: "name", op: "contains", value: query },
         { field: "email", op: "contains", value: query },
+        { field: "aliasSearch", op: "contains", value: query },
       ],
     });
   const storage = await getStorage();
@@ -121,7 +130,8 @@ export function assertNoContactWebhook() {
   const unsafeHook = getCmsConfig().webhooks?.some(
     (hook) =>
       (!hook.collections || hook.collections.includes(collection)) &&
-      hook.events?.some((event) => event === "document.created" || event === "document.updated"),
+      (!hook.events ||
+        hook.events.some((event) => event === "document.created" || event === "document.updated")),
   );
   if (unsafeHook)
     throw new CmsError("Exclude CRM contacts from CMS webhooks before saving.", "NOT_CONFIGURED");
@@ -180,6 +190,7 @@ export async function saveContact(
   edit?: { id: string; revision: number },
   siteId?: string,
   customFields?: CustomFieldChange[],
+  aliases?: string[],
 ) {
   assertNoContactWebhook();
   const storage = await getStorage();
@@ -216,7 +227,7 @@ export async function saveContact(
           reason: "STALE_REVISION",
         });
     }
-    if (customFields && edit && current?.doc.siteId !== siteId)
+    if ((customFields || aliases !== undefined) && edit && current?.doc.siteId !== siteId)
       throw new CmsError("Contact not found.", "NOT_FOUND");
     const nextDetails: Details = { ...details };
     if (edit && current) {
@@ -226,13 +237,30 @@ export async function saveContact(
         }
       }
     }
+    const nextAliases =
+      aliases !== undefined
+        ? contactAliases.parse(aliases)
+        : Array.isArray(current?.doc.aliases)
+          ? contactAliases.parse(current.doc.aliases)
+          : [];
+    if (nextAliases?.includes(details.email))
+      throw new CmsError("Primary email and aliases must be distinct.", "VALIDATION_FAILED");
+    const addresses = [details.email, ...(nextAliases ?? [])];
     const matches = await tx.queryDocuments({
       collections: [collection],
       includeDeleted: true,
-      where: [{ field: "email", value: details.email, scalar: true }],
-      limit: 2,
+      where: [
+        { not: { field: "id", value: id, scalar: true } },
+        {
+          or: addresses.flatMap((email) => [
+            { field: "email", value: email, scalar: true } as const,
+            { field: "aliases", value: email } as const,
+          ]),
+        },
+      ],
+      limit: 1,
     });
-    if (matches.items.some((row) => row.id !== id))
+    if (matches.items.length)
       throw new CmsError("A contact already uses this email.", "CONFLICT", {
         reason: "EMAIL_IN_USE",
       });
@@ -250,6 +278,9 @@ export async function saveContact(
                 .map((key) => [key, current.doc[key]]),
             )
           : {}),
+        aliases: nextAliases,
+        aliasSearch: nextAliases.join(" "),
+
         ...(current?.doc.siteId
           ? { siteId: current.doc.siteId }
           : !edit && siteId
