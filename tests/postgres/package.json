@@ -1,0 +1,12 @@
+{
+  "name": "tancrm-postgres-verification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "packageManager": "pnpm@12.29.0"
+}

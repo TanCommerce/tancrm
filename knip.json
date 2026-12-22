@@ -14,6 +14,7 @@
     "packages/react": {
       "ignoreDependencies": ["tsrs"]
     },
+    "tests/postgres": {},
     "tests/host": {
       "entry": ["src/routes/**/*.{ts,tsx}"]
     }
