@@ -793,7 +793,7 @@ async function findEmailMatches(tx: StorageOps, email: string) {
   });
 }
 
-async function classify(
+export async function classifyIncoming(
   tx: StorageOps,
   source: SourceContext,
   envelope: IncomingEnvelope,
@@ -904,7 +904,7 @@ export async function acceptIncoming(
 
     const match: { contactId?: string; reason: Incoming["reason"] } = options.unverified
       ? { reason: "unbound" as const }
-      : await classify(tx, source, envelope);
+      : await classifyIncoming(tx, source, envelope);
     const id = crypto.randomUUID();
     const activityId = match.contactId ? crypto.randomUUID() : undefined;
     const receivedAt = now;

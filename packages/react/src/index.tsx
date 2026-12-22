@@ -1,4 +1,5 @@
 import { Donations } from "./donations.tsx";
+import { StoreSync } from "./store-sync.tsx";
 import { Subscribers } from "./subscribers.tsx";
 import { ContactCsv } from "./contact-csv.tsx";
 import { ContactPortalGrants } from "./portal-grants.tsx";
@@ -64,6 +65,7 @@ type Page = {
   csvImportAvailable?: boolean;
   subscribersAvailable?: boolean;
   donationsAvailable?: boolean;
+  storeSyncAvailable?: boolean;
   contactCsvAvailable?: boolean;
   contactListAvailable?: boolean;
   contactSegmentsAvailable?: boolean;
@@ -99,6 +101,7 @@ type View =
   | { kind: "reports" }
   | { kind: "subscribers"; canWrite: boolean }
   | { kind: "donations"; canWrite: boolean }
+  | { kind: "store-sync"; canWrite: boolean }
   | { kind: "contact-csv"; canWrite: boolean; csvImportAvailable?: boolean }
   | { kind: "feature-controls" }
   | { kind: "segments"; canWrite: boolean }
@@ -462,6 +465,17 @@ export function ContactDirectory() {
             Donations
           </button>
         ) : null}
+        {view.kind === "list" && view.storeSyncAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "store-sync", canWrite: view.canWrite });
+            }}
+          >
+            Store synchronization
+          </button>
+        ) : null}
         {view.kind === "list" && view.subscribersAvailable ? (
           <button
             type="button"
@@ -621,6 +635,9 @@ export function ContactDirectory() {
       ) : null}
       {view.kind === "donations" ? (
         <Donations canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
+      ) : null}
+      {view.kind === "store-sync" ? (
+        <StoreSync canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
       {view.kind === "subscribers" ? (
         <Subscribers canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
