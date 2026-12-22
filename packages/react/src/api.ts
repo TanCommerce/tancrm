@@ -197,6 +197,7 @@ export const mergePreview = z.object({
     }),
   ),
   companyLinks: z.int().nonnegative(),
+  sourceTags: z.int().nonnegative(),
   security: z.string(),
   previewHash: z.string().regex(/^[a-f0-9]{64}$/),
   sourceIdentityLinks: z.int().nonnegative(),

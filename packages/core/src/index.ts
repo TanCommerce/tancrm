@@ -27,6 +27,8 @@ import {
 } from "./contact-list-model.ts";
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
+import { membershipInput, tagCollection, tagInput, tagMembershipCollection } from "./contact-tag-model.ts";
+import { getContactTags, listTags, saveContactTag, setContactTags } from "./contact-tags.ts";
 import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
 import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
@@ -288,8 +290,42 @@ export function tancrm(options: TancrmOptions) {
     portalGrantCollection.name,
     customFieldConfigurationCollection.name,
     customFieldValueCollection.name,
+    tagCollection.name,
+    tagMembershipCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmListTags", method: "POST", access: "content.read",
+      description: "List the current site's private contact tags.", input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [tagCollection.name]);
+        return listTags(await staffSite(ctx, user));
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveContactTag", method: "POST", access: "content.write",
+      description: "Create, rename or archive a shared contact tag.", input: tagInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [tagCollection.name]);
+        return saveContactTag(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactTags", method: "POST", access: "content.read",
+      description: "Read active tags for a private contact.", input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [contactCollection.name, tagCollection.name, tagMembershipCollection.name]);
+        return getContactTags(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmSetContactTags", method: "POST", access: "content.write",
+      description: "Replace a private contact's tag memberships at the observed revision.", input: membershipInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [contactCollection.name, tagCollection.name, tagMembershipCollection.name]);
+        return setContactTags(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmGetStatusSettings",
       method: "POST",

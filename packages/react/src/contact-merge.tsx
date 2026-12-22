@@ -106,7 +106,7 @@ export function ContactMerge({
             ))}
           </ul>
           <p>
-            {preview.companyLinks} source company relationships will be consolidated.{" "}
+            {preview.companyLinks} source company relationships and {preview.sourceTags} active source tags will be consolidated.{" "}
             {preview.sourceIdentityLinks} identity links and {preview.sourcePortalGrants} portal
             grants will be revoked.
           </p>

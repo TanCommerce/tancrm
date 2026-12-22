@@ -7,6 +7,8 @@ import { featureControlsCollection } from "./feature-controls-model.ts";
 import { contactCollection } from "./definition.ts";
 import { contactView, assertNoContactWebhook } from "./contacts.ts";
 import { deleteContactInTransaction } from "./contact-deletion.ts";
+import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
+import { applyMergedTags, mergeTagSnapshot } from "./contact-tags.ts";
 import {
   contactMergeCollection,
   confirmMergeInput,
@@ -51,6 +53,8 @@ const locks = [
   portalGrantCollection.name,
   customFieldConfigurationCollection.name,
   customFieldValueCollection.name,
+  tagCollection.name,
+  tagMembershipCollection.name,
 ];
 const addressFields = [
   "address1",
@@ -230,6 +234,7 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
       ]),
     ),
   );
+  const tagPlan = await mergeTagSnapshot(tx, site, primary.id, secondary.id);
   const snapshot = JSON.stringify([
     site,
     primary.id,
@@ -238,6 +243,7 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     secondary.revision,
     fields,
     customChanges,
+    tagPlan,
     ...[primaryLinks, secondaryLinks, ...securityRows].map((list) =>
       list.map((row) => [row.id, row.doc._revision ?? 0]),
     ),
@@ -256,6 +262,7 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     customChanges,
     primaryLinks,
     secondaryLinks,
+    tagPlan,
     previewHash,
     sourceIdentityLinks: securityRows[0]!.length,
     sourcePortalGrants: securityRows[1]!.length,
@@ -282,6 +289,7 @@ export async function previewContactMerge(site: string, input: z.output<typeof m
       secondaryRevision: plan.secondary.revision,
       fields: plan.fields,
       companyLinks: plan.secondaryLinks.length,
+      sourceTags: plan.tagPlan.activeIds.length,
       previewHash: plan.previewHash,
       sourceIdentityLinks: plan.sourceIdentityLinks,
       sourcePortalGrants: plan.sourcePortalGrants,
@@ -338,6 +346,7 @@ export async function confirmContactMerge(
         reason: "STALE_REVISION",
       });
     const now = new Date().toISOString();
+    await applyMergedTags(tx, site, actor, input.primaryId, plan.tagPlan);
     const existingCompanies = new Map(plan.primaryLinks.map((row) => [row.doc.companyId, row.id]));
     const associations: Array<{ sourceId: string; primaryId: string; companyId: string }> = [];
     for (const row of plan.secondaryLinks) {
@@ -407,6 +416,7 @@ export async function confirmContactMerge(
         .filter((field) => field.field.startsWith("custom:"))
         .map(({ field, secondary }) => ({ field, value: secondary })),
       associations,
+      sourceTagIds: plan.tagPlan.secondary.tagIds,
       customCopied: plan.customChanges.map(({ key, addressSlot }) => ({
         key,
         ...(addressSlot ? { addressSlot } : {}),
