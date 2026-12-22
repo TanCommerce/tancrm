@@ -1,3 +1,10 @@
+import { proposalTemplateCollection, proposalTemplateSave } from "./proposal-template-model.ts";
+import {
+  initializeProposalTemplate,
+  listProposalTemplates,
+  getProposalTemplate,
+  saveProposalTemplate,
+} from "./proposal-templates.ts";
 import { mailOpenCollection } from "./mail-open-model.ts";
 import {
   eventTemplateCollection,
@@ -1126,6 +1133,10 @@ export function tancrm(options: TancrmOptions) {
             ? { companiesDisabled: true }
             : {}),
           ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [contactCollection.name, proposalTemplateCollection.name])
+            ? { proposalTemplatesAvailable: true }
+            : {}),
+          ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [contactCollection.name, eventTemplateCollection.name])
             ? { eventMailTemplatesAvailable: true }
             : {}),
@@ -1401,6 +1412,50 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const userId = await staff(ctx, "write");
         return revokePortalGrant(await staffSite(ctx, userId), input.id, userId);
+      },
+    }),
+    defineOp({
+      name: "tancrmListProposalTemplates",
+      method: "POST",
+      access: "content.read",
+      description: "List private proposal templates.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [proposalTemplateCollection.name]);
+        return listProposalTemplates(await staffSite(ctx, user));
+      },
+    }),
+    defineOp({
+      name: "tancrmGetProposalTemplate",
+      method: "POST",
+      access: "content.read",
+      description: "Read a private proposal template revision.",
+      input: z.strictObject({ id: z.uuid(), revision: z.int().positive().optional() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [proposalTemplateCollection.name]);
+        return getProposalTemplate(await staffSite(ctx, user), input.id, input.revision);
+      },
+    }),
+    defineOp({
+      name: "tancrmInitializeProposalTemplate",
+      method: "POST",
+      access: "content.write",
+      description: "Initialize the site proposal example without overwriting edits.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "write", [proposalTemplateCollection.name]);
+        return initializeProposalTemplate(await staffSite(ctx, user), user);
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveProposalTemplate",
+      method: "POST",
+      access: "content.write",
+      description: "Append a private proposal template revision.",
+      input: proposalTemplateSave,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [proposalTemplateCollection.name]);
+        return saveProposalTemplate(await staffSite(ctx, user), user, input);
       },
     }),
     defineOp({

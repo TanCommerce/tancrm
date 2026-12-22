@@ -1,3 +1,4 @@
+import { proposalTemplateCollection } from "./proposal-template-model.ts";
 import { mailOpenCollection } from "./mail-open-model.ts";
 import { eventTemplateCollection } from "./event-mail-template-model.ts";
 import { contactMailCollection } from "./contact-mail-model.ts";
@@ -123,6 +124,7 @@ export const tancrmDefinition = definePluginDefinition({
     contactMailCollection,
     mailOpenCollection,
     eventTemplateCollection,
+    proposalTemplateCollection,
     contactAddressSettingsCollection,
     contactMergeCollection,
     contactNoteCollection,
