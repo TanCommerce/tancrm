@@ -234,6 +234,10 @@ Staff can upload PDF, PNG, JPEG and UTF-8 text files up to 2 MiB. Files are stor
 
 Signature checks do not provide malware scanning. Hosts that require scanning should enforce it before accepting uploads. Configure the CMS JSON request limit to accommodate the base64-encoded file and request metadata. Protect raw CMS backups because they contain private file content.
 
+### Contact segments
+
+Staff can preview and save dynamic contact segments using all or any conditions. Supported fields include name, email, status, tags, creation and last contact. Dates use ISO instants with explicit offsets. Ranges include the start and exclude the end. Missing dates have separate conditions. Last contact currently uses linked enquiries and their merged history. Archived tag references require review before a segment can run.
+
 Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
 
 ## Contact permissions

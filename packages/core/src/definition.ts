@@ -4,6 +4,7 @@ import { contactMergeCollection } from "./contact-merge-model.ts";
 import { contactNoteCollection } from "./contact-timeline-model.ts";
 import { attachmentBlobCollection, attachmentCollection } from "./contact-attachment-model.ts";
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
+import { segmentCollection } from "./contact-segment-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { contactListPreferencesCollection } from "./contact-list-model.ts";
 import { featureControlsCollection } from "./feature-controls-model.ts";
@@ -118,6 +119,7 @@ export const tancrmDefinition = definePluginDefinition({
     attachmentBlobCollection,
     tagCollection,
     tagMembershipCollection,
+    segmentCollection,
     installationMigrationCollection,
     statusSettingsCollection,
     contactListPreferencesCollection,

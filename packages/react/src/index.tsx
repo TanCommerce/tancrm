@@ -5,6 +5,8 @@ import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
 import { ContactTimeline } from "./contact-timeline.tsx";
 import { ContactAttachments } from "./contact-attachments.tsx";
+
+import { ContactSegments } from "./contact-segments.tsx";
 import { ContactTags } from "./contact-tags.tsx";
 import { DeleteContact } from "./delete-contact.tsx";
 
@@ -43,6 +45,7 @@ type Page = {
   hasMore: boolean;
   canWrite: boolean;
   contactListAvailable?: boolean;
+  contactSegmentsAvailable?: boolean;
   statusSettings?: StatusSettings;
   companiesDisabled?: boolean;
   preferences?: ContactListPreferences;
@@ -63,6 +66,7 @@ type View =
       request: number;
     }
   | { kind: "feature-controls" }
+  | { kind: "segments"; canWrite: boolean }
   | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
   | { kind: "status-settings" }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
@@ -406,6 +410,17 @@ export function ContactDirectory() {
             Feature controls
           </button>
         ) : null}
+        {view.kind === "list" && view.contactSegmentsAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "segments", canWrite: view.canWrite });
+            }}
+          >
+            Contact segments
+          </button>
+        ) : null}
         {view.kind === "list" ? (
           <button
             type="button"
@@ -462,6 +477,13 @@ export function ContactDirectory() {
       ) : null}
       {view.kind === "feature-controls" ? (
         <FeatureControls onClose={() => void load(filter)} onDenied={deny} />
+      ) : null}
+      {view.kind === "segments" ? (
+        <ContactSegments
+          canWrite={view.canWrite}
+          onClose={() => void load(filter)}
+          onDenied={deny}
+        />
       ) : null}
       {view.kind === "merge" ? (
         <ContactMerge
