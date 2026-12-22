@@ -16,7 +16,7 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 export function verifyCandidate(directory, revision) {
   const manifest = JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8"));
   if (
-    manifest.schema !== 1 ||
+    ![1, 2].includes(manifest.schema) ||
     manifest.sourceRevision !== revision ||
     !/^[a-f0-9]{40}$/.test(revision)
   ) {
@@ -40,7 +40,11 @@ export function verifyCandidate(directory, revision) {
     const pkg = JSON.parse(
       execFileSync("tar", ["-xOzf", path, "package/package.json"], { encoding: "utf8" }),
     );
-    if (pkg.name !== entry.name || pkg.version !== entry.version || pkg.private !== true) {
+    if (
+      pkg.name !== entry.name ||
+      pkg.version !== entry.version ||
+      pkg.private !== (manifest.schema === 1)
+    ) {
       throw new Error("Candidate archive metadata does not match.");
     }
   }
@@ -65,7 +69,7 @@ function packCandidate(directory) {
     join(directory, "manifest.json"),
     JSON.stringify(
       {
-        schema: 1,
+        schema: 2,
         sourceRevision,
         sourceTree: git("rev-parse", "HEAD^{tree}"),
         cmsRevision,

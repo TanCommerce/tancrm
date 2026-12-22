@@ -21,7 +21,7 @@ The [structured review ledger](reviews/0.1.0.json) and [validation guide](review
 
 ## Hosted candidate archives
 
-The main workflow applies Changesets in its temporary checkout, builds both private packages and verifies the resulting archives on PGlite and PostgreSQL. After the staff browser checks pass, it retains the archives and `manifest.json` as `tancrm-candidate-<revision>` for 30 days. The manifest records the source revision and tree, CMS revision, package versions and SHA-256 digests.
+The main workflow applies Changesets in its temporary checkout, prepares publishable package metadata, builds both packages and verifies the resulting archives on PGlite and PostgreSQL. The source packages remain private. After the staff browser checks pass, the workflow retains the archives and `manifest.json` as `tancrm-candidate-<revision>` for 30 days. The manifest records the source revision and tree, CMS revision, package versions and SHA-256 digests. Schema 1 archives remain verifiable as historical private candidates. Schema 2 archives use the metadata intended for publication.
 
 Download the artifact from the corresponding successful main run with `gh run download <run-id> --name tancrm-candidate-<revision>`. Run `node scripts/hosted-candidate.mjs verify <directory> <revision>` from the matching checkout to verify the archive identities. Repeat the clean consumer check with `sh scripts/verify-retained-candidate.sh <directory> <cms-directory>`. Set `TANCRM_TEST_POSTGRES_URL` to include the PostgreSQL journey.
 

@@ -6,6 +6,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { verifyCandidate } from "./hosted-candidate.mjs";
+import { releaseMetadata } from "./prepare-release-packages.mjs";
+
+test("prepares only versioned private packages without changing source metadata", () => {
+  const pkg = { name: "tancrm", version: "0.1.0", private: true };
+  assert.deepEqual(releaseMetadata(pkg, "tancrm"), { ...pkg, private: false });
+  assert.equal(pkg.private, true);
+  assert.throws(() => releaseMetadata({ ...pkg, version: "0.0.0" }, "tancrm"));
+  assert.throws(() => releaseMetadata(pkg, "other"));
+  assert.throws(() => releaseMetadata({ ...pkg, private: false }, "tancrm"));
+});
 
 test("candidate verification checks revision, archive identity and digest", () => {
   const directory = mkdtempSync(join(tmpdir(), "tancrm-manifest-"));
