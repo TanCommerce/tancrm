@@ -57,6 +57,7 @@ jobs:
       - name: Prepare candidate versions and archives
         run: |
           pnpm exec changeset version
+          node scripts/prepare-release-packages.mjs --prepare
           pnpm run build
           node scripts/hosted-candidate.mjs pack .release-artifacts
           node scripts/hosted-candidate.mjs verify .release-artifacts "$GITHUB_SHA"
