@@ -1,0 +1,21 @@
+# TanCRM parity roadmap
+
+Follow [core outcomes](inventory/core.md) first, then [extension candidates](inventory/extensions.md). The [decision](evidence/decision.md) records current evidence. M01 and M02 start with [private contacts](../002-private-contacts/spec.md). The [revised contact checks](../002-private-contacts/evidence.md) cover the local permission and email rules. [T020](../002-private-contacts/tasks.md#phase-7--apply-clarified-acceptance-criteria) still needs real bindings. The next staff workflow is the directory and editor for H03 and C01–C03. All milestones remain open. Nothing here is a release schedule.
+
+| ID | User outcome and accountable component | Needs | Exit test |
+| --- | --- | --- | --- |
+| M01 | Host installs TanCRM and grants staff access · core and host | Clean CMS | Start with no store or provider, preserve existing content across upgrade, prove all 16 staff grant cases and prevent indirect access. |
+| M02 | Staff manage people and organizations · core | M01 | Find one lead across pages, retain history and links through email reuse, merge aliases, recover from conflicts and apply C07 to incoming matches. |
+| M03 | Staff organize outreach · core and private storage | M02 | Save a segment, update membership after a change, assign a task, see one reminder and keep internal files private. |
+| M04 | Visitors submit enquiries · forms and host | M02 | Accept valid submissions, reject spam, protect staff fields and apply S5 to linked and pending enquiries on replay. |
+| M05 | Staff communicate and automate routine events · core and mail adapter | M02–M04 | Record one delivery attempt per effect, distinguish delivery from a send, honor suppression and replay safely. |
+| M06 | Staff send proposals and invoices · core and PDF renderer | M02, M05 | Accept only a current proposal, retain the accepted version, reproduce totals and protect PDF copies. |
+| M07 | Staff reconcile receipts · core ledger | M06 | Reconcile partial, failed, duplicate and refunded payments with separate totals for every currency. |
+| M08 | Clients manage their own documents · portal and host identity | M03, M06, M07 | Exercise two clients, revoked access and direct links without a cross-client disclosure or staff elevation. |
+| M09 | Operators review business health · core reporting | M03, M07 | Reconcile dashboard counts and values against filtered records after refunds. Deny restricted users. |
+| M10 | Operators move and recover records · import and export tools | M02, M03, M07 | Reconcile S3 rows, links, unsupported values and balances after mid-page restart. Apply S5 to imports and restore the pre-import snapshot. |
+| M11 | Hosts connect approved systems · integration contracts and adapters | M01–M05, M07 | Exercise scoped external operations and cover A03–A05 via tested direct or reviewed native workflows. Prove revocation, replay and consent isolation per source. |
+| M12 | Stores synchronize customers and orders · optional store adapters including TanCommerce | M07, M10, M11 | Cover W01–W06 via tested direct or reviewed native workflows. Verify S3 and S5 for resume, deletion, refunds, conflict and disconnect without checkout writes. |
+| M13 | Maintainers assess release parity · package, starter and independent review | M01–M12 | Repeat supported journeys on clean released artifacts and an existing host. Apply the [review contract](contracts/parity-review.md). |
+
+Each row inherits all required inventory tests assigned to it. Dependencies govern exit, so M10 can begin with contact CSV before invoice reconciliation exists. Each staff-facing exit also requires keyboard, narrow layout, permission and failure recovery checks. Actor scope, hosting, version, storage, provider and observed effects belong in each result. The host chooses whether to enable an adapter. Disabled or unsupported integrations stay visible in the comparison. [Each bundled workflow](contracts/parity-review.md#bundled-workflows) requires a qualifying path. Record direct service and version support separately. [S5](evidence/scenarios.md#s5--incoming-identity-and-replay) defines core matching rules at M02. M04, M10 and M12 each verify their own source. Assert portal and consent isolation with the corresponding features in M08 and M05 before M13.
