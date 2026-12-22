@@ -26,7 +26,14 @@ import {
   customFieldConfigurationCollection,
   customFieldValueCollection,
 } from "./custom-field-model.ts";
-import { contactFields, getContact, saveContact, searchInput, searchContacts } from "./contacts.ts";
+import {
+  contactAliases,
+  contactFields,
+  getContact,
+  saveContact,
+  searchInput,
+  searchContacts,
+} from "./contacts.ts";
 import {
   getContactAddressSettings,
   saveContactAddressSettings,
@@ -481,10 +488,11 @@ export function tancrm(options: TancrmOptions) {
       description: "Create a private CRM contact.",
       input: z.strictObject({
         ...contactFields,
+        aliases: contactAliases.optional(),
         status: contactFields.status.default("lead"),
         customFields: customFieldChangesSchema.optional(),
       }),
-      async run({ customFields, ...input }, ctx) {
+      async run({ customFields, aliases, ...input }, ctx) {
         const user = await staff(ctx, "write", [
           contactCollection.name,
           ...(customFields
@@ -495,8 +503,9 @@ export function tancrm(options: TancrmOptions) {
           input,
           user,
           undefined,
-          customFields ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields || aliases ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
           customFields,
+          aliases,
         );
       },
     }),
@@ -529,11 +538,12 @@ export function tancrm(options: TancrmOptions) {
       description: "Replace editable contact details at the observed revision.",
       input: z.strictObject({
         ...contactFields,
+        aliases: contactAliases.optional(),
         customFields: customFieldChangesSchema.optional(),
         id: z.uuid(),
         revision: z.int().positive(),
       }),
-      async run({ id, revision, customFields, ...details }, ctx) {
+      async run({ id, revision, customFields, aliases, ...details }, ctx) {
         const user = await staff(ctx, "write", [
           contactCollection.name,
           ...(customFields
@@ -544,8 +554,9 @@ export function tancrm(options: TancrmOptions) {
           details,
           user,
           { id, revision },
-          customFields ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
+          customFields || aliases ? await staffSite(ctx, user) : await optionalStaffSite(ctx, user),
           customFields,
+          aliases,
         );
       },
     }),

@@ -135,6 +135,18 @@ try {
   assert.deepEqual(fieldValues.fields, [
     { key: "packed_code", revision: 1, value: "private packed value" },
   ]);
+  const aliasContact = await post("tancrmCreateContact", {
+    name: "Packed Alias",
+    email: "alias-primary@consumer.example.test",
+    aliases: ["alias-secondary@consumer.example.test"],
+  });
+  assert.deepEqual(aliasContact.aliases, ["alias-secondary@consumer.example.test"]);
+  assert.deepEqual(
+    (
+      await post("tancrmSearchContacts", { query: "alias-secondary@consumer.example.test" })
+    ).items.map((item) => item.id),
+    [aliasContact.id],
+  );
   const company = await post("tancrmCreateCompany", {
     name: "Packed Consumer Company",
     email: "company@consumer.example.test",

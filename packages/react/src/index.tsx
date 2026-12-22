@@ -409,6 +409,12 @@ export function ContactDirectory() {
           <dl className="tc-profile">
             <dt>Primary email</dt>
             <dd>{view.person.email}</dd>
+            {view.person.aliases?.length ? (
+              <>
+                <dt>Email aliases</dt>
+                <dd>{view.person.aliases.join(", ")}</dd>
+              </>
+            ) : null}
             <dt>Status</dt>
             <dd>
               <Status person={view.person} />

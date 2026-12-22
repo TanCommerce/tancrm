@@ -31,6 +31,7 @@ export function Editor({
 }: Props) {
   const [name, setName] = useState(person?.name ?? "");
   const [email, setEmail] = useState(person?.email ?? "");
+  const [aliases, setAliases] = useState(person?.aliases?.join("\n") ?? "");
   const [status, setStatus] = useState<string>(person?.status ?? "lead");
   const [address1, setAddress1] = useState(person?.address1 ?? "");
   const [address2, setAddress2] = useState(person?.address2 ?? "");
@@ -62,7 +63,12 @@ export function Editor({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy.current) return;
+    const aliasList = aliases
+      .split(/\n/)
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean);
     const draft = {
+      ...(aliases !== (person?.aliases?.join("\n") ?? "") ? { aliases: aliasList } : {}),
       name: name.trim(),
       email: email.trim().toLowerCase(),
       status,
@@ -127,13 +133,13 @@ export function Editor({
       if (error instanceof RequestError && error.status === 400) {
         busy.current = false;
         setSaving(false);
-        custom.setMessage("Check the custom field values and try again.");
+        custom.setMessage("Check the contact fields and aliases and try again.");
         return;
       }
       if (error instanceof RequestError && error.reason === "EMAIL_IN_USE") {
         busy.current = false;
         setSaving(false);
-        setErrors({ email: "A contact already uses this email address." });
+        setErrors({ email: "A contact already uses this primary email or alias." });
         emailField.current?.focus();
         return;
       }
@@ -303,6 +309,14 @@ export function Editor({
           />
         </fieldset>
       ) : null}
+      <label htmlFor={id + "aliases"}>Email aliases, one per line</label>
+      <textarea
+        id={id + "aliases"}
+        value={aliases}
+        readOnly={saving || stale}
+        maxLength={12750}
+        onChange={(event) => setAliases(event.target.value)}
+      />
       <CustomFieldControls editor={custom} disabled={saving || stale} />
       {stale ? (
         <p role="alert">
