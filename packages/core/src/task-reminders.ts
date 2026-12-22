@@ -169,70 +169,83 @@ async function claim(siteId: string, id: string, now: string) {
     return true;
   });
 }
+async function providerResult<T>(call: () => Promise<unknown>, schema: z.ZodType<T>) {
+  try {
+    return schema.parse(await call());
+  } catch {
+    return undefined;
+  }
+}
 async function dispatch(siteId: string, id: string, now: string, provider: TaskReminderProvider) {
   return transaction(async (tx) => {
     const row = await tx.getDocument(collection, id);
     if (!row || row.doc.siteId !== siteId) return;
     const doc = reminderDocument.parse(row.doc);
     if (doc.state !== "processing") return;
+    const found = await providerResult(
+      () => provider.lookup({ siteId, effectKey: effectKey(id), signal: signal() }),
+      lookupResult,
+    );
     let outcome: Partial<typeof doc>;
-    try {
-      const found = lookupResult.parse(
-        await provider.lookup({ siteId, effectKey: effectKey(id), signal: signal() }),
-      );
-      if (found.state === "accepted" || found.state === "delivered") {
-        outcome = { state: found.state, receipt: opaqueReferenceSchema(128).parse(found.receipt) };
-      } else if (found.state === "unknown") {
-        outcome = { state: "uncertain", reason: "provider-unknown" };
+    if (found?.state === "accepted" || found?.state === "delivered") {
+      outcome = { state: found.state, receipt: found.receipt };
+    } else if (!found || found.state === "unknown") {
+      outcome = { state: "uncertain", reason: "provider-unknown" };
+    } else {
+      let current: Awaited<ReturnType<typeof getWorkTaskForUpdate>> | undefined;
+      try {
+        current = await getWorkTaskForUpdate(tx, siteId, doc.taskId);
+      } catch (error) {
+        if (!(error instanceof CmsError) || !["NOT_FOUND", "FORBIDDEN"].includes(error.code))
+          throw error;
+      }
+      if (
+        !current ||
+        current.task.state !== "open" ||
+        current.task._revision !== doc.taskRevision ||
+        current.task.assigneeId !== doc.assigneeId ||
+        Date.parse(now) >= Date.parse(current.task.endsAt)
+      ) {
+        outcome = { state: "skipped", reason: "task-changed" };
       } else {
-        let current: Awaited<ReturnType<typeof getWorkTaskForUpdate>> | undefined;
-        try {
-          current = await getWorkTaskForUpdate(tx, siteId, doc.taskId);
-        } catch (error) {
-          if (!(error instanceof CmsError) || !["NOT_FOUND", "FORBIDDEN"].includes(error.code))
-            throw error;
-        }
-        if (
-          !current ||
-          current.task.state !== "open" ||
-          current.task._revision !== doc.taskRevision ||
-          current.task.assigneeId !== doc.assigneeId ||
-          Date.parse(now) >= Date.parse(current.task.endsAt)
-        ) {
-          outcome = { state: "skipped", reason: "task-changed" };
-        } else if (
-          (await provider.authorizeRecipient({
-            siteId,
-            assigneeId: doc.assigneeId,
-            target: current.currentTarget,
-            signal: signal(),
-          })) !== true
-        ) {
-          outcome = { state: "skipped", reason: "recipient-unavailable" };
-        } else {
-          const sent = sendResult.parse(
-            await provider.send({
+        const authorized = await providerResult(
+          () =>
+            provider.authorizeRecipient({
               siteId,
-              effectKey: effectKey(id),
               assigneeId: doc.assigneeId,
-              taskId: doc.taskId,
-              title: current.task.title,
-              startsAt: current.task.startsAt,
-              timeZone: current.task.timeZone,
+              target: current.currentTarget,
               signal: signal(),
             }),
+          z.boolean(),
+        );
+        if (authorized === undefined) outcome = { state: "uncertain", reason: "provider-unknown" };
+        else if (!authorized) outcome = { state: "skipped", reason: "recipient-unavailable" };
+        else {
+          const task = current.task;
+          const sent = await providerResult(
+            () =>
+              provider.send({
+                siteId,
+                effectKey: effectKey(id),
+                assigneeId: doc.assigneeId,
+                taskId: doc.taskId,
+                title: task.title,
+                startsAt: task.startsAt,
+                timeZone: task.timeZone,
+                signal: signal(),
+              }),
+            sendResult,
           );
-          outcome =
-            sent.state === "failed"
+          outcome = !sent
+            ? { state: "uncertain", reason: "provider-unknown" }
+            : sent.state === "failed"
               ? {
                   state: sent.retryable ? "retry" : "failed",
                   reason: sent.retryable ? "provider-retry" : "provider-rejected",
                 }
-              : { state: sent.state, receipt: opaqueReferenceSchema(128).parse(sent.receipt) };
+              : { state: sent.state, receipt: sent.receipt };
         }
       }
-    } catch {
-      outcome = { state: "uncertain", reason: "provider-unknown" };
     }
     const { reason: _reason, ...rest } = doc;
     await persist(tx, id, {
