@@ -56,7 +56,7 @@ async function call(op: string, input: object, site = "site-a", user = "writer")
     },
   };
 }
-it("lists the approved feature keys and rejects unavailable or unauthorized changes", async () => {
+it("lists the approved feature keys and rejects unknown or unauthorized changes", async () => {
   const initial = await call("GetFeatureControls", {});
   expect(initial.status).toBe(200);
   expect(initial.body.result.revision).toBe(0);
@@ -66,11 +66,12 @@ it("lists the approved feature keys and rejects unavailable or unauthorized chan
     enabled: true,
   });
   expect(initial.body.result.features.find((f) => f.key === "givewp")).toMatchObject({
-    available: false,
+    available: true,
     enabled: false,
   });
   expect(
-    (await call("UpdateFeatureControls", { key: "givewp", enabled: true, revision: 0 })).status,
+    (await call("UpdateFeatureControls", { key: "unknown-feature", enabled: true, revision: 0 }))
+      .status,
   ).not.toBe(200);
   expect(
     (

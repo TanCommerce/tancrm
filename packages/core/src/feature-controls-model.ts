@@ -24,6 +24,7 @@ export const implementedFeatures: ReadonlySet<FeatureKey> = new Set([
   "api",
   "b2bmode",
   "forms",
+  "givewp",
   "jetpackforms",
   "mailpoet",
   "portal",

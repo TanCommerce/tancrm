@@ -1,3 +1,5 @@
+import { recordDonation, listDonations, listDonationEvents } from "./donations.ts";
+import { donationCollections, donationInput, donationListInput } from "./donation-model.ts";
 import {
   subscriberDataCollections,
   subscriberQuery,
@@ -1042,6 +1044,51 @@ export function tancrm(options: TancrmOptions) {
       },
     }),
     defineOp({
+      name: "tancrmRecordDonation",
+      method: "POST",
+      access: "content.read",
+      description: "Record a private donor status event.",
+      input: donationInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          featureControlsCollection.name,
+          ...donationCollections.map((c) => c.name),
+        ]);
+        return recordDonation(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListDonations",
+      method: "POST",
+      access: "content.read",
+      description: "List private donor records.",
+      input: donationListInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          featureControlsCollection.name,
+          ...donationCollections.map((c) => c.name),
+        ]);
+        return listDonations(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListDonationEvents",
+      method: "POST",
+      access: "content.read",
+      description: "Read donation status history.",
+      input: z.strictObject({ donationId: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          featureControlsCollection.name,
+          ...donationCollections.map((c) => c.name),
+        ]);
+        return listDonationEvents(await staffSite(ctx, user), input.donationId);
+      },
+    }),
+    defineOp({
       name: "tancrmPreflightCsv",
       method: "POST",
       access: "content.read",
@@ -1746,6 +1793,15 @@ export function tancrm(options: TancrmOptions) {
             ? { contactTagsAvailable: true }
             : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [
+            contactCollection.name,
+            featureControlsCollection.name,
+            ...donationCollections.map((c) => c.name),
+          ]) &&
+          controls?.features.find((f) => f.key === "givewp")?.enabled
+            ? { donationsAvailable: true }
+            : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
             : {}),

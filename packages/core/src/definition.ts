@@ -1,3 +1,4 @@
+import { donationCollections } from "./donation-model.ts";
 import { csvImportCollections } from "./csv-import-model.ts";
 import { apiReceiptCollection } from "./crm-api-model.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
@@ -159,6 +160,7 @@ export const tancrmDefinition = definePluginDefinition({
     ...companyCollections,
     ...customFieldCollections,
     ...incomingCollections,
+    ...donationCollections,
     ...csvImportCollections,
     apiReceiptCollection,
   ] as const,
