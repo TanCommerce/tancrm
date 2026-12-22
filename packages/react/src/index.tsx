@@ -59,6 +59,7 @@ type Page = {
   hasMore: boolean;
   canWrite: boolean;
   reportsAvailable?: boolean;
+  csvImportAvailable?: boolean;
   contactCsvAvailable?: boolean;
   contactListAvailable?: boolean;
   contactSegmentsAvailable?: boolean;
@@ -92,7 +93,7 @@ type View =
       request: number;
     }
   | { kind: "reports" }
-  | { kind: "contact-csv"; canWrite: boolean }
+  | { kind: "contact-csv"; canWrite: boolean; csvImportAvailable?: boolean }
   | { kind: "feature-controls" }
   | { kind: "segments"; canWrite: boolean }
   | { kind: "lead-forms"; canWrite: boolean }
@@ -449,7 +450,11 @@ export function ContactDirectory() {
             type="button"
             onClick={() => {
               version.current++;
-              setView({ kind: "contact-csv", canWrite: view.canWrite });
+              setView({
+                kind: "contact-csv",
+                canWrite: view.canWrite,
+                csvImportAvailable: view.csvImportAvailable,
+              });
             }}
           >
             Contact CSV
@@ -587,7 +592,12 @@ export function ContactDirectory() {
         />
       ) : null}
       {view.kind === "contact-csv" ? (
-        <ContactCsv canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
+        <ContactCsv
+          canWrite={view.canWrite}
+          importAvailable={view.csvImportAvailable}
+          onClose={() => void load(filter)}
+          onDenied={deny}
+        />
       ) : null}
       {view.kind === "reports" ? (
         <CRMReports onClose={() => void load(filter)} onDenied={deny} />

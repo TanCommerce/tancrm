@@ -66,6 +66,7 @@ export const access = z.object({
   portalGrantsAvailable: z.boolean().optional(),
   proposalPdfAvailable: z.boolean().optional(),
   reportsAvailable: z.boolean().optional(),
+  csvImportAvailable: z.boolean().optional(),
   contactCsvAvailable: z.boolean().optional(),
   receiptLedgerAvailable: z.boolean().optional(),
   invoicesAvailable: z.boolean().optional(),

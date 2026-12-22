@@ -42,7 +42,7 @@ export const exportInput = z
   .refine((v) => !(v.segment && v.segmentId), "Choose one segment.");
 const invalid = () => new CmsError("Invalid or unsupported CSV.", "BAD_REQUEST");
 
-function parseCsv(input: string): string[][] {
+export function parseCsv(input: string): string[][] {
   if (new TextEncoder().encode(input).length > 1_000_000) throw invalid();
   const text = input.replace(/^\uFEFF/, "");
   const rows: string[][] = [];

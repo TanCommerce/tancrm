@@ -1,3 +1,14 @@
+import {
+  createCsvSource,
+  listCsvSources,
+  listCsvRows,
+  importCsvBatch,
+  csvBatchInput,
+  resolveCsvRow,
+  rollbackCsvSource,
+  csvImportDataCollections,
+} from "./csv-import.ts";
+import { csvSourceInput } from "./csv-import-model.ts";
 import { preflightInput, exportInput, preflightSiteCsv, exportContactCsv } from "./contact-csv.ts";
 import { portalPolicyCollection, portalPolicyInput } from "./portal-policy-model.ts";
 import { getPortalPolicy, updatePortalPolicy } from "./portal-policy.ts";
@@ -363,6 +374,7 @@ export function tancrm(options: TancrmOptions) {
   }
 
   async function sourceIsActive(scope: IncomingSourceScope) {
+    if (scope.sourceId === "csv-import") return false;
     try {
       return (
         (await options.resolveSourceState?.({
@@ -907,6 +919,83 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "read", segmentDataCollections);
         return previewSavedSegment(await staffSite(ctx, user), input.id, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmCreateCsvSource",
+      method: "POST",
+      access: "content.read",
+      description: "Register an attested CSV migration source.",
+      input: csvSourceInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", csvImportDataCollections);
+        return createCsvSource(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListCsvSources",
+      method: "POST",
+      access: "content.read",
+      description: "List private CSV migration sources.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", csvImportDataCollections);
+        return listCsvSources(await staffSite(ctx, user));
+      },
+    }),
+    defineOp({
+      name: "tancrmImportCsvBatch",
+      method: "POST",
+      access: "content.read",
+      description: "Import a resumable batch of attested CSV rows.",
+      input: csvBatchInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", csvImportDataCollections);
+        return importCsvBatch(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListCsvRows",
+      method: "POST",
+      access: "content.read",
+      description: "List pending CSV source rows.",
+      input: z.strictObject({ sourceId: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", csvImportDataCollections);
+        return listCsvRows(await staffSite(ctx, user), input.sourceId);
+      },
+    }),
+    defineOp({
+      name: "tancrmResolveCsvRow",
+      method: "POST",
+      access: "content.read",
+      description: "Bind a reviewed CSV source identity to a contact.",
+      input: z.strictObject({
+        sourceId: z.uuid(),
+        rowId: z.uuid(),
+        contactId: z.uuid(),
+        attest: z.literal(true),
+      }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", csvImportDataCollections);
+        return resolveCsvRow(
+          await staffSite(ctx, user),
+          user,
+          input.sourceId,
+          input.rowId,
+          input.contactId,
+        );
+      },
+    }),
+    defineOp({
+      name: "tancrmRollbackCsvSource",
+      method: "POST",
+      access: "content.read",
+      description: "Disable a CSV source and revoke its identity links.",
+      input: z.strictObject({ sourceId: z.uuid(), confirm: z.literal(true) }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", csvImportDataCollections);
+        return rollbackCsvSource(await staffSite(ctx, user), user, input.sourceId);
       },
     }),
     defineOp({
@@ -1614,6 +1703,9 @@ export function tancrm(options: TancrmOptions) {
             ? { contactTagsAvailable: true }
             : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
+          ...(options.resolveSiteId && collectionsAvailable(ctx, csvImportDataCollections)
+            ? { csvImportAvailable: true }
+            : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, segmentDataCollections)
             ? { contactCsvAvailable: true }
             : {}),
