@@ -41,3 +41,13 @@ test("rejects a marker that is absent from the packed consumer", async () => {
   map.outcomes.H01.packed[0].marker = "not-tested";
   assert.ok((await validateEvidenceMap(map, options)).some((e) => e.includes("not-tested")));
 });
+
+test("rejects empty test titles even when a source contains one", async () => {
+  const map = sample();
+  map.outcomes.H01.workspace[0].case = "";
+  const errors = await validateEvidenceMap(map, {
+    ...options,
+    read: async (file) => (file.startsWith("scripts/") ? "operation" : 'it("", () => {})'),
+  });
+  assert.ok(errors.some((error) => error.includes("missing test case")));
+});
