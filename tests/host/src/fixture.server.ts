@@ -42,6 +42,10 @@ defineCms(definition, {
         siteId === fixtureSiteId && /^portal:client-[a-z0-9-]+$/.test(principalRef)
           ? `${siteId}:${principalRef}`
           : undefined,
+      resolveTaskAssigneeId: ({ siteId, assigneeRef }) =>
+        siteId === fixtureSiteId && ["staff-a", "staff-b"].includes(assigneeRef)
+          ? "host:" + assigneeRef
+          : undefined,
       resolveContactOwnerId: ({ siteId, ownerRef }) =>
         siteId === fixtureSiteId && ["staff-a", "staff-b"].includes(ownerRef)
           ? "host:" + ownerRef

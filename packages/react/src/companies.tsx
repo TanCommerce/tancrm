@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
+import { WorkTasks } from "./work-tasks.tsx";
 import {
   CustomFieldControls,
   CustomFieldDisplay,
@@ -271,11 +272,24 @@ type ListView = {
   hasMore: boolean;
   canWrite: boolean;
   customFieldsAvailable?: boolean;
+  workTasksAvailable?: boolean;
 };
 type View =
   | ListView
-  | { kind: "detail"; company: Company; canWrite: boolean; customFieldsAvailable?: boolean }
-  | { kind: "editor"; company?: Company; customFieldsAvailable?: boolean; request: number }
+  | {
+      kind: "detail";
+      company: Company;
+      canWrite: boolean;
+      customFieldsAvailable?: boolean;
+      workTasksAvailable?: boolean;
+    }
+  | {
+      kind: "editor";
+      company?: Company;
+      customFieldsAvailable?: boolean;
+      workTasksAvailable?: boolean;
+      request: number;
+    }
   | { kind: "start" | "loading" | "opening" | "missing" | "denied" | "uncertain" }
   | { kind: "error"; id?: string };
 
@@ -781,6 +795,7 @@ export function CompanyDirectory() {
       kind: "editor",
       company: record,
       customFieldsAvailable: view.customFieldsAvailable,
+      workTasksAvailable: view.workTasksAvailable,
       request: ++version.current,
     });
   }
@@ -949,6 +964,7 @@ export function CompanyDirectory() {
                 company: saved,
                 canWrite: true,
                 customFieldsAvailable: view.customFieldsAvailable,
+                workTasksAvailable: view.workTasksAvailable,
               });
           }}
           onUncertain={() => {
@@ -1008,6 +1024,14 @@ export function CompanyDirectory() {
             onDenied={deny}
             enabled={Boolean(view.customFieldsAvailable)}
           />
+          {view.workTasksAvailable ? (
+            <WorkTasks
+              key={view.company.id}
+              target={{ type: "company", id: view.company.id }}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
           <CompanyContacts companyId={view.company.id} canWrite={view.canWrite} onDenied={deny} />
         </>
       ) : null}

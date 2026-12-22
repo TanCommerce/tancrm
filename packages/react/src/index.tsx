@@ -4,6 +4,7 @@ import { ContactMerge } from "./contact-merge.tsx";
 import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
 import { ContactTimeline } from "./contact-timeline.tsx";
+import { WorkTasks } from "./work-tasks.tsx";
 import { ContactAttachments } from "./contact-attachments.tsx";
 
 import { ContactSegments } from "./contact-segments.tsx";
@@ -83,6 +84,7 @@ type View =
       contactMergeAvailable?: boolean;
       contactTimelineAvailable?: boolean;
       contactAttachmentsAvailable?: boolean;
+      workTasksAvailable?: boolean;
       contactTagsAvailable?: boolean;
       emailFreeAllowed?: boolean;
       canAssignOwner?: boolean;
@@ -619,6 +621,14 @@ export function ContactDirectory() {
             <ContactTimeline
               key={view.person.id}
               contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
+          {view.workTasksAvailable ? (
+            <WorkTasks
+              key={view.person.id}
+              target={{ type: "contact", id: view.person.id }}
               canWrite={view.canWrite}
               onDenied={deny}
             />
