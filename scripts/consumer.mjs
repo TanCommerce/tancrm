@@ -1,3 +1,4 @@
+import { verifyPackedApi } from "./consumer-api.mjs";
 import { verifyPackedStore } from "./consumer-store.mjs";
 import { verifyPackedPortability } from "./consumer-portability.mjs";
 import { verifyPackedIdentity } from "./consumer-identity.mjs";
@@ -694,6 +695,7 @@ try {
   await closeStore();
   start(true);
   await verifyPackedWorkflows({ post, server });
+  await verifyPackedApi({ post, server });
   await closeStore();
   start();
   await verifyPackedIdentity({
