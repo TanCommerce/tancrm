@@ -2,6 +2,7 @@ import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { DocumentIndex } from "@tanstack/cms-core/storage";
 import { z } from "zod";
+import { getStatusSettings } from "./status-settings.ts";
 import {
   contactListPreferencesCollection,
   contactListPreferencesInput,
@@ -43,7 +44,9 @@ export async function getContactListPreferences(siteId: string, actor: string) {
   const record = await (
     await getStorage()
   ).getDocument(collection, await preferenceId(siteId, actor));
-  return record && !record.deletedAt ? view(record.doc, siteId, actor) : defaults();
+  if (record && !record.deletedAt) return view(record.doc, siteId, actor);
+  const display = (await getStatusSettings(siteId)).display;
+  return display ? { ...display, revision: 0 } : defaults();
 }
 export async function saveContactListPreferences(
   siteId: string,

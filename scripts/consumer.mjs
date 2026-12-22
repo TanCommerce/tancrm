@@ -283,6 +283,17 @@ try {
     (await post("tancrmGetContactMergeReceipt", { secondaryId: mergeSource.id })).revision,
     merged.revision,
   );
+  const statusSettings = await post("tancrmGetStatusSettings", {});
+  await post("tancrmUpdateStatusSettings", { ...statusSettings, defaultStatus: "customer" });
+  const defaulted = await post("tancrmCreateContact", {
+    name: "Packed Default Status",
+    email: "status-default@consumer.example.test",
+  });
+  assert.equal(defaulted.status, "customer");
+  await closeStore();
+  start();
+  assert.equal((await post("tancrmGetStatusSettings", {})).defaultStatus, "customer");
+  assert.equal((await post("tancrmGetContact", { id: defaulted.id })).status, "customer");
 } finally {
   await closeStore();
 }

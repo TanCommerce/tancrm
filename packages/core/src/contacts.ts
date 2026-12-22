@@ -3,7 +3,9 @@ import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/se
 import type { WhereClause } from "@tanstack/cms-core/storage";
 import { z } from "zod";
 import { contactListSort } from "./contact-list-model.ts";
-import { contactCollection, contactStatuses } from "./definition.ts";
+import { contactCollection } from "./definition.ts";
+import { statusKey, statusSettingsCollection } from "./status-model.ts";
+import { getStatusSettings } from "./status-settings.ts";
 import {
   applyCustomFieldValues,
   lockCustomCollections,
@@ -22,7 +24,7 @@ const validContactEmail = z.string().trim().toLowerCase().max(254).pipe(z.email(
 export const contactFields = {
   name: z.string().trim().min(1).max(160),
   email: z.union([validContactEmail, z.string().trim().length(0)]),
-  status: z.enum(contactStatuses),
+  status: statusKey,
   address1: addressText(200),
   address2: addressText(200),
   city: addressText(120),
@@ -101,6 +103,8 @@ export async function searchContacts(
   { query, status, sort, offset, limit }: z.output<typeof searchInput>,
   siteId?: string,
 ) {
+  if (status && !(await getStatusSettings(siteId)).statuses.some((s) => s.key === status))
+    throw new CmsError("Unknown contact status.", "BAD_REQUEST");
   const where: WhereClause[] = [];
   where.push({
     or: [
@@ -191,7 +195,7 @@ export async function bindLegacyContactToSite(
 }
 
 export async function saveContact(
-  details: Details,
+  details: Omit<Details, "status"> & { status?: string },
   actor: string,
   edit?: { id: string; revision: number },
   siteId?: string,
@@ -214,15 +218,15 @@ export async function saveContact(
         "STORAGE_CAPABILITY_MISSING",
       );
     // Serialize the identity check with the commit, even if a host skipped a unique index.
-    if (customFields) {
-      if (!siteId)
-        throw new CmsError("A CRM site is required for custom fields.", "NOT_CONFIGURED");
-      await lockCustomCollections(tx, [
-        collection,
-        customFieldConfigurationCollection.name,
-        customFieldValueCollection.name,
-      ]);
-    } else await tx.lockCollection(collection);
+    if (customFields && !siteId)
+      throw new CmsError("A CRM site is required for custom fields.", "NOT_CONFIGURED");
+    await lockCustomCollections(tx, [
+      collection,
+      statusSettingsCollection.name,
+      ...(customFields
+        ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
+        : []),
+    ]);
     const id = edit?.id ?? crypto.randomUUID();
     let current: Awaited<ReturnType<typeof tx.getDocument>> = null;
     if (edit) {
@@ -240,7 +244,16 @@ export async function saveContact(
       throw new CmsError("A primary email is required.", "VALIDATION_FAILED");
     if (!details.email && (!siteId || (current && current.doc.siteId !== siteId)))
       throw new CmsError("Bind the contact to a CRM site before removing its email.", "NOT_FOUND");
-    const nextDetails: Details = { ...details };
+    const settings = await getStatusSettings(siteId, tx);
+    const status =
+      details.status ??
+      (typeof current?.doc.status === "string" ? current.doc.status : settings.defaultStatus);
+    if (
+      status !== current?.doc.status &&
+      !settings.statuses.some((s) => s.key === status && s.active)
+    )
+      throw new CmsError("Choose an active contact status.", "BAD_REQUEST");
+    const nextDetails: Details = { ...details, status };
     if (edit && current) {
       for (const field of addressFieldNames) {
         if (nextDetails[field] === undefined && typeof current.doc[field] === "string") {

@@ -7,6 +7,7 @@ import type {
   WhereClause,
 } from "@tanstack/cms-core/storage";
 import { z } from "zod";
+import { statusKey } from "./status-model.ts";
 import { contactCollection } from "./definition.ts";
 import {
   applyCustomFieldValues,
@@ -62,7 +63,7 @@ function contactSummary(id: string, doc: Record<string, unknown>) {
       id: z.uuid(),
       name: z.string(),
       email: z.string(),
-      status: z.enum(["lead", "customer"]),
+      status: statusKey,
     })
     .parse({ id, name: doc.name, email: doc.email, status: doc.status });
 }

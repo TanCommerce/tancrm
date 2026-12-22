@@ -5,7 +5,7 @@ export const contact = z.object({
   name: z.string(),
   email: z.string(),
   aliases: z.array(z.string()).max(50).optional(),
-  status: z.enum(["lead", "customer"]),
+  status: z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/),
   address1: z.string().optional(),
   address2: z.string().optional(),
   city: z.string().optional(),
@@ -24,9 +24,38 @@ export const contact = z.object({
   revision: z.int().positive(),
 });
 export type Contact = z.infer<typeof contact>;
+export const statusSettings = z.object({
+  statuses: z.array(z.object({ key: z.string(), label: z.string(), active: z.boolean() })),
+  display: z
+    .object({
+      columns: z.array(z.enum(["name", "email", "status"])),
+      sort: z.object({
+        field: z.enum(["id", "name", "email", "status"]),
+        dir: z.enum(["asc", "desc"]),
+      }),
+    })
+    .optional(),
+  defaultStatus: z.string(),
+  revision: z.int().nonnegative(),
+});
+export type StatusSettings = z.infer<typeof statusSettings>;
+export const defaultStatusSettings: StatusSettings = {
+  statuses: [
+    { key: "lead", label: "Lead", active: true },
+    { key: "customer", label: "Customer", active: true },
+    { key: "refused", label: "Refused", active: true },
+    { key: "cancelled-customer", label: "Cancelled by Customer", active: true },
+    { key: "cancelled-pre-quote", label: "Cancelled by Us (Pre-Quote)", active: true },
+    { key: "cancelled-post-quote", label: "Cancelled by Us (Post-Quote)", active: true },
+  ],
+  defaultStatus: "lead",
+  revision: 0,
+  display: { columns: ["name", "email", "status"], sort: { field: "id", dir: "asc" } },
+};
 export const results = z.object({ items: z.array(contact).max(100), hasMore: z.boolean() });
 export const access = z.object({
   canWrite: z.boolean(),
+  statusSettings: statusSettings.optional(),
   companiesDisabled: z.boolean().optional(),
   contactMergeAvailable: z.boolean().optional(),
   contactListAvailable: z.boolean().optional(),
@@ -94,7 +123,7 @@ export const contactLink = z.object({
   id: z.uuid(),
   name: z.string(),
   email: z.string(),
-  status: z.enum(["lead", "customer"]),
+  status: z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/),
 });
 export const contactLinks = z.object({
   items: z.array(contactLink).max(100),
