@@ -265,6 +265,10 @@ Set `allowEmailFreeContacts: true` on the trusted host configuration with `resol
 
 Configure `resolveContactOwnerId` alongside `resolveSiteId` to enable staff assignment. The host must resolve the supplied reference to a stable active staff ID and verify that the current actor may assign that staff member at the site. Return undefined for an ineligible target. The operation requires current read and write grants and the contact revision. Passing a null reference clears ownership. Assignment provides no additional access or marketing consent.
 
+## Contact merging
+
+Open a primary contact and choose **Merge contact** to find a duplicate and review the proposed changes. Confirmation checks both revisions and the preview state. The primary keeps existing values and receives eligible blank-field fills. Company links are consolidated. Source identity links and portal grants are revoked, and consent and activity remain attributed to the source. A private receipt preserves the source snapshot and relationship provenance. After an interrupted confirmation, check the receipt before retrying.
+
 ## Contact list preferences
 
 With a trusted site resolver, staff can save their own contact directory columns and sort order. Name remains visible. The allowed fields are name, primary email and status. Sorting occurs before pagination, with stable storage ordering for ties. Preference writes require both staff grants and the current revision.

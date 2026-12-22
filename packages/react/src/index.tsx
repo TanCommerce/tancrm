@@ -1,3 +1,4 @@
+import { ContactMerge } from "./contact-merge.tsx";
 import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
 import { DeleteContact } from "./delete-contact.tsx";
@@ -53,6 +54,7 @@ type View =
     }
   | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
+  | { kind: "merge"; person: Contact; request: number }
   | { kind: "diagnostics" }
   | { kind: "uncertain" | "loading" | "opening" | "missing" | "denied" | "start" }
   | { kind: "error"; id?: string }
@@ -60,6 +62,7 @@ type View =
       kind: "detail";
       person: Contact;
       canWrite: boolean;
+      contactMergeAvailable?: boolean;
       emailFreeAllowed?: boolean;
       canAssignOwner?: boolean;
       customFieldsAvailable?: boolean;
@@ -369,9 +372,21 @@ export function ContactDirectory() {
           </button>
         ) : null}
         {view.kind === "detail" && view.canWrite ? (
-          <button ref={action} className="tc-primary" onClick={() => edit(view.person)}>
-            Edit contact
-          </button>
+          <>
+            <button ref={action} className="tc-primary" onClick={() => edit(view.person)}>
+              Edit contact
+            </button>
+            {view.contactMergeAvailable ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setView({ kind: "merge", person: view.person, request: ++version.current })
+                }
+              >
+                Merge contact
+              </button>
+            ) : null}
+          </>
         ) : null}
       </div>
       {view.kind === "editor" ? (
@@ -396,6 +411,14 @@ export function ContactDirectory() {
           onUncertain={() => {
             if (view.request === version.current) setView({ kind: "uncertain" });
           }}
+        />
+      ) : null}
+      {view.kind === "merge" ? (
+        <ContactMerge
+          primary={view.person}
+          onCancel={() => void load(filter, view.person.id)}
+          onDone={() => void load(filter, view.person.id)}
+          onDenied={deny}
         />
       ) : null}
       {view.kind === "diagnostics" ? (
