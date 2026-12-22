@@ -7,7 +7,7 @@
     "check": "vp check",
     "test": "vp run -r test",
     "build": "vp run -r build",
-    "ready": "pnpm run build && pnpm run build:host && vp check && vp run -r test && pnpm run test:hygiene && pnpm run test:publint && node scripts/check-build.mjs",
+    "ready": "pnpm run build && pnpm run build:host && vp check && vp run -r test && pnpm run test:hygiene && pnpm run test:publint && node scripts/check-build.mjs && pnpm run test:dts",
     "test:browser": "pnpm run build && pnpm run build:host && playwright test",
     "build:host": "pnpm --dir tests/host exec vp build",
     "changeset": "changeset",
@@ -15,10 +15,13 @@
     "test:sherif": "sherif --ignore-rule root-package-dependencies",
     "test:knip": "knip --no-progress",
     "test:publint": "publint packages/core --strict && publint packages/react --strict",
-    "test:hygiene": "pnpm run test:sherif && pnpm run test:knip && pnpm run test:parity-baseline && pnpm run test:parity-review",
+    "test:hygiene": "pnpm run test:sherif && pnpm run test:knip && pnpm run test:parity-baseline && pnpm run test:parity-review && pnpm run test:docs && pnpm run test:quality-scripts",
     "test:parity-baseline": "node scripts/check-parity-baseline.mjs",
     "test:parity-review": "node --test scripts/check-parity-review.test.mjs && node scripts/check-parity-review.mjs",
-    "parity:release-gate": "node scripts/check-parity-review.mjs --require-release"
+    "parity:release-gate": "node scripts/check-parity-review.mjs --require-release",
+    "test:docs": "node scripts/verify-links.mjs",
+    "test:dts": "node scripts/scan-dangling-dts.mjs",
+    "test:quality-scripts": "node --test scripts/workspace-quality.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
