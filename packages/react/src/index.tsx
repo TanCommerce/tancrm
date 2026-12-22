@@ -1,3 +1,4 @@
+import { ContactCsv } from "./contact-csv.tsx";
 import { ContactPortalGrants } from "./portal-grants.tsx";
 export { ClientPortal } from "./client-portal.tsx";
 import { CRMReports } from "./reports.tsx";
@@ -58,6 +59,7 @@ type Page = {
   hasMore: boolean;
   canWrite: boolean;
   reportsAvailable?: boolean;
+  contactCsvAvailable?: boolean;
   contactListAvailable?: boolean;
   contactSegmentsAvailable?: boolean;
   leadFormsAvailable?: boolean;
@@ -90,6 +92,7 @@ type View =
       request: number;
     }
   | { kind: "reports" }
+  | { kind: "contact-csv"; canWrite: boolean }
   | { kind: "feature-controls" }
   | { kind: "segments"; canWrite: boolean }
   | { kind: "lead-forms"; canWrite: boolean }
@@ -441,6 +444,17 @@ export function ContactDirectory() {
             </button>
           </>
         ) : null}
+        {view.kind === "list" && view.contactCsvAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "contact-csv", canWrite: view.canWrite });
+            }}
+          >
+            Contact CSV
+          </button>
+        ) : null}
         {view.kind === "list" && view.reportsAvailable ? (
           <button
             type="button"
@@ -571,6 +585,9 @@ export function ContactDirectory() {
             if (view.request === version.current) setView({ kind: "uncertain" });
           }}
         />
+      ) : null}
+      {view.kind === "contact-csv" ? (
+        <ContactCsv canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
       {view.kind === "reports" ? (
         <CRMReports onClose={() => void load(filter)} onDenied={deny} />

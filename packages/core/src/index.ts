@@ -1,3 +1,4 @@
+import { preflightInput, exportInput, preflightSiteCsv, exportContactCsv } from "./contact-csv.ts";
 import { portalPolicyCollection, portalPolicyInput } from "./portal-policy-model.ts";
 import { getPortalPolicy, updatePortalPolicy } from "./portal-policy.ts";
 import {
@@ -909,6 +910,31 @@ export function tancrm(options: TancrmOptions) {
       },
     }),
     defineOp({
+      name: "tancrmPreflightCsv",
+      method: "POST",
+      access: "content.read",
+      description: "Validate mapped contact CSV rows without writing contacts.",
+      input: preflightInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          statusSettingsCollection.name,
+        ]);
+        return preflightSiteCsv(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmExportCsv",
+      method: "POST",
+      access: "content.read",
+      description: "Export selected private contact fields as spreadsheet-safe CSV.",
+      input: exportInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", segmentDataCollections);
+        return exportContactCsv(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
       name: "tancrmListSegments",
       method: "POST",
       access: "content.read",
@@ -1588,6 +1614,9 @@ export function tancrm(options: TancrmOptions) {
             ? { contactTagsAvailable: true }
             : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
+          ...(options.resolveSiteId && collectionsAvailable(ctx, segmentDataCollections)
+            ? { contactCsvAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
             : {}),
