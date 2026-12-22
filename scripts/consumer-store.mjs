@@ -26,6 +26,10 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
     name: "Store buyer B",
     email: "store-b@consumer.example.test",
   });
+  const c = await post("tancrmCreateContact", {
+    name: "Store buyer C",
+    email: "store-c@consumer.example.test",
+  });
   const product = await post("tancrmSaveContactTag", {
     label: "Packed store product",
     revision: 0,
@@ -38,6 +42,7 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
   for (const [subject, contactId] of [
     ["account-a", a.id],
     ["account-b", b.id],
+    ["account-c", c.id],
   ]) {
     await post("tancrmBindStoreIdentity", {
       id: connection.id,
@@ -91,6 +96,17 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
     coupons: ["promo"],
     billingAddress: { city: "New", address1: "Street" },
     shippingAddress: { city: "Shipping" },
+    settlements: [
+      {
+        externalId: "capture-a",
+        amountMinor: 6000,
+        feeMinor: 100,
+        taxMinor: 0,
+        discountMinor: 0,
+        occurredAt: "2026-01-01T00:00:00.000Z",
+        refunds: [],
+      },
+    ],
     invoicePricing: {
       currency: "USD",
       lines: [{ label: "Item", kind: "item", quantity: "1", unitMinor: 6000, taxBps: 0 }],
@@ -100,13 +116,45 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
   const conflict = {
     ...event,
     eventId: "conflict",
+    settlements: undefined,
     orderId: "order-conflict",
     subject: "unknown",
     email: a.email,
   };
   assert.equal((await adapter.receiveEvent(request(conflict))).state, "pending");
   const progress = await adapter.getProgress();
-  const page = { scanId: progress.scanId, cursor: null, nextCursor: "next", events: [event] };
+  const eur = {
+    ...event,
+    eventId: "paid-c",
+    orderId: "order-c",
+    subject: "account-c",
+    currency: "EUR",
+    totalMinor: 2000,
+    products: [],
+    coupons: [],
+    invoicePricing: {
+      currency: "EUR",
+      lines: [{ label: "Item", kind: "item", quantity: "1", unitMinor: 2000, taxBps: 0 }],
+    },
+    settlements: [
+      {
+        externalId: "capture-c",
+        amountMinor: 2000,
+        feeMinor: 0,
+        taxMinor: 0,
+        discountMinor: 0,
+        occurredAt: "2026-01-01T00:00:00.000Z",
+        refunds: [],
+      },
+    ],
+  };
+  const page = { scanId: progress.scanId, cursor: null, nextCursor: "next", events: [event, eur] };
+  // A conflicting second event interrupts the page after the first committed effect.
+  await assert.rejects(
+    adapter.receivePage(request({ ...page, events: [event, { ...event, status: "cancelled" }] })),
+  );
+  assert.equal(await adapter.getCheckpoint(), null);
+  await restart();
   assert.equal((await adapter.receivePage(request(page))).cursor, "next");
   assert.equal((await adapter.receivePage(request(page))).replayed, true);
   await restart();
@@ -126,11 +174,22 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
   assert.equal(contact.address1, "Street");
   assert.equal(contact.secondaryCity, "");
   const orders = await post("tancrmListStoreOrders", { id: connection.id });
-  assert.equal(orders.length, 1);
-  assert.equal(orders[0].contactId, a.id);
-  assert.ok(orders[0].invoiceId);
-  assert.equal((await post("tancrmGetInvoice", { id: orders[0].invoiceId })).state, "issued");
+  assert.equal(orders.length, 2);
+  const orderA = orders.find((o) => o.orderId === "order-a");
+  const orderC = orders.find((o) => o.orderId === "order-c");
+  assert.equal(orderA.contactId, a.id);
+  assert.equal(orderC.contactId, c.id);
+  assert.ok(orderA.invoiceId);
+  assert.ok(orderC.invoiceId);
+  const euroLedger = await post("tancrmGetInvoiceLedger", { id: orderC.invoiceId });
+  assert.equal(euroLedger.balance.currency, "EUR");
+  assert.equal(euroLedger.balance.appliedMinor, 2000);
+  assert.equal((await post("tancrmGetInvoice", { id: orderA.invoiceId })).state, "issued");
   assert.equal((await post("tancrmListInvoices", { contactId: a.id })).items.length, 1);
+  assert.equal(
+    (await post("tancrmGetInvoiceLedger", { id: orderA.invoiceId })).balance.appliedMinor,
+    6000,
+  );
   const segment = await post("tancrmPreviewSegment", {
     definition: {
       mode: "all",
@@ -140,8 +199,8 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
     },
   });
   assert.deepEqual(
-    segment.items.map((item) => item.id),
-    [a.id],
+    segment.items.map((item) => item.id).toSorted((x, y) => x.localeCompare(y)),
+    [a.id, c.id].toSorted((x, y) => x.localeCompare(y)),
   );
   const zero = await post("tancrmPreviewSegment", {
     definition: {
@@ -164,16 +223,43 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
     assert.equal(
       (
         await adapter.receiveEvent(
-          request({ ...event, eventId, version, lifecycle, refundedMinor }),
+          request({
+            ...event,
+            eventId,
+            version,
+            lifecycle,
+            refundedMinor,
+            settlements: [
+              {
+                ...event.settlements[0],
+                refunds: [
+                  {
+                    externalId: "refund-a",
+                    amountMinor: 1000,
+                    feeReturnedMinor: 25,
+                    taxReversedMinor: 0,
+                    discountReversedMinor: 0,
+                    occurredAt: "2026-01-02T00:00:00.000Z",
+                  },
+                ],
+              },
+            ],
+          }),
         )
       ).state,
       "applied",
     );
-    const invoice = await post("tancrmGetInvoice", { id: orders[0].invoiceId });
+    const invoice = await post("tancrmGetInvoice", { id: orderA.invoiceId });
     assert.equal(
       invoice.state,
       lifecycle === "trash" || lifecycle === "delete" ? "deleted" : "issued",
     );
+    const ledger = await post("tancrmGetInvoiceLedger", { id: orderA.invoiceId });
+    assert.equal(ledger.balance.appliedMinor, 5000);
+    assert.equal(ledger.balance.feeMinor, 75);
+    assert.equal(ledger.balance.netMinor, 4925);
+    assert.equal(ledger.receipts.length, 1);
+    assert.equal(ledger.reversals.length, 1);
   }
   assert.equal(
     (await adapter.receiveEvent(request({ ...event, eventId: "late", version: 99 }))).state,

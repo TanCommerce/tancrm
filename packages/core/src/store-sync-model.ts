@@ -46,6 +46,27 @@ export const defaultStoreMapping = {
   productTags: {},
   couponTags: {},
 };
+// Only a host verifier with settlement authority may supply this cumulative evidence.
+const storeSettlement = z.strictObject({
+  externalId: key,
+  amountMinor: z.int().positive().max(Number.MAX_SAFE_INTEGER),
+  feeMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  taxMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  discountMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  occurredAt: z.iso.datetime({ offset: true }),
+  refunds: z
+    .array(
+      z.strictObject({
+        externalId: key,
+        amountMinor: z.int().positive().max(Number.MAX_SAFE_INTEGER),
+        feeReturnedMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+        taxReversedMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+        discountReversedMinor: z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+        occurredAt: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .max(100),
+});
 export const storeEventInput = z
   .strictObject({
     eventId: key,
@@ -64,8 +85,56 @@ export const storeEventInput = z
     billingAddress: storeAddress.optional(),
     shippingAddress: storeAddress.optional(),
     invoicePricing: invoiceCalculationInput.optional(),
+    settlements: z.array(storeSettlement).max(50).optional(),
   })
-  .refine((e) => e.refundedMinor <= e.totalMinor, "Refund exceeds order total.");
+  .refine((e) => e.refundedMinor <= e.totalMinor, "Refund exceeds order total.")
+  .superRefine((event, ctx) => {
+    if (!event.settlements) return;
+    const captures = new Set<string>();
+    const refunds = new Set<string>();
+    let captured = 0n,
+      refunded = 0n;
+    for (const settlement of event.settlements) {
+      if (captures.has(settlement.externalId))
+        ctx.addIssue({ code: "custom", message: "Duplicate capture." });
+      captures.add(settlement.externalId);
+      captured += BigInt(settlement.amountMinor);
+      let reversed = 0n,
+        fees = 0n,
+        taxes = 0n,
+        discounts = 0n;
+      if (
+        settlement.feeMinor > settlement.amountMinor ||
+        settlement.taxMinor > settlement.amountMinor
+      )
+        ctx.addIssue({ code: "custom", message: "Invalid capture breakdown." });
+      for (const refund of settlement.refunds) {
+        if (
+          refunds.has(refund.externalId) ||
+          Date.parse(refund.occurredAt) < Date.parse(settlement.occurredAt)
+        )
+          ctx.addIssue({ code: "custom", message: "Invalid refund evidence." });
+        refunds.add(refund.externalId);
+        reversed += BigInt(refund.amountMinor);
+        fees += BigInt(refund.feeReturnedMinor);
+        taxes += BigInt(refund.taxReversedMinor);
+        discounts += BigInt(refund.discountReversedMinor);
+        if (refund.taxReversedMinor > refund.amountMinor)
+          ctx.addIssue({ code: "custom", message: "Invalid refund tax." });
+      }
+      if (
+        fees > BigInt(settlement.feeMinor) ||
+        taxes > BigInt(settlement.taxMinor) ||
+        discounts > BigInt(settlement.discountMinor)
+      )
+        ctx.addIssue({ code: "custom", message: "Refund breakdown exceeds capture." });
+      if (reversed > BigInt(settlement.amountMinor))
+        ctx.addIssue({ code: "custom", message: "Refund exceeds capture." });
+      refunded += reversed;
+    }
+    if (captured > BigInt(event.totalMinor) || refunded !== BigInt(event.refundedMinor))
+      ctx.addIssue({ code: "custom", message: "Settlement totals do not match the order." });
+  });
 export const storePageInput = z
   .strictObject({
     scanId: z.uuid(),
