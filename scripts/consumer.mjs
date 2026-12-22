@@ -38,6 +38,7 @@ function start() {
       tancrm({
         authorize: ({ userId }) => userId === "local-test",
         resolveSiteId: () => "consumer-site",
+        allowEmailFreeContacts: true,
       }),
     ],
   });
@@ -58,6 +59,7 @@ try {
   start();
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
+    emailFreeAllowed: true,
     customFieldsAvailable: true,
   });
   const saved = await post("tancrmCreateContact", {
@@ -65,6 +67,10 @@ try {
     email: "consumer@example.test",
   });
   assert.equal(saved.status, "lead");
+  const emptyA = await post("tancrmCreateContact", { name: "No email A" });
+  const emptyB = await post("tancrmCreateContact", { name: "No email B", email: "" });
+  assert.notEqual(emptyA.id, emptyB.id);
+  assert.equal(emptyA.email, "");
   const addressContact = await post("tancrmCreateContact", {
     name: "Packed Address Contact",
     email: "address-consumer@example.test",
@@ -196,6 +202,7 @@ try {
   );
   await closeStore();
   start();
+  assert.equal((await post("tancrmGetContact", { id: emptyA.id })).email, "");
   assert.deepEqual(await post("tancrmGetContact", { id: saved.id }), saved);
   assert.deepEqual(
     await post("tancrmGetCustomFieldValues", { ownerType: "contact", ownerId: fieldContact.id }),

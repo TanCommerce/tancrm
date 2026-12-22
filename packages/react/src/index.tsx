@@ -29,6 +29,7 @@ type Page = {
   items: Contact[];
   hasMore: boolean;
   canWrite: boolean;
+  emailFreeAllowed?: boolean;
   customFieldsAvailable?: boolean;
   settings: ContactAddressSettings;
 };
@@ -37,6 +38,7 @@ type View =
   | {
       kind: "editor";
       person?: Contact;
+      emailFreeAllowed?: boolean;
       settings: ContactAddressSettings;
       customFieldsAvailable?: boolean;
       request: number;
@@ -49,6 +51,7 @@ type View =
       kind: "detail";
       person: Contact;
       canWrite: boolean;
+      emailFreeAllowed?: boolean;
       customFieldsAvailable?: boolean;
       settings: ContactAddressSettings;
     };
@@ -278,6 +281,7 @@ export function ContactDirectory() {
       person,
       settings: view.settings,
       customFieldsAvailable: view.customFieldsAvailable,
+      emailFreeAllowed: view.emailFreeAllowed,
       request: ++version.current,
     });
   }
@@ -343,6 +347,7 @@ export function ContactDirectory() {
       {view.kind === "editor" ? (
         <Editor
           person={view.person}
+          emailFreeAllowed={view.emailFreeAllowed}
           customFieldsAvailable={view.customFieldsAvailable}
           secondAddressEnabled={view.settings.secondAddressEnabled}
           secondAddressLabel={view.settings.secondAddressLabel}
@@ -353,14 +358,7 @@ export function ContactDirectory() {
           onReload={() => void load(filter, view.person?.id)}
           onDenied={deny}
           onSaved={(person) => {
-            if (view.request === version.current)
-              setView({
-                kind: "detail",
-                person,
-                canWrite: true,
-                settings: view.settings,
-                customFieldsAvailable: view.customFieldsAvailable,
-              });
+            if (view.request === version.current) void load(filter, person.id);
           }}
           onMissing={() => {
             if (view.request === version.current) setView({ kind: "missing" });
@@ -428,7 +426,7 @@ export function ContactDirectory() {
         <>
           <dl className="tc-profile">
             <dt>Primary email</dt>
-            <dd>{view.person.email}</dd>
+            <dd>{view.person.email || "No primary email"}</dd>
             {view.person.aliases?.length ? (
               <>
                 <dt>Email aliases</dt>
