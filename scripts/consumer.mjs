@@ -107,6 +107,7 @@ try {
     contactMailConfigured: true,
     eventMailTemplatesAvailable: true,
     proposalTemplatesAvailable: true,
+    proposalDraftsAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,
@@ -343,6 +344,19 @@ try {
     name: "Packed Default Status",
     email: "status-default@consumer.example.test",
   });
+  const draftPricing = {
+    currency: "USD",
+    lines: [{ label: "Design", kind: "item", quantity: "2", unitMinor: 100, taxBps: 1000 }],
+  };
+  const draft = await post("tancrmSaveProposalDraft", {
+    key: crypto.randomUUID(),
+    contactId: defaulted.id,
+    template: { id: proposalExample.id, revision: proposalExample.revision },
+    pricing: draftPricing,
+  });
+  assert.equal(draft.total.totalMinor, 220);
+  assert.equal((await post("tancrmGetProposalDraft", { id: draft.id })).revision, 1);
+
   assert.equal(defaulted.status, "customer");
   const tag = await post("tancrmSaveContactTag", { label: "Packed tag", revision: 0 });
   await post("tancrmSetContactTags", { contactId: defaulted.id, revision: 0, tagIds: [tag.id] });

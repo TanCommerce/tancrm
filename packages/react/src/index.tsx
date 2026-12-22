@@ -1,3 +1,4 @@
+import { ProposalDrafts } from "./proposal-drafts.tsx";
 import { ProposalTemplates } from "./proposal-templates.tsx";
 import { EventMailTemplates } from "./event-mail-templates.tsx";
 import { ContactMail } from "./contact-mail.tsx";
@@ -56,6 +57,7 @@ type Page = {
   contactSegmentsAvailable?: boolean;
   leadFormsAvailable?: boolean;
   eventMailTemplatesAvailable?: boolean;
+  proposalDraftsAvailable?: boolean;
   proposalTemplatesAvailable?: boolean;
   incomingReviewAvailable?: boolean;
   statusSettings?: StatusSettings;
@@ -102,6 +104,7 @@ type View =
       contactMailAvailable?: boolean;
       contactMailConfigured?: boolean;
       eventMailTemplatesAvailable?: boolean;
+      proposalDraftsAvailable?: boolean;
       proposalTemplatesAvailable?: boolean;
       contactAttachmentsAvailable?: boolean;
       workTasksAvailable?: boolean;
@@ -718,6 +721,14 @@ export function ContactDirectory() {
           ) : null}
           {view.contactMailSuppressionAvailable ? (
             <ContactMailSuppression
+              key={view.person.id}
+              contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
+          {view.proposalDraftsAvailable ? (
+            <ProposalDrafts
               key={view.person.id}
               contactId={view.person.id}
               canWrite={view.canWrite}
