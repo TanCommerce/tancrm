@@ -543,8 +543,12 @@ export function tancrm(options: TancrmOptions) {
         const writable = await canWrite(ctx.session, userId);
         return {
           canWrite: writable,
-          ...(options.allowEmailFreeContacts && options.resolveSiteId ? { emailFreeAllowed: true } : {}),
-          ...(options.resolveContactOwnerId && options.resolveSiteId ? { canAssignOwner: writable } : {}),
+          ...(options.allowEmailFreeContacts && options.resolveSiteId
+            ? { emailFreeAllowed: true }
+            : {}),
+          ...(options.resolveContactOwnerId && options.resolveSiteId
+            ? { canAssignOwner: writable }
+            : {}),
           ...(options.resolveSiteId ? { customFieldsAvailable: customFieldsAvailable(ctx) } : {}),
         };
       },

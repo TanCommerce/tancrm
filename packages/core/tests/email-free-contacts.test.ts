@@ -120,7 +120,22 @@ it("blocks nonblank collisions, invalid aliases, unauthorized and stale writes",
 it("requires a site binding before clearing a legacy contact email", async () => {
   options.allowEmailFreeContacts = true;
   try {
-    const legacy = await saveContact({ name: "Legacy", email: "legacy-no-site@example.test", status: "lead" }, "fixture");
-    expect((await call("UpdateContact", { id: legacy.id, revision: legacy.revision, name: "Legacy", email: "", status: "lead" })).status).toBe(404);
-  } finally { options.allowEmailFreeContacts = false; }
+    const legacy = await saveContact(
+      { name: "Legacy", email: "legacy-no-site@example.test", status: "lead" },
+      "fixture",
+    );
+    expect(
+      (
+        await call("UpdateContact", {
+          id: legacy.id,
+          revision: legacy.revision,
+          name: "Legacy",
+          email: "",
+          status: "lead",
+        })
+      ).status,
+    ).toBe(404);
+  } finally {
+    options.allowEmailFreeContacts = false;
+  }
 });
