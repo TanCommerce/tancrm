@@ -9,7 +9,10 @@ test("staff can inspect and repeat environment checks by keyboard", async ({ pag
   const checks = page.getByRole("list", { name: "Environment checks" });
   await expect(checks.getByRole("listitem")).toHaveCount(4);
   await expect(checks).toContainText("CRM storage");
-  await page.getByRole("button", { name: "Run checks again" }).press("Enter");
+  await Promise.all([
+    page.waitForResponse((response) => response.url().includes("/ops/tancrmCheckEnvironment")),
+    page.getByRole("button", { name: "Run checks again" }).press("Enter"),
+  ]);
   await expect(checks.getByRole("listitem")).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await signIn(context, "submitter");
