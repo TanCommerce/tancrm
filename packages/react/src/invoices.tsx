@@ -1,3 +1,4 @@
+import { FinancialCustomFields } from "./custom-fields/editor.tsx";
 import { printDocument } from "./print-document.ts";
 import { ContactStatement, InvoiceReceipts } from "./receipt-ledger.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -174,6 +175,12 @@ export function ContactInvoices({
                 onDenied={onDenied}
               />
             )}
+            <FinancialCustomFields
+              ownerType="invoice"
+              ownerId={item.id}
+              canWrite={canWrite}
+              onDenied={onDenied}
+            />
             <details>
               <summary>View invoice</summary>
               <ul>

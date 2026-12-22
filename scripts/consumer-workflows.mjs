@@ -86,6 +86,35 @@ export async function verifyPackedWorkflows({ post, server }) {
     report.items.find((row) => row.contactId === contactId && row.currency === "USD").netMinor,
     3925,
   );
+  for (const [ownerType, ownerId] of [
+    ["quote", issued.id],
+    ["invoice", invoice.id],
+    ["transaction", receipt.id],
+  ]) {
+    await post("tancrmUpdateCustomFieldSettings", {
+      objectType: ownerType,
+      revision: 0,
+      fields: [
+        {
+          key: "private_ref",
+          label: "Private reference",
+          type: "text",
+          visibility: "visible",
+          state: "active",
+          position: 0,
+        },
+      ],
+    });
+    const before = await post("tancrmGetCustomFieldValues", { ownerType, ownerId });
+    const saved = await post("tancrmUpdateCustomFieldValues", {
+      ownerType,
+      ownerId,
+      ownerRevision: before.ownerRevision,
+      fields: [{ key: "private_ref", revision: 0, value: "packed-private-marker" }],
+    });
+    assert.equal(saved.fields[0].value, "packed-private-marker");
+    assert.equal(saved.ownerRevision, before.ownerRevision);
+  }
   const portalInvoice = await server.handleClientPortalRequest(
     request({ action: "invoice", id: invoice.id }),
     {
@@ -93,6 +122,7 @@ export async function verifyPackedWorkflows({ post, server }) {
     },
   );
   assert.equal(portalInvoice.status, 200);
+  assert.ok(!(await portalInvoice.text()).includes("packed-private-marker"));
   await post("tancrmRevokePortalGrant", { id: grant.id });
   const revoked = await server.handleClientPortalRequest(
     request({ action: "invoice", id: invoice.id }),
