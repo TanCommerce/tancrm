@@ -13,4 +13,4 @@ For each required outcome, record the reviewer, date, baseline revision, tested 
 3. Install the released artifacts into a clean consumer and repeat the applicable acceptance journeys, including an existing host upgrade. Record artifact identities, commands, results and exclusions.
 4. Obtain an independent release decision covering the versions, configurations, outcome decisions and limitations. Record deployment evidence separately for any deployment claim.
 
-The packages currently remain private. Changesets prepare versions and changelogs. Publication and release artifacts require an explicit release decision. Local tarballs and passing hosted checks do not establish released-package evidence.
+The [0.1.0 local candidate](candidates/0.1.0.md) records versioned artifact identities and clean-consumer verification. The packages currently remain private. Changesets prepare versions and changelogs. Publication and release artifacts require an explicit release decision. Local tarballs and passing hosted checks do not establish released-package evidence.
