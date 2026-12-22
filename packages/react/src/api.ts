@@ -65,6 +65,7 @@ export const access = z.object({
   eventMailTemplatesAvailable: z.boolean().optional(),
   proposalTemplatesAvailable: z.boolean().optional(),
   contactAttachmentsAvailable: z.boolean().optional(),
+  companyBusinessActivityAvailable: z.boolean().optional(),
   workTasksAvailable: z.boolean().optional(),
   leadFormsAvailable: z.boolean().optional(),
   incomingReviewAvailable: z.boolean().optional(),
