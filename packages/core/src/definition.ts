@@ -22,6 +22,9 @@ export const contactCollection = defineCollection({
   fields: [
     { name: "siteId", label: "Site", type: "text", access: privateField },
     { name: "name", label: "Name", type: "text", required: true, access: privateField },
+    { name: "ownerId", label: "Staff owner", type: "text", access: privateField },
+    { name: "ownerAssignedAt", label: "Owner assigned at", type: "datetime", access: privateField },
+    { name: "ownerAssignedBy", label: "Owner assigned by", type: "text", access: privateField },
     {
       name: "email",
       label: "Primary email",

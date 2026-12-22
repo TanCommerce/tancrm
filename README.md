@@ -256,3 +256,7 @@ Authorized staff can delete a site-bound contact at its current revision. The op
 ## Environment checks
 
 Open Contacts and choose **Environment checks**, or POST an empty object to `tancrmCheckEnvironment`. Current CMS and CRM read grants are required. The checks report authentication, site resolution, writable atomic Postgres capabilities and private webhook configuration using fixed messages. They do not read customer records, call providers or verify a deployment. Exclude CRM collections from CMS webhooks before enabling them.
+
+## Contact ownership
+
+Configure `resolveContactOwnerId` alongside `resolveSiteId` to enable staff assignment. The host must resolve the supplied reference to a stable active staff ID and verify that the current actor may assign that staff member at the site. Return undefined for an ineligible target. The operation requires current read and write grants and the contact revision. Passing a null reference clears ownership. Assignment provides no additional access or marketing consent.

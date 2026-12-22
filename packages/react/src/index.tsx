@@ -1,4 +1,6 @@
+import { ContactOwner } from "./contact-owner.tsx";
 import { DeleteContact } from "./delete-contact.tsx";
+
 import { Editor } from "./editor.tsx";
 import { EnvironmentChecks } from "./environment-checks.tsx";
 import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
@@ -29,6 +31,7 @@ type Page = {
   items: Contact[];
   hasMore: boolean;
   canWrite: boolean;
+  canAssignOwner?: boolean;
   customFieldsAvailable?: boolean;
   settings: ContactAddressSettings;
 };
@@ -49,6 +52,7 @@ type View =
       kind: "detail";
       person: Contact;
       canWrite: boolean;
+      canAssignOwner?: boolean;
       customFieldsAvailable?: boolean;
       settings: ContactAddressSettings;
     };
@@ -353,14 +357,7 @@ export function ContactDirectory() {
           onReload={() => void load(filter, view.person?.id)}
           onDenied={deny}
           onSaved={(person) => {
-            if (view.request === version.current)
-              setView({
-                kind: "detail",
-                person,
-                canWrite: true,
-                settings: view.settings,
-                customFieldsAvailable: view.customFieldsAvailable,
-              });
+            if (view.request === version.current) void load(filter, person.id);
           }}
           onMissing={() => {
             if (view.request === version.current) setView({ kind: "missing" });
@@ -464,6 +461,17 @@ export function ContactDirectory() {
               />
             ) : null}
           </dl>
+          <ContactOwner
+            key={view.person.id + ":" + view.person.revision}
+            person={view.person}
+            canAssign={Boolean(view.canWrite && view.canAssignOwner)}
+            onReload={() => void load(filter, view.person.id)}
+            onDenied={deny}
+            onUncertain={() => {
+              version.current++;
+              setView({ kind: "uncertain" });
+            }}
+          />
           <CustomFieldDisplay
             ownerType="contact"
             ownerId={view.person.id}

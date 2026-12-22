@@ -1,3 +1,4 @@
+import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
 import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
 import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
@@ -100,6 +101,14 @@ export interface TancrmOptions {
     siteId: string;
     contactId: string;
     principalRef: string;
+    request?: Request;
+  }) => string | undefined | Promise<string | undefined>;
+  /** Resolve an active staff member assignable by this actor at the site. */
+  resolveContactOwnerId?: (context: {
+    userId: string;
+    siteId: string;
+    contactId: string;
+    ownerRef: string;
     request?: Request;
   }) => string | undefined | Promise<string | undefined>;
   /** Verify stable source identity from the original staff request. */
@@ -237,6 +246,22 @@ export function tancrm(options: TancrmOptions) {
 
   const ops = [
     defineOp({
+      name: "tancrmSetContactOwner",
+      method: "POST",
+      access: "content.write",
+      description: "Assign or clear an eligible staff owner at the observed contact revision.",
+      input: setContactOwnerInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write");
+        const siteId = await staffSite(ctx, userId);
+        const resolver = options.resolveContactOwnerId;
+        if (!resolver) throw new CmsError("Staff owner assignment is unavailable.", "FORBIDDEN");
+        return setContactOwner(siteId, userId, input, async (ownerRef) =>
+          resolver({ userId, siteId, contactId: input.id, ownerRef, request: ctx.request }),
+        );
+      },
+    }),
+    defineOp({
       name: "tancrmCheckEnvironment",
       method: "POST",
       access: "content.read",
@@ -363,8 +388,12 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({}),
       async run(_input, ctx) {
         const userId = await staff(ctx, "read", [companyCollection.name]);
+        const writable = await canWrite(ctx.session, userId);
         return {
-          canWrite: await canWrite(ctx.session, userId),
+          canWrite: writable,
+          ...(options.resolveContactOwnerId && options.resolveSiteId
+            ? { canAssignOwner: writable }
+            : {}),
           customFieldsAvailable: customFieldsAvailable(ctx),
         };
       },
@@ -512,8 +541,12 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({}),
       async run(_input, ctx) {
         const userId = await staff(ctx, "read");
+        const writable = await canWrite(ctx.session, userId);
         return {
-          canWrite: await canWrite(ctx.session, userId),
+          canWrite: writable,
+          ...(options.resolveContactOwnerId && options.resolveSiteId
+            ? { canAssignOwner: writable }
+            : {}),
           ...(options.resolveSiteId ? { customFieldsAvailable: customFieldsAvailable(ctx) } : {}),
         };
       },
