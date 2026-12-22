@@ -18,5 +18,5 @@ or independent parity approval.
 
 The [retained candidate verifier](../../scripts/verify-retained-candidate.sh) also
 passed the same PostgreSQL 17.12 workflows using the 0.1.0 package tarballs
-recorded in the [candidate evidence](../candidates/0.1.0-verification-2.md). Set
+recorded in the [candidate evidence](../candidates/0.1.0-verification-3.md). Set
 `TANCRM_TEST_POSTGRES_URL` to include this check when repeating verification.
