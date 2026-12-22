@@ -40,6 +40,10 @@ try {
     "overrides:\n  '@tanstack/cms-core': " + JSON.stringify(cms("core")) + "\n",
   );
   copyFileSync(join(root, "scripts", "consumer.mjs"), join(work, "consumer.mjs"));
+  copyFileSync(
+    join(root, "scripts", "consumer-workflows.mjs"),
+    join(work, "consumer-workflows.mjs"),
+  );
   run("pnpm", ["install", "--ignore-scripts", "--prefer-offline"]);
   run("pnpm", ["peers", "check"]);
   run(process.execPath, ["consumer.mjs"]);

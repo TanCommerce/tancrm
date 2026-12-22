@@ -1,3 +1,4 @@
+import { verifyPackedWorkflows } from "./consumer-workflows.mjs";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
@@ -38,7 +39,7 @@ const { closeStore } = await import("@tanstack/cms-core/server");
 const { createPgliteStorage } = await import("@tanstack/cms-store-postgres/pglite");
 const { createCmsApiHandler } = await import("@tanstack/cms-api/http");
 
-function start() {
+function start(extended = false) {
   defineCms(defineCmsDefinition({ collections: [], plugins: [tancrmDefinition] }), {
     dataDir: resolve(".data"),
     storage: createPgliteStorage,
@@ -50,6 +51,13 @@ function start() {
         resolveSiteId: () => "consumer-site",
         resolveContactMailTransport: () => "packed-mail",
         allowEmailFreeContacts: true,
+        ...(extended
+          ? {
+              enableDocumentPdf: true,
+              resolvePortalPrincipalId: ({ principalRef }) =>
+                principalRef === "client-1" ? "packed-client-1" : undefined,
+            }
+          : {}),
         resolveTaskAssigneeId: ({ assigneeRef }) =>
           assigneeRef === "staff-a" ? "host:staff-a" : undefined,
         resolveContactOwnerId: ({ ownerRef }) =>
@@ -593,6 +601,9 @@ try {
   const refreshedSegment = await post("tancrmPreviewSavedSegment", { id: segment.id });
   assert.equal(refreshedSegment.segmentRevision, segment.revision);
   assert.equal(refreshedSegment.total, 1);
+  await closeStore();
+  start(true);
+  await verifyPackedWorkflows({ post, server });
 } finally {
   await closeStore();
 }
