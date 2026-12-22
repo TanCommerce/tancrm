@@ -96,3 +96,69 @@ test("staff configure revisioned store mappings", async ({ page, context }) => {
   await expect(section.getByRole("status")).toContainText("Mappings saved");
   expect((await op("GetStoreMapping", { id: connection.id })).productTags).toEqual({ sku: tag.id });
 });
+
+test("staff see one linked invoice through store lifecycle changes", async ({ page, context }) => {
+  await signIn(context, "writer");
+  const op = async (name: string, data: object) => {
+    const response = await context.request.post(origin + "/api/cms/v1/ops/tancrm" + name, {
+      headers: { origin },
+      data,
+    });
+    expect(response.status()).toBe(200);
+    return (await response.json()).result;
+  };
+  const controls = await op("GetFeatureControls", {});
+  await op("UpdateFeatureControls", {
+    key: "woo-sync",
+    enabled: true,
+    revision: controls.revision,
+  });
+  const suffix = crypto.randomUUID();
+  const contact = await op("CreateContact", {
+    name: "Invoice buyer",
+    email: "invoice-" + suffix + "@example.test",
+  });
+  const c = await op("CreateStoreConnection", {
+    name: "Invoice store",
+    evidence: "store-" + suffix,
+  });
+  await op("BindStoreIdentity", {
+    id: c.id,
+    subject: "buyer-" + suffix,
+    contactId: contact.id,
+    evidence: "proof-" + suffix,
+    attest: true,
+  });
+  const mapping = await op("GetStoreMapping", { id: c.id });
+  await op("SaveStoreMapping", { id: c.id, mapping: { ...mapping, createInvoice: true } });
+  const event = {
+    eventId: "paid-" + suffix,
+    orderId: "order-" + suffix,
+    subject: "buyer-" + suffix,
+    version: 1,
+    lifecycle: "active",
+    status: "completed",
+    currency: "USD",
+    totalMinor: 6000,
+    refundedMinor: 0,
+    invoicePricing: {
+      currency: "USD",
+      lines: [{ label: "Item", kind: "item", quantity: "1", unitMinor: 6000, taxBps: 0 }],
+    },
+  };
+  const send = (data: object) =>
+    context.request.post(origin + "/api/store-sync/" + c.id, {
+      headers: { authorization: "Bearer " + process.env.TANCRM_TEST_SESSION },
+      data,
+    });
+  expect(await (await send(event)).json()).toMatchObject({ state: "applied" });
+  expect(await (await send(event)).json()).toMatchObject({ replayed: true });
+  let invoices = (await op("ListInvoices", { contactId: contact.id })).items;
+  expect(invoices).toHaveLength(1);
+  expect(invoices[0].state).toBe("issued");
+  await send({ ...event, eventId: "trash-" + suffix, version: 2, lifecycle: "trash" });
+  invoices = (await op("ListInvoices", { contactId: contact.id })).items;
+  expect(invoices[0].state).toBe("deleted");
+  await page.goto("/staff/contacts");
+  await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
+});

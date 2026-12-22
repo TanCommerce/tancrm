@@ -1,3 +1,6 @@
+import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
+import { issueInvoice, setStoreInvoiceLifecycle } from "./invoices.ts";
+import { calculateInvoice } from "./invoice-calculation.ts";
 import { businessActivityCollection } from "./business-activity-model.ts";
 import { portalGrantCollection } from "./incoming-model.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
@@ -54,6 +57,8 @@ export const storeDataCollections = [
   contactCollection.name,
   identityLinkCollection.name,
   featureControlsCollection.name,
+  invoiceCollection.name,
+  invoiceSequenceCollection.name,
   businessActivityCollection.name,
   portalGrantCollection.name,
   portalPolicyCollection.name,
@@ -238,9 +243,60 @@ async function apply(
     state = "pending";
     reason = "missing-order";
   }
+  const invoiceId = existing?.doc.invoiceId ? z.uuid().parse(existing.doc.invoiceId) : undefined;
+  const mapping = mappingFor((await connection(tx, site, id)).doc);
+  const shouldIssue =
+    mapping.createInvoice &&
+    !invoiceId &&
+    (event.lifecycle === "active" || event.lifecycle === "recover") &&
+    (event.status === "processing" || event.status === "completed");
+  if (state === "applied" && invoiceId && existing) {
+    const previous = storeEventInput.parse(existing.doc.snapshot);
+    if (event.totalMinor !== previous.totalMinor) {
+      state = "pending";
+      reason = "invoiced-total-changed";
+    }
+  }
+  if (state === "applied" && shouldIssue) {
+    try {
+      const total = calculateInvoice(event.invoicePricing);
+      if (total.currency !== event.currency || total.totalMinor !== event.totalMinor) {
+        state = "pending";
+        reason = "invoice-pricing-mismatch";
+      }
+    } catch {
+      state = "pending";
+      reason = "invoice-pricing-required";
+    }
+  }
   if (state === "applied" && contactId) {
     await applyStoreMapping(tx, site, id, contactId, event, reviewed?.actor ?? "store-sync");
     const orderId = existing?.id ?? crypto.randomUUID();
+    const sourceRef = digest([site, id, event.orderId]);
+    let linkedInvoice = invoiceId;
+    if (shouldIssue) {
+      const invoice = await issueInvoice(
+        site,
+        reviewed?.actor ?? "store-sync",
+        {
+          key: crypto.randomUUID(),
+          contactId,
+          pricing: event.invoicePricing,
+        },
+        tx,
+        { ref: sourceRef, lifecycle: "active" },
+      );
+      linkedInvoice = invoice.id;
+    }
+    if (linkedInvoice)
+      await setStoreInvoiceLifecycle(
+        tx,
+        site,
+        linkedInvoice,
+        sourceRef,
+        event.lifecycle === "trash" || event.lifecycle === "delete" ? "deleted" : "active",
+        reviewed?.actor ?? "store-sync",
+      );
     await put(tx, orders.name, orderId, {
       siteId: site,
       connectionId: id,
@@ -249,6 +305,7 @@ async function apply(
       lifecycle: event.lifecycle,
       status: event.status,
       currency: event.currency,
+      ...(linkedInvoice ? { invoiceId: linkedInvoice } : {}),
       snapshot: event,
     });
   }
@@ -262,6 +319,16 @@ async function apply(
     reason,
     payload: event,
     ...(contactId ? { contactId } : {}),
+    ...(state === "applied"
+      ? {
+          effect: {
+            currency: event.currency,
+            refundDeltaMinor:
+              event.refundedMinor -
+              (existing ? storeEventInput.parse(existing.doc.snapshot).refundedMinor : 0),
+          },
+        }
+      : {}),
     ...(reviewed ? { reviewedBy: reviewed.actor, evidence: reviewed.evidence } : {}),
   });
   return { state, replayed: false };
@@ -304,6 +371,7 @@ export async function listStoreOrders(site: string, id: string) {
           ...storeEventInput.parse(r.doc.snapshot),
           id: r.id,
           contactId: z.uuid().parse(r.doc.contactId),
+          ...(r.doc.invoiceId ? { invoiceId: z.uuid().parse(r.doc.invoiceId) } : {}),
         })),
       );
       if (page.items.length < 100) return result;
@@ -521,4 +589,48 @@ async function applyStoreMapping(
       true,
       tx,
     );
+}
+
+export async function listStoreHistory(site: string, id: string, orderId: string) {
+  return transaction(async (tx) => {
+    await connection(tx, site, id, false);
+    const result: Array<{
+      eventId: string;
+      version: number;
+      lifecycle: string;
+      status: string;
+      currency: string;
+      refundDeltaMinor: number | null;
+    }> = [];
+    for (let offset = 0; ; offset += 100) {
+      const page = await tx.queryDocuments({
+        collections: [events.name],
+        where: [
+          { field: "siteId", value: site, scalar: true },
+          { field: "connectionId", value: id, scalar: true },
+        ],
+        sort: { field: "id", dir: "asc" },
+        offset,
+        limit: 100,
+      });
+      for (const row of page.items) {
+        const event = storeEventInput.parse(row.doc.payload);
+        if (row.doc.state !== "applied" || event.orderId !== orderId) continue;
+        const delta =
+          row.doc.effect && typeof row.doc.effect === "object"
+            ? z.int().nonnegative().parse(Reflect.get(row.doc.effect, "refundDeltaMinor"))
+            : null;
+        result.push({
+          eventId: event.eventId,
+          version: event.version,
+          lifecycle: event.lifecycle,
+          status: event.status,
+          currency: event.currency,
+          refundDeltaMinor: delta,
+        });
+      }
+      if (page.items.length < 100) return result.sort((a, b) => a.version - b.version);
+      if (offset >= 9900) throw conflict();
+    }
+  });
 }

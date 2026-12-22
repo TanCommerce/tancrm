@@ -9,7 +9,7 @@ const invoice = z.object({
   id: z.uuid(),
   contactId: z.uuid(),
   number: z.string(),
-  state: z.literal("issued"),
+  state: z.enum(["issued", "deleted"]),
   pricing,
   total,
   issuedAt: z.iso.datetime(),
@@ -129,7 +129,7 @@ export function ContactInvoices({
       <ul>
         {items.map((item) => (
           <li key={item.id}>
-            {item.number} · {item.total.currency} {item.total.totalMinor} minor units
+            {item.number} · {item.state} · {item.total.currency} {item.total.totalMinor} minor units
             <button
               type="button"
               onClick={() => {

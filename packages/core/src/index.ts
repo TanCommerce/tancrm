@@ -11,6 +11,7 @@ import {
   reviewStoreEvent,
   listStoreConnections,
   listStoreOrders,
+  listStoreHistory,
   listStorePending,
   storeDataCollections,
 } from "./store-sync.ts";
@@ -1033,6 +1034,17 @@ export function tancrm(options: TancrmOptions) {
             attest: input.attest,
           }),
         );
+      },
+    }),
+    defineOp({
+      name: "tancrmListStoreHistory",
+      method: "POST",
+      access: "content.read",
+      description: "Read applied store order history and refund changes.",
+      input: z.strictObject({ id: z.uuid(), orderId: mailReference(128) }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", storeDataCollections);
+        return listStoreHistory(await staffSite(ctx, user), input.id, input.orderId);
       },
     }),
     defineOp({

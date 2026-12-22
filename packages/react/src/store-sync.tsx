@@ -16,6 +16,7 @@ const mappingSchema = z.object({
   revision: z.int().nonnegative(),
   productEnabled: z.boolean(),
   couponEnabled: z.boolean(),
+  createInvoice: z.boolean().default(false),
   copyBilling: z.boolean(),
   copyShipping: z.boolean(),
   productTags: z.record(z.string(), z.uuid()),
@@ -31,6 +32,16 @@ const orders = z.array(
     currency: z.string(),
     totalMinor: z.number(),
     refundedMinor: z.number(),
+  }),
+);
+const history = z.array(
+  z.object({
+    eventId: z.string(),
+    version: z.int(),
+    lifecycle: z.string(),
+    status: z.string(),
+    currency: z.string(),
+    refundDeltaMinor: z.int().nullable(),
   }),
 );
 const pending = z.array(
@@ -59,6 +70,8 @@ export function StoreSync({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [mapping, setMapping] = useState("");
+  const [historyRows, setHistoryRows] = useState<z.infer<typeof history>>([]);
+  const [historyOrder, setHistoryOrder] = useState("");
   const current = items.find((c) => c.id === selected);
   async function refresh() {
     const list = await post("ListStoreConnections", {}, connections, onDenied);
@@ -154,6 +167,8 @@ export function StoreSync({
           onChange={(e) => {
             setSelected(e.target.value);
             setMapping("");
+            setHistoryRows([]);
+            setHistoryOrder("");
             setOrderRows([]);
             setReviewRows([]);
             setEventId("");
@@ -323,9 +338,41 @@ export function StoreSync({
               <li key={o.id}>
                 {o.orderId} · {o.status} · {o.lifecycle} · {o.currency} {o.totalMinor} minor units ·
                 refunded {o.refundedMinor}
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void action(async () => {
+                      const rows = await post(
+                        "ListStoreHistory",
+                        { id: current.id, orderId: o.orderId },
+                        history,
+                        onDenied,
+                      );
+                      setHistoryRows(rows);
+                      setHistoryOrder(o.orderId);
+                    })
+                  }
+                >
+                  Order history
+                </button>
               </li>
             ))}
           </ul>
+          {historyOrder && (
+            <section aria-label="Store order history">
+              <h3>History for {historyOrder}</h3>
+              <ul>
+                {historyRows.map((e) => (
+                  <li key={e.eventId}>
+                    {e.version} · {e.lifecycle} · {e.status} · refund{" "}
+                    {e.refundDeltaMinor === null
+                      ? "unknown"
+                      : e.currency + " " + e.refundDeltaMinor}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <ul aria-label="Pending store events">
             {reviewRows.map((r) => (
               <li key={r.eventId}>
