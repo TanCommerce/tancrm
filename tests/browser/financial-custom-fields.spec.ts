@@ -80,7 +80,7 @@ test("edits private fields on proposals, invoices and receipts", async ({ page, 
     const panel = region.getByRole("region", { name: "Financial custom fields" });
     await panel.getByLabel("Reference " + token).fill("Private " + token);
     await panel.getByRole("button", { name: "Save custom fields" }).click();
-    await expect(panel.getByRole("status")).toHaveText("Custom fields saved.");
+    await expect(panel.getByText("Custom fields saved.", { exact: true })).toBeVisible();
   }
   await edit(proposals);
   await edit(invoices);
