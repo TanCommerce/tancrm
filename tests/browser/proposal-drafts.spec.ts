@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { save, signIn } from "./fixture.ts";
+import { origin, save, signIn } from "./fixture.ts";
 
 test("previews and reopens a private proposal draft", async ({ page, context }) => {
   await signIn(context, "writer");
@@ -154,4 +154,73 @@ test("records a receipt and views the private statement", async ({ page, context
   await expect(receipts.getByText(/Outstanding USD 6000 minor units/)).toBeVisible();
   await invoices.getByRole("button", { name: "View statement" }).click();
   await expect(invoices.getByRole("button", { name: "Print statement" })).toBeVisible();
+});
+
+test("issues one linked invoice after the client accepts a proposal", async ({ page, context }) => {
+  await signIn(context, "writer");
+  async function op(name: string, data: unknown) {
+    const response = await context.request.post(origin + "/api/cms/v1/ops/tancrm" + name, {
+      data,
+      headers: { origin },
+    });
+    expect(response.status()).toBe(200);
+    return (await response.json()).result;
+  }
+  const token = crypto.randomUUID().slice(0, 8);
+  const email = token + "@example.test";
+  const contact = await op("CreateContact", { name: "Linked " + token, email, status: "lead" });
+  const draft = await op("SaveProposalDraft", {
+    key: crypto.randomUUID(),
+    contactId: contact.id,
+    title: "Scope",
+    content: "Work",
+    pricing: {
+      currency: "USD",
+      lines: [{ label: "Design", kind: "item", quantity: "1", unitMinor: 1000, taxBps: 0 }],
+    },
+  });
+  const issued = await op("IssueProposal", { id: draft.id, revision: draft.revision });
+  const grant = await op("CreatePortalGrant", {
+    contactId: contact.id,
+    principalRef: "portal:client-test",
+  });
+  await context.addCookies([
+    {
+      url: origin,
+      name: "portal_session",
+      value: process.env.TANCRM_TEST_SESSION + "." + grant.id,
+      httpOnly: true,
+      sameSite: "Strict",
+    },
+  ]);
+  const accepted = await context.request.post(origin + "/api/client-portal", {
+    data: { action: "accept-proposal", id: issued.id, revision: issued.revision },
+    headers: { origin },
+  });
+  expect(accepted.status()).toBe(200);
+  await op("RevokePortalGrant", { id: grant.id });
+  await page.goto("/staff/contacts");
+  const search = page.getByRole("searchbox");
+  await search.fill(email);
+  await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Linked " + token) }).click();
+  const proposals = page.getByRole("region", { name: "Contact proposals" });
+  await proposals.getByRole("button", { name: "Issue linked invoice" }).click();
+  await expect(proposals.getByRole("status")).toHaveText(/Invoice I-\d+ issued/);
+  const invoices = await op("ListInvoices", { contactId: contact.id });
+  expect(invoices.items).toHaveLength(1);
+  expect(invoices.items[0]).toMatchObject({ proposalId: issued.id, total: { totalMinor: 1000 } });
+  await page.reload();
+  await search.fill(email);
+  await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Linked " + token) }).click();
+  await proposals.getByRole("button", { name: "Issue linked invoice" }).click();
+  await expect(proposals.getByRole("status")).toHaveText(/Invoice I-\d+ issued/);
+  expect((await op("ListInvoices", { contactId: contact.id })).items).toHaveLength(1);
+  await signIn(context, "reader");
+  await page.reload();
+  await search.fill(email);
+  await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Linked " + token) }).click();
+  await expect(proposals.getByRole("button", { name: "Issue linked invoice" })).toHaveCount(0);
 });

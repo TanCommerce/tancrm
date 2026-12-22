@@ -38,12 +38,14 @@ export function ProposalDrafts({
   canWrite,
   canIssue,
   canPdf,
+  canInvoice,
   onDenied,
 }: {
   contactId: string;
   canWrite: boolean;
   canIssue: boolean;
   canPdf: boolean;
+  canInvoice: boolean;
   onDenied: () => void;
 }) {
   const [items, setItems] = useState<Proposal[]>([]);
@@ -58,6 +60,7 @@ export function ProposalDrafts({
   const [preview, setPreview] = useState<z.infer<typeof total>>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [invoices, setInvoices] = useState<Record<string, string>>({});
   const [reload, setReload] = useState(0);
   const key = useRef(crypto.randomUUID());
 
@@ -188,6 +191,25 @@ export function ProposalDrafts({
       setBusy(false);
     }
   }
+  async function issueInvoice(item: Proposal) {
+    if (!canWrite || !canInvoice || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const invoice = await post(
+        "IssueProposalInvoice",
+        { id: item.id, revision: item.revision },
+        z.object({ id: z.uuid(), number: z.string().regex(/^I-[1-9]\d*$/), proposalId: z.uuid() }),
+        onDenied,
+      );
+      if (invoice.proposalId !== item.id) throw new Error("Invoice link does not match.");
+      setInvoices((prior) => ({ ...prior, [item.id]: invoice.number }));
+    } catch {
+      setError("Could not confirm the linked invoice. Retry or reload the proposal.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function nextPage() {
     if (busy) return;
     setBusy(true);
@@ -249,6 +271,13 @@ export function ProposalDrafts({
                     Download proposal PDF
                   </button>
                 )}
+                {invoices[item.id] ? (
+                  <span role="status"> · Invoice {invoices[item.id]} issued</span>
+                ) : canWrite && canInvoice && item.state === "accepted" ? (
+                  <button type="button" disabled={busy} onClick={() => void issueInvoice(item)}>
+                    Issue linked invoice
+                  </button>
+                ) : null}
                 {canWrite && canIssue && item.state === "draft" && (
                   <button type="button" disabled={busy} onClick={() => void issue(item)}>
                     Issue and queue email

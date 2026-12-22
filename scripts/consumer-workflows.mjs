@@ -48,7 +48,8 @@ export async function verifyPackedWorkflows({ post, server }) {
     { verifyIdentity: () => proof },
   );
   assert.equal(accepted.status, 200);
-  assert.equal((await accepted.json()).state, "accepted");
+  const acceptedProposal = await accepted.json();
+  assert.equal(acceptedProposal.state, "accepted");
   const profile = await server.handleClientPortalRequest(request({ action: "profile" }), {
     verifyIdentity: () => proof,
   });
@@ -83,8 +84,15 @@ export async function verifyPackedWorkflows({ post, server }) {
       lines: [{ label: "Work", kind: "item", quantity: "1", unitMinor: 10000, taxBps: 0 }],
     },
   };
-  const invoice = await post("tancrmIssueInvoice", input);
-  assert.equal((await post("tancrmIssueInvoice", input)).id, invoice.id);
+  const linkedInput = { id: acceptedProposal.id, revision: acceptedProposal.revision };
+  const [invoice, concurrent] = await Promise.all([
+    post("tancrmIssueProposalInvoice", linkedInput),
+    post("tancrmIssueProposalInvoice", linkedInput),
+  ]);
+  assert.equal(concurrent.id, invoice.id);
+  assert.equal(invoice.proposalId, acceptedProposal.id);
+  assert.equal(invoice.proposalRevision, acceptedProposal.revision);
+  assert.equal((await post("tancrmIssueProposalInvoice", linkedInput)).id, invoice.id);
   const receipt = await post("tancrmRecordReceipt", {
     invoiceId: invoice.id,
     source: "manual",

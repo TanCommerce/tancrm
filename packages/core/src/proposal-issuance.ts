@@ -19,6 +19,8 @@ import {
   proposalDraftDocument,
 } from "./proposal-draft-model.ts";
 import { proposalView } from "./proposal-drafts.ts";
+import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
+import { issueInvoice } from "./invoices.ts";
 import { proposalMailLocks, queueProposalMailInTransaction } from "./contact-mail.ts";
 
 const inputSchema = z.strictObject({ id: z.uuid(), revision: z.int().positive() });
@@ -164,6 +166,34 @@ export async function issueProposal(
       occurredAt: now,
     });
     return proposalView(data.id, issued);
+  });
+}
+
+/** Staff explicitly issues one invoice from the accepted, immutable proposal snapshot. */
+export async function issueProposalInvoice(
+  site: string,
+  actor: string,
+  input: z.input<typeof inputSchema>,
+) {
+  const data = inputSchema.parse(input);
+  return transaction([invoiceCollection.name, invoiceSequenceCollection.name], async (tx) => {
+    const doc = await proposalAt(tx, site, data.id);
+    if (
+      doc.state !== "accepted" ||
+      doc._revision !== data.revision ||
+      !doc.number ||
+      !doc.acceptedAt
+    )
+      throw conflict();
+    proposalView(data.id, doc);
+    return issueInvoice(
+      site,
+      actor,
+      { key: data.id, contactId: doc.contactId, pricing: doc.pricing },
+      tx,
+      undefined,
+      data,
+    );
   });
 }
 

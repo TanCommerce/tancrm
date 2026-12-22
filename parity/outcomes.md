@@ -102,3 +102,5 @@ The [packed financial and portal journey](../scripts/consumer-workflows.mjs) cov
 The [packed API and search journey](../scripts/consumer-api.mjs) checks filtered, tied-name pagination, versioned reads and search, authenticated creation and replay, revoked and read-only keys, and site isolation. External key infrastructure remains a host responsibility.
 
 The [PostgreSQL 17 host verification](evidence/postgres-17.md) exercises the public workflows and concurrent writes against a real server. Synthetic provider and identity limits still apply.
+
+The [linked proposal invoice tests](../packages/core/tests/proposal-invoice.test.ts) and [staff browser journey](../tests/browser/proposal-drafts.spec.ts) cover the accepted-proposal handoff for Q03 and B01. Staff explicitly issues the invoice from the accepted snapshot. The [packed workflow](../scripts/consumer-workflows.mjs) checks concurrent issuance and replay. Independent outcome decisions remain pending.

@@ -66,7 +66,7 @@ import {
   invoiceSequenceCollection,
 } from "./invoice-model.ts";
 import { issueInvoice, getInvoice, listInvoices } from "./invoices.ts";
-import { issueProposal } from "./proposal-issuance.ts";
+import { issueProposal, issueProposalInvoice } from "./proposal-issuance.ts";
 import {
   proposalSequenceCollection,
   proposalCollection,
@@ -696,6 +696,23 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "read", [contactCollection.name, invoiceCollection.name]);
         return getInvoice(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmIssueProposalInvoice",
+      method: "POST",
+      access: "content.write",
+      description: "Issue one private invoice from an accepted proposal.",
+      input: z.strictObject({ id: z.uuid(), revision: z.int().positive() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          proposalCollection.name,
+          invoiceCollection.name,
+          invoiceSequenceCollection.name,
+          businessActivityCollection.name,
+        ]);
+        return issueProposalInvoice(await staffSite(ctx, user), user, input);
       },
     }),
     defineOp({
