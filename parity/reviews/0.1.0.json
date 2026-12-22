@@ -3,10 +3,10 @@
   "baseline": "jetpack-crm-6.8.7/0.3",
   "candidate": {
     "version": "0.1.0",
-    "sourceRevision": "de04c40754cf3226260684df8f8f21ba900d63c2",
+    "sourceRevision": "bc0ea60ec4e86d7018139653d0972c8d35b57c5e",
     "artifacts": {
-      "tancrm": "da6bf8001436e098ca2b5eaa791a0c3948a8bc4d7029c05dcd172a462e7ec4b9",
-      "@tancrm/react": "0d3b01240e113b40ef74c06b6d2392b3e81cde8337ec3f45dc510ce9fa4e3f54"
+      "tancrm": "1fd1abc9d6b097de7cb94adbec5efba83c1dbb23af5994695f0f5f17aecebe61",
+      "@tancrm/react": "93aace0ee50da1b92f43a0398fc7d9c4b3836555baa10278cdf47c913057484d"
     }
   },
   "outcomes": {

@@ -6,6 +6,8 @@ Keep both aligned when recording a decision. Use `reviewer · YYYY-MM-DD` in the
 
 Use the [outcome evidence map](../evidence/outcome-map.md) to locate specific test subcases and missing stages. It provides review leads and does not record independent decisions.
 
+The [selected candidate](../candidates/0.1.0-verification-8.md) identifies the publishable archives for this ledger. Record released evidence only after verifying the published artifacts.
+
 Run `pnpm run test:parity-review` to validate the ledger, evidence references and their tests.
 Run `pnpm run parity:release-gate` to require independent acceptance of every
 outcome and the release. The current pending ledger intentionally fails the
