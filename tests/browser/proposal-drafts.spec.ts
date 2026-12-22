@@ -87,3 +87,44 @@ test("issues a numbered private invoice from server-calculated pricing", async (
   await section.getByRole("button", { name: "Issue invoice" }).click();
   await expect(section.getByText(/I-\d+ · USD 11000 minor units/)).toBeVisible();
 });
+
+test("downloads an issued private proposal PDF and prints an invoice", async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => {
+    window.print = () => {};
+  });
+  await signIn(context, "writer");
+  const token = crypto.randomUUID().slice(0, 8);
+  const email = token + "@example.test";
+  await save(context, "Documents " + token, email);
+  await page.goto("/staff/contacts");
+  const search = page.getByRole("searchbox");
+  await search.fill(email);
+  await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Documents " + token) }).click();
+  const proposals = page.getByRole("region", { name: "Contact proposals" });
+  await proposals.getByRole("button", { name: "New proposal" }).click();
+  await proposals.getByLabel("Proposal title").fill("Quote " + token);
+  await proposals.getByLabel("Proposal scope").fill("<script>private</script>");
+  await proposals.getByLabel("Label", { exact: true }).fill("Design");
+  await proposals.getByLabel("Unit price in minor units").fill("1000");
+  await proposals.getByRole("button", { name: "Save proposal draft" }).click();
+  await expect(proposals.getByRole("button", { name: "Download proposal PDF" })).toHaveCount(0);
+  await proposals.getByRole("button", { name: "Issue and queue email" }).click();
+  const download = page.waitForEvent("download");
+  await proposals.getByRole("button", { name: "Download proposal PDF" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^Q-\d+\.pdf$/);
+  const invoices = page.getByRole("region", { name: "Contact invoices" });
+  await invoices.getByRole("button", { name: "New invoice" }).click();
+  await invoices.getByLabel("Label", { exact: true }).fill("<b>Private</b>");
+  await invoices.getByLabel("Unit price in minor units").fill("1000");
+  await invoices.getByRole("button", { name: "Issue invoice" }).click();
+  const popup = page.waitForEvent("popup");
+  await invoices.getByRole("button", { name: "Print invoice" }).click();
+  const print = await popup;
+  await expect(print.getByText("<b>Private</b>", { exact: false })).toBeVisible();
+  await expect(print.locator("b")).toHaveCount(0);
+  await print.close();
+});
