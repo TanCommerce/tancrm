@@ -342,3 +342,9 @@ The provider must durably deduplicate effect keys, support authoritative lookup 
 Staff can preview and edit private, versioned plain-text templates from the contact directory. Each event exposes its permitted placeholders. Contact messages may use the current contact template when queued. The server renders the selected contact's name and message content and retains the rendered snapshot and template revision with the queued effect.
 
 Quote, invoice, statement, task and portal templates have separate placeholder sets. Their business producers require their own authorization and integration checks. Template previews use example data.
+
+### Optional mail open observations
+
+A trusted host may call `recordVerifiedContactMailOpen` from `tancrm/server` after connecting a provider. Supply the site and transport scope, a current connection authorization check and a verifier that authenticates the original request and returns the receipt, event key, observation time and opaque evidence reference. The host must verify provider signatures and bound request bodies.
+
+Observations are private and deduplicated. They do not establish a human read or delivery. TanCRM does not install tracking pixels or collect IP addresses.

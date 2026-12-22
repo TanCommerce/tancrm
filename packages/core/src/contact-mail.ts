@@ -1,3 +1,4 @@
+import { mailOpenCollection, mailOpenDocument } from "./mail-open-model.ts";
 import { eventTemplateCollection } from "./event-mail-template-model.ts";
 import { readEventMailTemplateInTransaction } from "./event-mail-templates.ts";
 import { renderEventMail } from "./event-mail-renderer.ts";
@@ -50,6 +51,7 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       suppressionCollection.name,
       marketingConsentCollection.name,
       eventTemplateCollection.name,
+      mailOpenCollection.name,
       collection,
     ].sort())
       await tx.lockCollection(name);
@@ -254,8 +256,29 @@ export async function listContactMail(site: string, input: z.input<typeof contac
     const contact = await tx.getDocument(contactCollection.name, data.contactId);
     if (!contact || contact.deletedAt || contact.doc.siteId !== site)
       throw new CmsError("Contact not found.", "NOT_FOUND");
+    const observations = (
+      await rows(tx, mailOpenCollection.name, site, "contactId", data.contactId)
+    ).map((row) => mailOpenDocument.parse(row.doc));
+    const summaries = new Map<string, { count: number; lastObservedAt: string }>();
+    for (const observation of observations) {
+      const previous = summaries.get(observation.mailId);
+      summaries.set(observation.mailId, {
+        count: (previous?.count ?? 0) + 1,
+        lastObservedAt:
+          !previous || Date.parse(observation.observedAt) > Date.parse(previous.lastObservedAt)
+            ? observation.observedAt
+            : previous.lastObservedAt,
+      });
+    }
     const items = (await rows(tx, collection, site, "contactId", data.contactId))
-      .map((row) => view(row.id, contactMailDocument.parse(row.doc)))
+      .map((row) => {
+        const summary = summaries.get(row.id);
+        return {
+          ...view(row.id, contactMailDocument.parse(row.doc)),
+          openObservations: summary?.count ?? 0,
+          ...(summary ? { lastObservedAt: summary.lastObservedAt } : {}),
+        };
+      })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
     return {
       items: items.slice(data.offset, data.offset + data.limit),
