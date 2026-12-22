@@ -1,0 +1,39 @@
+import { expect, test } from "@playwright/test";
+import { save, signIn } from "./fixture.ts";
+
+test("previews and saves a dynamic contact segment", async ({ page, context }) => {
+  await signIn(context, "writer");
+  const token = crypto.randomUUID().slice(0, 8);
+  await save(context, "Segment " + token, token + "@example.test");
+  await page.goto("/staff/contacts");
+  await page.getByRole("button", { name: "Contact segments" }).press("Enter");
+  const section = page.getByRole("region", { name: "Contact segments" });
+  await section.getByLabel("Segment name").fill("Segment " + token);
+  await section.getByLabel("Field").selectOption("name");
+  await section.getByLabel("Operator").selectOption("contains");
+  await section.getByLabel("Value").fill(token);
+  await section.getByRole("button", { name: "Preview segment" }).press("Enter");
+  await expect(section.getByText("1 matching contacts")).toBeVisible();
+  await expect(section.getByText(new RegExp("Segment " + token + " ·"))).toBeVisible();
+  await section.getByRole("button", { name: "Save segment" }).press("Enter");
+  await expect(section.getByText("Segment saved.")).toBeVisible();
+  await section.getByRole("button", { name: "Back to contacts" }).press("Enter");
+  await page.getByRole("button", { name: "Contact segments" }).press("Enter");
+  await section.getByLabel("Saved segment").selectOption({ label: "Segment " + token });
+  await expect(section.getByLabel("Value")).toHaveValue(token);
+  await section.getByRole("button", { name: "Preview segment" }).press("Enter");
+  await expect(section.getByText("1 matching contacts")).toBeVisible();
+});
+
+test("readers can preview but cannot save segments", async ({ page, context }) => {
+  await signIn(context, "reader");
+  await page.goto("/staff/contacts");
+  await page.getByRole("button", { name: "Contact segments" }).press("Enter");
+  const section = page.getByRole("region", { name: "Contact segments" });
+  await expect(section.getByRole("button", { name: "Preview segment" })).toBeVisible();
+  await expect(section.getByRole("button", { name: "Save segment" })).toHaveCount(0);
+  await signIn(context, "submitter");
+  await section.getByRole("button", { name: "Preview segment" }).press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Access denied");
+  await expect(section).toHaveCount(0);
+});
