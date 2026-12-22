@@ -6,6 +6,7 @@ const base = { id: z.uuid(), contactId: z.uuid(), body: z.string(), occurredAt: 
 const note = z.object({ ...base, kind: z.literal("note"), actor: z.string() });
 const entry = z.discriminatedUnion("kind", [
   note,
+  z.object({ ...base, kind: z.literal("business"), actor: z.string(), eventType: z.string() }),
   z.object({
     ...base,
     kind: z.literal("activity"),
@@ -142,7 +143,9 @@ export function ContactTimeline({
               {" · "}
               {item.kind === "note"
                 ? "Internal note by " + item.actor
-                : item.activityKind + " from " + item.sourceId}
+                : item.kind === "business"
+                  ? "Business activity by " + item.actor
+                  : item.activityKind + " from " + item.sourceId}
               {item.contactId !== contactId ? " · Merged contact " + item.contactId : ""}
             </p>
             <p>{item.body}</p>

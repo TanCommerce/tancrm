@@ -1,3 +1,4 @@
+import { appendBusinessActivity, businessActivityCollection } from "./business-activity.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -172,97 +173,122 @@ export async function saveWorkTask(site: string, actor: string, input: unknown, 
   const endsAt = new Date(data.endsAt).toISOString();
   const creationHash =
     "taskKey" in data ? await hash({ actor, ...data, startsAt, endsAt }) : undefined;
-  return withWorkTaskTransaction(async (tx) => {
-    const currentTarget = await targetAvailable(tx, site, data.target, !("taskKey" in data));
-    let id: string;
-    let prior: z.output<typeof storedTask> | undefined;
-    if ("taskKey" in data) {
-      const existing = await tx.queryDocuments({
-        collections: [tasks],
-        where: [
-          { field: "siteId", value: site, scalar: true },
-          { field: "taskKey", value: data.taskKey, scalar: true },
-        ],
-        limit: 2,
-      });
-      if (existing.items.length > 1) throw conflict();
-      if (existing.items[0]) {
-        const row = existing.items[0];
-        if (storedTask.parse(row.doc).creationHash !== creationHash) throw conflict();
-        return view(row.id, row.doc, currentTarget);
+  return withWorkTaskTransaction(
+    async (tx) => {
+      const currentTarget = await targetAvailable(tx, site, data.target, !("taskKey" in data));
+      let id: string;
+      let prior: z.output<typeof storedTask> | undefined;
+      if ("taskKey" in data) {
+        const existing = await tx.queryDocuments({
+          collections: [tasks],
+          where: [
+            { field: "siteId", value: site, scalar: true },
+            { field: "taskKey", value: data.taskKey, scalar: true },
+          ],
+          limit: 2,
+        });
+        if (existing.items.length > 1) throw conflict();
+        if (existing.items[0]) {
+          const row = existing.items[0];
+          if (storedTask.parse(row.doc).creationHash !== creationHash) throw conflict();
+          return view(row.id, row.doc, currentTarget);
+        }
+        id = crypto.randomUUID();
+      } else {
+        id = data.id;
+        const row = await tx.getDocument(tasks, id);
+        if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+        prior = storedTask.parse(row.doc);
+        if (
+          prior._revision !== data.revision ||
+          prior.state !== "open" ||
+          prior.target.type !== data.target.type ||
+          prior.target.id !== data.target.id
+        )
+          throw conflict();
       }
-      id = crypto.randomUUID();
-    } else {
-      id = data.id;
-      const row = await tx.getDocument(tasks, id);
-      if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
-      prior = storedTask.parse(row.doc);
-      if (
-        prior._revision !== data.revision ||
-        prior.state !== "open" ||
-        prior.target.type !== data.target.type ||
-        prior.target.id !== data.target.id
-      )
-        throw conflict();
-    }
-    let assigneeId: string | null = prior?.assigneeId ?? null;
-    if (data.assigneeRef === null) assigneeId = null;
-    if (data.assigneeRef !== null && data.assigneeRef !== undefined) {
-      try {
-        assigneeId = opaqueReferenceSchema(128).parse(
-          await resolve(data.assigneeRef, currentTarget),
-        );
-      } catch {
-        throw new CmsError("Staff assignee is unavailable.", "FORBIDDEN");
+      let assigneeId: string | null = prior?.assigneeId ?? null;
+      if (data.assigneeRef === null) assigneeId = null;
+      if (data.assigneeRef !== null && data.assigneeRef !== undefined) {
+        try {
+          assigneeId = opaqueReferenceSchema(128).parse(
+            await resolve(data.assigneeRef, currentTarget),
+          );
+        } catch {
+          throw new CmsError("Staff assignee is unavailable.", "FORBIDDEN");
+        }
       }
-    }
-    const now = new Date().toISOString();
-    const revision = (prior?._revision ?? 0) + 1;
-    const doc = {
-      ...prior,
-      siteId: site,
-      target: data.target,
-      title: data.title,
-      description: data.description,
-      startsAt,
-      endsAt,
-      timeZone: data.timeZone,
-      assigneeId,
-      state: "open",
-      taskKey: prior?.taskKey ?? ("taskKey" in data ? data.taskKey : ""),
-      creationHash: prior?.creationHash ?? creationHash,
-      createdBy: prior?.createdBy ?? actor,
-      createdAt: prior?.createdAt ?? now,
-      updatedBy: actor,
-      updatedAt: now,
-      _revision: revision,
-    };
-    await write(tx, id, doc, actor, revision, now);
-    return view(id, doc, currentTarget);
-  });
+      const now = new Date().toISOString();
+      const revision = (prior?._revision ?? 0) + 1;
+      const doc = {
+        ...prior,
+        siteId: site,
+        target: data.target,
+        title: data.title,
+        description: data.description,
+        startsAt,
+        endsAt,
+        timeZone: data.timeZone,
+        assigneeId,
+        state: "open",
+        taskKey: prior?.taskKey ?? ("taskKey" in data ? data.taskKey : ""),
+        creationHash: prior?.creationHash ?? creationHash,
+        createdBy: prior?.createdBy ?? actor,
+        createdAt: prior?.createdAt ?? now,
+        updatedBy: actor,
+        updatedAt: now,
+        _revision: revision,
+      };
+      await write(tx, id, doc, actor, revision, now);
+      if (!prior)
+        await appendBusinessActivity(tx, {
+          siteId: site,
+          target: currentTarget,
+          type: "task-created",
+          sourceId: id,
+          revision,
+          actor,
+          occurredAt: now,
+        });
+      return view(id, doc, currentTarget);
+    },
+    [businessActivityCollection.name],
+  );
 }
 export async function completeWorkTask(site: string, actor: string, input: unknown) {
   const data = taskCompleteInput.parse(input);
   z.string().min(1).max(128).parse(actor);
-  return withWorkTaskTransaction(async (tx) => {
-    const row = await tx.getDocument(tasks, data.id);
-    if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
-    const task = storedTask.parse(row.doc);
-    const currentTarget = await targetAvailable(tx, site, task.target, true);
-    if (task._revision !== data.revision || task.state !== "open") throw conflict();
-    const now = new Date().toISOString();
-    const doc = {
-      ...task,
-      state: "completed",
-      completedBy: actor,
-      completedAt: now,
-      updatedBy: actor,
-      updatedAt: now,
-      _revision: task._revision + 1,
-    };
-    await write(tx, data.id, doc, actor, doc._revision, now);
-    return view(data.id, doc, currentTarget);
-  });
+  return withWorkTaskTransaction(
+    async (tx) => {
+      const row = await tx.getDocument(tasks, data.id);
+      if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+      const task = storedTask.parse(row.doc);
+      const currentTarget = await targetAvailable(tx, site, task.target, true);
+      if (task._revision !== data.revision || task.state !== "open") throw conflict();
+      const now = new Date().toISOString();
+      const doc = {
+        ...task,
+        state: "completed",
+        completedBy: actor,
+        completedAt: now,
+        updatedBy: actor,
+        updatedAt: now,
+        _revision: task._revision + 1,
+      };
+      await write(tx, data.id, doc, actor, doc._revision, now);
+      await appendBusinessActivity(tx, {
+        siteId: site,
+        target: currentTarget,
+        type: "task-completed",
+        sourceId: data.id,
+        revision: doc._revision,
+        actor,
+        occurredAt: now,
+      });
+      return view(data.id, doc, currentTarget);
+    },
+    [businessActivityCollection.name],
+  );
 }
 export async function listWorkTasks(site: string, input: unknown) {
   const data = taskListInput.parse(input);

@@ -31,6 +31,8 @@ const preview = z.object({
   ),
   hasMore: z.boolean(),
   total: z.int().nonnegative(),
+  evaluatedAt: z.iso.datetime().optional(),
+  segmentRevision: z.int().positive().optional(),
 });
 const operators: Record<Field, string[]> = {
   name: ["equal", "notEqual", "contains"],
@@ -125,17 +127,24 @@ export function ContactSegments({
     setResult(undefined);
     setError("");
   }
-  async function runPreview(offset = 0) {
+  async function runPreview(offset = 0, savedId?: string) {
     if (busy) return;
     setBusy(true);
     setError("");
+    setResult(undefined);
     try {
-      const next = await post(
-        "PreviewSegment",
-        { definition: { ...draft, conditions: draft.conditions.map(clean) }, offset, limit: 25 },
-        preview,
-        onDenied,
-      );
+      const next = savedId
+        ? await post("PreviewSavedSegment", { id: savedId, offset, limit: 25 }, preview, onDenied)
+        : await post(
+            "PreviewSegment",
+            {
+              definition: { ...draft, conditions: draft.conditions.map(clean) },
+              offset,
+              limit: 25,
+            },
+            preview,
+            onDenied,
+          );
       setResult(next);
       setResultOffset(offset);
     } catch (cause) {
@@ -336,6 +345,11 @@ export function ContactSegments({
       <button type="button" disabled={busy} onClick={() => void runPreview()}>
         Preview segment
       </button>
+      {selected && (
+        <button type="button" disabled={busy} onClick={() => void runPreview(0, selected.id)}>
+          Preview saved segment
+        </button>
+      )}
       {canWrite && (
         <button type="button" disabled={busy || !name.trim()} onClick={() => void save()}>
           Save segment
@@ -358,6 +372,12 @@ export function ContactSegments({
       {result && (
         <section aria-label="Segment preview">
           <p>{result.total} matching contacts</p>
+          {result.evaluatedAt && (
+            <p>
+              Saved revision {result.segmentRevision} evaluated at{" "}
+              {new Date(result.evaluatedAt).toLocaleString()}
+            </p>
+          )}
           <ul>
             {result.items.map((c) => (
               <li key={c.id}>
@@ -369,7 +389,12 @@ export function ContactSegments({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void runPreview(Math.max(0, resultOffset - 25))}
+              onClick={() =>
+                void runPreview(
+                  Math.max(0, resultOffset - 25),
+                  result.evaluatedAt ? selected?.id : undefined,
+                )
+              }
             >
               Previous results
             </button>
@@ -378,7 +403,9 @@ export function ContactSegments({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void runPreview(resultOffset + 25)}
+              onClick={() =>
+                void runPreview(resultOffset + 25, result.evaluatedAt ? selected?.id : undefined)
+              }
             >
               Next results
             </button>
