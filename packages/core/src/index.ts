@@ -1,4 +1,6 @@
 import { checkEnvironment } from "./environment-checks.ts";
+import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
+import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
 import { z } from "zod";
@@ -243,6 +245,22 @@ export function tancrm(options: TancrmOptions) {
           // A missing or failing host resolver is reported as a fixed remedy.
         }
         return checkEnvironment(siteReady);
+      },
+    }),
+    defineOp({
+      name: "tancrmDeleteContact",
+      method: "POST",
+      access: "content.write",
+      description: "Delete a private contact and revoke linked access at the observed revision.",
+      input: deleteContactInput,
+      async run(input, ctx) {
+        const actor = await staff(ctx, "write", [
+          contactCollection.name,
+          companyAssociationCollection.name,
+          identityLinkCollection.name,
+          portalGrantCollection.name,
+        ]);
+        return deleteContact(await staffSite(ctx, actor), actor, input);
       },
     }),
     defineOp({

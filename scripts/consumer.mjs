@@ -189,6 +189,19 @@ try {
     await post("tancrmGetCustomFieldValues", { ownerType: "contact", ownerId: fieldContact.id }),
     fieldValues,
   );
+  const deleted = await post("tancrmDeleteContact", {
+    id: fieldContact.id,
+    revision: fieldContact.revision,
+  });
+  assert.equal(deleted.revision, fieldContact.revision + 1);
+  const replacement = await post("tancrmCreateContact", {
+    name: "Packed Replacement",
+    email: "fields@consumer.example.test",
+  });
+  assert.notEqual(replacement.id, fieldContact.id);
+  await closeStore();
+  start();
+  assert.equal((await post("tancrmGetContact", { id: replacement.id })).email, replacement.email);
 } finally {
   await closeStore();
 }
