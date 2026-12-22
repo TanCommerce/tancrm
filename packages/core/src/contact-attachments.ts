@@ -96,11 +96,7 @@ function validateFile(filename: string, type: z.output<typeof attachmentType>, b
       const code = char.codePointAt(0)!;
       return code === 9 || code === 10 || code === 13 || (code >= 32 && (code < 127 || code > 159));
     });
-    if (
-      safeText &&
-      !/^\s*(?:<!doctype\s+html|<html|<script|<svg|<\?xml)/iu.test(text)
-    )
-      return;
+    if (safeText && !/^\s*(?:<!doctype\s+html|<html|<script|<svg|<\?xml)/iu.test(text)) return;
   }
   throw invalid();
 }
