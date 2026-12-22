@@ -464,3 +464,59 @@ export async function reconcileContactMailDelivery(input: {
     return view(row.id, updated);
   });
 }
+
+/** Collections needed by the proposal producer. Acquire these with its other locks in sorted order. */
+export const proposalMailLocks = [
+  contactCollection.name,
+  contactMergeCollection.name,
+  suppressionCollection.name,
+  marketingConsentCollection.name,
+  eventTemplateCollection.name,
+  mailOpenCollection.name,
+  collection,
+];
+
+export async function queueProposalMailInTransaction(
+  tx: StorageOps,
+  site: string,
+  actor: string,
+  transport: string,
+  input: { id: string; number: string; contactId: string },
+) {
+  const transportId = opaqueReferenceSchema(128).parse(transport);
+  if ((await rows(tx, collection, site, "requestKey", input.id)).length) throw conflict();
+  const contact = await tx.getDocument(contactCollection.name, input.contactId);
+  const revision = z.int().positive().safeParse(contact?.doc._revision);
+  if (
+    !revision.success ||
+    !(await recipient(tx, site, { contactId: input.contactId, contactRevision: revision.data }))
+  )
+    throw conflict();
+  const now = new Date().toISOString();
+  const data = {
+    contactId: input.contactId,
+    contactRevision: revision.data,
+    requestKey: input.id,
+    kind: "transactional" as const,
+    purpose: "quote-sent",
+  };
+  if (await policy(tx, site, data, now)) throw conflict();
+  const template = await readEventMailTemplateInTransaction(tx, site, "quote-sent");
+  const rendered = renderEventMail("quote-sent", template.template, {
+    "contact.name": z.string().min(1).max(255).parse(contact?.doc.name),
+    "quote.number": input.number,
+  });
+  const doc = contactMailDocument.parse({
+    ...data,
+    ...rendered,
+    siteId: site,
+    transportId,
+    templateRevision: template.revision,
+    createdBy: actor,
+    createdAt: now,
+    updatedAt: now,
+    state: "pending",
+    attempts: 0,
+  });
+  await persist(tx, crypto.randomUUID(), doc);
+}

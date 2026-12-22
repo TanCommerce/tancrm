@@ -41,3 +41,25 @@ test("readers cannot change proposal drafts", async ({ page, context }) => {
   await expect(section).toBeVisible();
   await expect(section.getByRole("button", { name: "New proposal" })).toHaveCount(0);
 });
+
+test("issues a private proposal and queues its email", async ({ page, context }) => {
+  await signIn(context, "writer");
+  const token = crypto.randomUUID().slice(0, 8);
+  const email = token + "@example.test";
+  await save(context, "Issue " + token, email);
+  await page.goto("/staff/contacts");
+  const search = page.getByRole("searchbox");
+  await search.fill(email);
+  await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Issue " + token) }).click();
+  const section = page.getByRole("region", { name: "Contact proposals" });
+  await section.getByRole("button", { name: "New proposal" }).click();
+  await section.getByLabel("Proposal title").fill("Scope " + token);
+  await section.getByLabel("Proposal scope").fill("Work");
+  await section.getByLabel("Label", { exact: true }).fill("Design");
+  await section.getByLabel("Unit price in minor units").fill("1000");
+  await section.getByRole("button", { name: "Save proposal draft" }).click();
+  await section.getByRole("button", { name: "Issue and queue email" }).click();
+  await expect(section.getByText(new RegExp("Scope " + token + " · issued · Q-"))).toBeVisible();
+  await expect(section.getByRole("button", { name: "Edit proposal" })).toHaveCount(0);
+});

@@ -34,7 +34,13 @@ export const proposalDraftDocument = z.object({
   content,
   pricing: invoiceCalculationInput,
   total: z.unknown(),
-  state: z.literal("draft"),
+  state: z.enum(["draft", "issued", "accepted"]),
+  number: z.string().min(1).max(64).optional(),
+  issuedFromRevision: z.int().positive().optional(),
+  issuedAt: z.iso.datetime().optional(),
+  issuedBy: z.string().min(1).max(128).optional(),
+  acceptedAt: z.iso.datetime().optional(),
+  acceptedPrincipal: z.string().min(1).max(128).optional(),
   createdBy: z.string().min(1).max(128),
   updatedBy: z.string().min(1).max(128),
   createdAt: z.iso.datetime(),
@@ -55,17 +61,38 @@ export const proposalCollection = privateSystemCollection({
       "state",
       "createdBy",
       "updatedBy",
+      "number",
+      "issuedAt",
+      "issuedBy",
+      "acceptedAt",
+      "acceptedPrincipal",
     ].map((name) => ({
       name,
       label: name,
       type: "text" as const,
       access: { read: [], write: [] },
     })),
+    {
+      name: "issuedFromRevision",
+      label: "Issued from revision",
+      type: "number",
+      access: { read: [], write: [] },
+    },
     ...["template", "content", "pricing", "total"].map((name) => ({
       name,
       label: name,
       type: name === "content" ? ("textarea" as const) : ("json" as const),
       access: { read: [], write: [] },
     })),
+  ],
+});
+
+export const proposalSequenceCollection = privateSystemCollection({
+  name: "tancrm_proposal_sequence",
+  label: "CRM proposal numbering",
+  titleField: "siteId",
+  fields: [
+    { name: "siteId", label: "Site", type: "text", access: { read: [], write: [] } },
+    { name: "lastNumber", label: "Last number", type: "number", access: { read: [], write: [] } },
   ],
 });

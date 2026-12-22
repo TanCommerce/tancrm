@@ -1,4 +1,9 @@
-import { proposalCollection, proposalDraftInput } from "./proposal-draft-model.ts";
+import { issueProposal } from "./proposal-issuance.ts";
+import {
+  proposalSequenceCollection,
+  proposalCollection,
+  proposalDraftInput,
+} from "./proposal-draft-model.ts";
 import {
   getProposalDraft,
   listProposalDrafts,
@@ -441,6 +446,39 @@ export function tancrm(options: TancrmOptions) {
     activityCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmIssueProposal",
+      method: "POST",
+      access: "content.write",
+      description: "Issue a private proposal and queue its email.",
+      input: z.strictObject({ id: z.uuid(), revision: z.int().positive() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          ...mailCollections,
+          eventTemplateCollection.name,
+          mailOpenCollection.name,
+          proposalCollection.name,
+          proposalSequenceCollection.name,
+          businessActivityCollection.name,
+        ]);
+        const site = await staffSite(ctx, user);
+        let transport: string;
+        try {
+          transport = mailReference(128).parse(
+            await options.resolveContactMailTransport?.({
+              siteId: site,
+              userId: user,
+              kind: "transactional",
+              purpose: "quote-sent",
+              request: ctx.request,
+            }),
+          );
+        } catch {
+          throw new CmsError("Contact mail transport is not configured.", "NOT_CONFIGURED");
+        }
+        return issueProposal(site, user, transport, input);
+      },
+    }),
     defineOp({
       name: "tancrmListProposalDrafts",
       method: "POST",
@@ -1232,6 +1270,16 @@ export function tancrm(options: TancrmOptions) {
           ...(statusSettings?.revision ? { statusSettings } : {}),
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
+            : {}),
+          ...(options.resolveContactMailTransport &&
+          collectionsAvailable(ctx, [
+            ...mailHistoryCollections,
+            eventTemplateCollection.name,
+            proposalCollection.name,
+            proposalSequenceCollection.name,
+            businessActivityCollection.name,
+          ])
+            ? { proposalIssuanceAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [

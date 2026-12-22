@@ -56,3 +56,5 @@ export {
 } from "./mail-open-observations.ts";
 
 export { calculateInvoice, invoiceCalculationInput } from "./invoice-calculation.ts";
+
+export { handleProposalAcceptance, type ProposalIdentityVerifier } from "./proposal-issuance.ts";

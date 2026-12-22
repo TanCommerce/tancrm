@@ -108,6 +108,7 @@ try {
     eventMailTemplatesAvailable: true,
     proposalTemplatesAvailable: true,
     proposalDraftsAvailable: true,
+    proposalIssuanceAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,
