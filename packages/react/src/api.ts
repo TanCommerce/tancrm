@@ -58,6 +58,7 @@ export const access = z.object({
   statusSettings: statusSettings.optional(),
   companiesDisabled: z.boolean().optional(),
   contactMergeAvailable: z.boolean().optional(),
+  contactTimelineAvailable: z.boolean().optional(),
   contactListAvailable: z.boolean().optional(),
   emailFreeAllowed: z.boolean().optional(),
   canAssignOwner: z.boolean().optional(),
