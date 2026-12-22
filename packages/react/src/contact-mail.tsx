@@ -13,6 +13,8 @@ const mail = z.object({
   attempts: z.int(),
   createdAt: z.string(),
   templateRevision: z.int().nonnegative().optional(),
+  openObservations: z.int().nonnegative().optional(),
+  lastObservedAt: z.string().optional(),
   reason: z.string().optional(),
   receipt: z.string().optional(),
 });
@@ -262,6 +264,13 @@ export function ContactMail({
           <li key={item.id}>
             <strong>{item.subject}</strong> · <span>{item.state}</span> · {item.kind} ·{" "}
             {item.createdAt}
+            {item.openObservations !== undefined ? (
+              <>
+                {" "}
+                · <span>Open observations {item.openObservations}</span>
+              </>
+            ) : null}
+            {item.lastObservedAt ? <> · Last observed {item.lastObservedAt}</> : null}
             {item.templateRevision !== undefined ? (
               <> · Template revision {item.templateRevision}</>
             ) : null}
@@ -269,6 +278,9 @@ export function ContactMail({
           </li>
         ))}
       </ul>
+      <button type="button" disabled={busy} onClick={() => setReload((n) => n + 1)}>
+        Refresh mail history
+      </button>
       {hasMore ? (
         <button type="button" disabled={busy} onClick={() => void more()}>
           More mail history

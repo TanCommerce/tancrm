@@ -18,6 +18,7 @@ export default defineConfig({
           custom: [
             index("./index.tsx"),
             route("/api/lead-forms/$formId", "./lead-form-api.ts"),
+            route("/api/mail-open-fixture", "./mail-open-fixture.ts"),
             route("/lead-form/$formId", "./lead-form-page.tsx"),
           ],
           admin: ["content"],

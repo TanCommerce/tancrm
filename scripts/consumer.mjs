@@ -408,8 +408,9 @@ try {
           ? { state: "accepted", receipt: mailReceipts.get(effectKey) }
           : { state: "absent" },
       send: async ({ effectKey }) => {
-        mailReceipts.set(effectKey, "packed:mail");
-        return { state: "accepted", receipt: "packed:mail" };
+        const receipt = "packed:" + effectKey;
+        mailReceipts.set(effectKey, receipt);
+        return { state: "accepted", receipt };
       },
     },
   });
@@ -420,6 +421,25 @@ try {
     queued.id,
   );
   assert.equal(mailReceipts.size, 2);
+  await server.recordVerifiedContactMailOpen(
+    new Request("https://consumer.example.test/open", { method: "POST" }),
+    { siteId: "consumer-site", transportId: "packed-mail" },
+    {
+      authorize: () => true,
+      verify: () => ({
+        eventKey: "packed:open",
+        receipt: mailReceipts.get("tancrm:contact-mail:" + queued.id),
+        observedAt: new Date().toISOString(),
+        evidenceRef: "packed:evidence",
+      }),
+    },
+  );
+  assert.equal(
+    (await post("tancrmListContactMail", { contactId: mailContact.id })).items.find(
+      (item) => item.id === queued.id,
+    ).openObservations,
+    1,
+  );
   const workTask = await post("tancrmSaveWorkTask", {
     taskKey: crypto.randomUUID(),
     target: { type: "contact", id: defaulted.id },

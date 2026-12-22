@@ -48,3 +48,9 @@ export {
   reconcileContactMailDelivery,
   type ContactMailProvider,
 } from "./contact-mail.ts";
+
+export {
+  recordVerifiedContactMailOpen,
+  type MailOpenScope,
+  type MailOpenVerifier,
+} from "./mail-open-observations.ts";

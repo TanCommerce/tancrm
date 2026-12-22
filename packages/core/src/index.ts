@@ -1,3 +1,4 @@
+import { mailOpenCollection } from "./mail-open-model.ts";
 import {
   eventTemplateCollection,
   eventTemplatePreviewInput,
@@ -397,6 +398,7 @@ export function tancrm(options: TancrmOptions) {
     marketingConsentCollection.name,
     contactMailCollection.name,
   ];
+  const mailHistoryCollections = [...mailCollections, mailOpenCollection.name];
   const suppressionCollections = [
     contactCollection.name,
     contactMergeCollection.name,
@@ -1127,7 +1129,7 @@ export function tancrm(options: TancrmOptions) {
           collectionsAvailable(ctx, [contactCollection.name, eventTemplateCollection.name])
             ? { eventMailTemplatesAvailable: true }
             : {}),
-          ...(options.resolveSiteId && collectionsAvailable(ctx, mailCollections)
+          ...(options.resolveSiteId && collectionsAvailable(ctx, mailHistoryCollections)
             ? {
                 contactMailAvailable: true,
                 contactMailConfigured: Boolean(options.resolveContactMailTransport),
@@ -1506,7 +1508,7 @@ export function tancrm(options: TancrmOptions) {
       description: "List private contact mail status.",
       input: contactMailListInput,
       async run(input, ctx) {
-        const userId = await staff(ctx, "read", mailCollections);
+        const userId = await staff(ctx, "read", mailHistoryCollections);
         return listContactMail(await staffSite(ctx, userId), input);
       },
     }),
