@@ -24,3 +24,5 @@ export type {
   CustomFieldObjectType,
   CustomFieldValue,
 } from "./custom-field-model.ts";
+export { exportPublicCmsContent } from "./public-transfer.ts";
+export { bindLegacyContactToSite } from "./contacts.ts";

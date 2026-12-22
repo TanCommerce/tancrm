@@ -3,6 +3,15 @@ import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/se
 import type { WhereClause } from "@tanstack/cms-core/storage";
 import { z } from "zod";
 import { contactCollection, contactStatuses } from "./definition.ts";
+import {
+  applyCustomFieldValues,
+  lockCustomCollections,
+  type CustomFieldChange,
+} from "./custom-fields.ts";
+import {
+  customFieldConfigurationCollection,
+  customFieldValueCollection,
+} from "./custom-field-model.ts";
 
 const collection = contactCollection.name;
 const addressText = (max: number) => z.string().trim().max(max).optional();
@@ -46,9 +55,10 @@ function view(id: string, doc: Record<string, unknown>) {
   return projection.parse({ ...doc, id, revision: doc._revision });
 }
 
-export async function getContact(id: string) {
+export async function getContact(id: string, siteId?: string) {
   const record = await (await getStorage()).getDocument(collection, id);
-  if (!record || record.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
+  if (!record || record.deletedAt || (record.doc.siteId && record.doc.siteId !== siteId))
+    throw new CmsError("Contact not found.", "NOT_FOUND");
   return view(record.id, record.doc);
 }
 
@@ -59,13 +69,18 @@ export const searchInput = z.strictObject({
   limit: z.int().min(1).max(100).default(25),
 });
 
-export async function searchContacts({
-  query,
-  status,
-  offset,
-  limit,
-}: z.output<typeof searchInput>) {
+export async function searchContacts(
+  { query, status, offset, limit }: z.output<typeof searchInput>,
+  siteId?: string,
+) {
   const where: WhereClause[] = [];
+  where.push({
+    or: [
+      ...(siteId ? [{ field: "siteId", value: siteId, scalar: true } as const] : []),
+      { field: "siteId", value: "", scalar: true },
+      { field: "siteId", op: "exists", value: false },
+    ],
+  });
   if (status) where.push({ field: "status", value: status, scalar: true });
   if (query)
     where.push({
@@ -88,11 +103,7 @@ export async function searchContacts({
   };
 }
 
-export async function saveContact(
-  details: Details,
-  actor: string,
-  edit?: { id: string; revision: number },
-) {
+function assertNoContactWebhook() {
   const unsafeHook = getCmsConfig().webhooks?.some(
     (hook) =>
       (!hook.collections || hook.collections.includes(collection)) &&
@@ -100,6 +111,59 @@ export async function saveContact(
   );
   if (unsafeHook)
     throw new CmsError("Exclude CRM contacts from CMS webhooks before saving.", "NOT_CONFIGURED");
+}
+
+/** Trusted host migration. The host must establish the correct site for each legacy ID. */
+export async function bindLegacyContactToSite(
+  siteId: string,
+  id: string,
+  revision: number,
+  actor: string,
+) {
+  z.uuid().parse(id);
+  z.int().positive().parse(revision);
+  z.string().trim().min(1).max(128).parse(actor);
+  if (!siteId || siteId !== siteId.trim() || new TextEncoder().encode(siteId).length > 255)
+    throw new CmsError("Invalid CRM site.", "BAD_REQUEST");
+  assertNoContactWebhook();
+  const storage = await getStorage();
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+    throw new CmsError(
+      "Contact writes require writable atomic CMS Postgres storage.",
+      "STORAGE_CAPABILITY_MISSING",
+    );
+  return storage.transaction(async (tx) => {
+    await lockCustomCollections(tx, [collection]);
+    const current = await tx.getDocument(collection, id);
+    if (!current || current.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
+    if (current.doc.siteId || current.doc._revision !== revision)
+      throw new CmsError("Contact is already bound or changed.", "CONFLICT", {
+        reason: "STALE_REVISION",
+      });
+    const { id: _id, revision: _revision, ...details } = view(id, current.doc);
+    const doc = await commitDocument(
+      collection,
+      id,
+      { ...details, siteId, published: false },
+      {
+        actor,
+        expectedRevision: revision,
+        expectedPendingVersion: 0,
+        ctx: systemContext("Trusted CRM site migration"),
+      },
+    );
+    return view(id, doc);
+  });
+}
+
+export async function saveContact(
+  details: Details,
+  actor: string,
+  edit?: { id: string; revision: number },
+  siteId?: string,
+  customFields?: CustomFieldChange[],
+) {
+  assertNoContactWebhook();
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
@@ -114,17 +178,28 @@ export async function saveContact(
         "STORAGE_CAPABILITY_MISSING",
       );
     // Serialize the identity check with the commit, even if a host skipped a unique index.
-    await tx.lockCollection(collection);
+    if (customFields) {
+      if (!siteId)
+        throw new CmsError("A CRM site is required for custom fields.", "NOT_CONFIGURED");
+      await lockCustomCollections(tx, [
+        collection,
+        customFieldConfigurationCollection.name,
+        customFieldValueCollection.name,
+      ]);
+    } else await tx.lockCollection(collection);
     const id = edit?.id ?? crypto.randomUUID();
     let current: Awaited<ReturnType<typeof tx.getDocument>> = null;
     if (edit) {
       current = await tx.getDocument(collection, id);
-      if (!current || current.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
+      if (!current || current.deletedAt || (current.doc.siteId && current.doc.siteId !== siteId))
+        throw new CmsError("Contact not found.", "NOT_FOUND");
       if (current.doc._revision !== edit.revision)
         throw new CmsError("Contact changed. Reload before saving.", "CONFLICT", {
           reason: "STALE_REVISION",
         });
     }
+    if (customFields && edit && current?.doc.siteId !== siteId)
+      throw new CmsError("Contact not found.", "NOT_FOUND");
     const nextDetails: Details = { ...details };
     if (edit && current) {
       for (const field of addressFieldNames) {
@@ -143,10 +218,20 @@ export async function saveContact(
       throw new CmsError("A contact already uses this email.", "CONFLICT", {
         reason: "EMAIL_IN_USE",
       });
+    if (customFields && siteId)
+      await applyCustomFieldValues(tx, siteId, actor, "contact", id, customFields);
     const doc = await commitDocument(
       collection,
       id,
-      { ...nextDetails, published: false },
+      {
+        ...nextDetails,
+        ...(current?.doc.siteId
+          ? { siteId: current.doc.siteId }
+          : !edit && siteId
+            ? { siteId }
+            : {}),
+        published: false,
+      },
       {
         actor,
         expectedRevision: edit?.revision ?? 0,

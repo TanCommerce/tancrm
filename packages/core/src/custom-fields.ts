@@ -205,7 +205,10 @@ export async function saveCustomFieldConfiguration(
         const saved = customFieldValueSchema.parse(data);
         const field = fields.find((f) => f.key === saved.fieldKey);
         if (!field) throw new CmsError("Custom field value has no definition.", "CONFLICT");
-        validateCustomFieldValue(field, saved.value);
+        const previous = prior.fields.find((f) => f.key === saved.fieldKey);
+        if (field.type === "autonumber" && previous?.type !== "autonumber" && saved.value !== null)
+          throw new CmsError("Existing values cannot become auto numbers.", "CONFLICT");
+        if (saved.value !== null) validateCustomFieldValue(field, saved.value);
       }
       if (page.items.length < 100) break;
       offset += page.items.length;
@@ -217,3 +220,226 @@ export async function saveCustomFieldConfiguration(
   });
 }
 export { customFieldValueSchema };
+
+const fieldKey = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
+export const customFieldOwnerType = z.enum([
+  "contact",
+  "company",
+  "quote",
+  "invoice",
+  "transaction",
+]);
+export const customFieldValueReadInput = z.strictObject({
+  ownerType: customFieldOwnerType,
+  ownerId: z.uuid(),
+});
+export const customFieldChangeSchema = z.strictObject({
+  key: fieldKey,
+  addressSlot: z.enum(["primary", "secondary"]).optional(),
+  revision: z.int().nonnegative(),
+  value: z.unknown().optional(),
+});
+export const customFieldChangesSchema = z.array(customFieldChangeSchema).min(1).max(384);
+export const customFieldValueUpdateInput = customFieldValueReadInput.extend({
+  ownerRevision: z.int().positive(),
+  fields: customFieldChangesSchema,
+});
+export type CustomFieldChange = z.output<typeof customFieldChangeSchema>;
+type OwnerType = z.output<typeof customFieldOwnerType>;
+const ownerCollections = {
+  contact: contactCollection.name,
+  company: companyCollection.name,
+} as const;
+
+function ownerCollection(type: OwnerType) {
+  if (type !== "contact" && type !== "company")
+    throw new CmsError("This CRM record workflow is not available.", "NOT_CONFIGURED");
+  return ownerCollections[type];
+}
+function valueId(site: string, type: OwnerType, id: string, slot: string | undefined, key: string) {
+  return createHash("sha256")
+    .update(JSON.stringify([site, type, id, slot ?? null, key]))
+    .digest("hex");
+}
+function valueView(doc: Record<string, unknown>) {
+  const { _revision, _updatedAt: _stamp, published: _published, ...data } = doc;
+  return customFieldValueSchema.parse(data);
+}
+function conflict() {
+  return new CmsError("CRM fields changed. Reload before saving.", "CONFLICT", {
+    reason: "STALE_REVISION",
+  });
+}
+async function requireOwner(tx: StorageOps, site: string, type: OwnerType, id: string) {
+  const row = await tx.getDocument(ownerCollection(type), id);
+  if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site)
+    throw new CmsError("CRM record not found.", "NOT_FOUND");
+  return row;
+}
+
+export async function getCustomFieldValues(
+  site: string,
+  input: z.output<typeof customFieldValueReadInput>,
+) {
+  const storage = await getStorage();
+  assertStorage(storage);
+  const owner = await requireOwner(storage, site, input.ownerType, input.ownerId);
+  const fields: Array<{
+    key: string;
+    value: CustomFieldValue["value"];
+    revision: number;
+    addressSlot?: "primary" | "secondary";
+  }> = [];
+  let offset = 0;
+  for (;;) {
+    const page = await storage.queryDocuments({
+      collections: [values],
+      where: [
+        { field: "siteId", value: site, scalar: true },
+        { field: "ownerType", value: input.ownerType, scalar: true },
+        { field: "ownerId", value: input.ownerId, scalar: true },
+      ],
+      sort: { field: "id", dir: "asc" },
+      offset,
+      limit: 100,
+    });
+    for (const row of page.items) {
+      const saved = valueView(row.doc);
+      fields.push({
+        key: saved.fieldKey,
+        value: saved.value,
+        revision: saved.revision,
+        ...(saved.addressSlot ? { addressSlot: saved.addressSlot } : {}),
+      });
+    }
+    if (page.items.length < 100) break;
+    offset += page.items.length;
+  }
+  fields.sort(
+    (a, b) =>
+      (a.addressSlot ?? "").localeCompare(b.addressSlot ?? "") || a.key.localeCompare(b.key),
+  );
+  return { ownerRevision: z.int().positive().parse(owner.doc._revision), fields };
+}
+
+export async function applyCustomFieldValues(
+  tx: StorageOps,
+  site: string,
+  actor: string,
+  type: OwnerType,
+  id: string,
+  changes: CustomFieldChange[],
+) {
+  const now = new Date().toISOString();
+  const seen = new Set<string>();
+  const configCache = new Map<
+    CustomFieldObjectType,
+    { id: string; fields: CustomFieldDefinition[]; revision: number; changed: boolean }
+  >();
+  for (const change of changes) {
+    const family: CustomFieldObjectType = change.addressSlot ? "address" : type;
+    const identity = JSON.stringify([change.addressSlot ?? null, change.key]);
+    if (seen.has(identity)) throw new CmsError("Duplicate custom field.", "BAD_REQUEST");
+    seen.add(identity);
+    let config = configCache.get(family);
+    if (!config) {
+      const configId = idFor(site, family);
+      const record = await tx.getDocument(configs, configId);
+      if (!record || record.deletedAt)
+        throw new CmsError("Custom field is unavailable.", "BAD_REQUEST");
+      const parsed = view(record.doc);
+      config = { id: configId, fields: parsed.fields, revision: parsed.revision, changed: false };
+      configCache.set(family, config);
+    }
+    const field = config.fields.find((f) => f.key === change.key && f.state === "active");
+    if (!field) throw new CmsError("Custom field is unavailable.", "BAD_REQUEST");
+    const key = valueId(site, type, id, change.addressSlot, change.key);
+    const existing = await tx.getDocument(values, key);
+    const prior = existing && !existing.deletedAt ? valueView(existing.doc) : undefined;
+    if ((prior?.revision ?? 0) !== change.revision) throw conflict();
+    let value: CustomFieldValue["value"];
+    if (field.type === "autonumber") {
+      if (change.value !== undefined)
+        throw new CmsError("Auto-number values are assigned by the server.", "BAD_REQUEST");
+      if (prior) continue;
+      const settings = field.autoNumber!;
+      if (settings.nextNumber >= Number.MAX_SAFE_INTEGER)
+        throw new CmsError("Auto-number range exhausted.", "CONFLICT");
+      value = settings.prefix + settings.nextNumber + settings.suffix;
+      const collision = await tx.queryDocuments({
+        collections: [values],
+        where: [
+          { field: "siteId", value: site, scalar: true },
+          { field: "objectType", value: family, scalar: true },
+          { field: "fieldKey", value: change.key, scalar: true },
+          { field: "value", value, scalar: true },
+        ],
+        limit: 1,
+      });
+      if (collision.items.length)
+        throw new CmsError("Auto-number already exists. Advance the counter.", "CONFLICT");
+      settings.nextNumber++;
+      config.changed = true;
+    } else {
+      value = change.value === null ? null : validateCustomFieldValue(field, change.value);
+    }
+    const saved = customFieldValueSchema.parse({
+      siteId: site,
+      objectType: family,
+      ownerType: type,
+      ownerId: id,
+      ...(change.addressSlot ? { addressSlot: change.addressSlot } : {}),
+      fieldKey: change.key,
+      value,
+      revision: (prior?.revision ?? 0) + 1,
+      createdAt: prior?.createdAt ?? now,
+      updatedAt: now,
+      createdBy: prior?.createdBy ?? actor,
+      updatedBy: actor,
+    });
+    const doc = { ...saved, _revision: saved.revision, _updatedAt: now } as DocumentRecord["doc"];
+    await tx.putDocument({ collection: values, id: key, doc, updatedAt: now }, index(key));
+  }
+  for (const config of configCache.values()) {
+    if (!config.changed) continue;
+    const current = await tx.getDocument(configs, config.id);
+    if (!current) throw conflict();
+    const doc = {
+      ...current.doc,
+      fields: config.fields,
+      _revision: config.revision + 1,
+      updatedAt: now,
+      updatedBy: actor,
+      _updatedAt: now,
+    } as DocumentRecord["doc"];
+    await tx.putDocument(
+      { collection: configs, id: config.id, doc, updatedAt: now },
+      index(config.id),
+    );
+  }
+}
+
+export async function updateCustomFieldValues(
+  site: string,
+  actor: string,
+  input: z.output<typeof customFieldValueUpdateInput>,
+) {
+  const collection = ownerCollection(input.ownerType);
+  const storage = await getStorage();
+  assertStorage(storage);
+  return storage.transaction(async (tx) => {
+    await lockCustomCollections(tx, [collection, configs, values]);
+    const owner = await requireOwner(tx, site, input.ownerType, input.ownerId);
+    if (owner.doc._revision !== input.ownerRevision) throw conflict();
+    const edit = { id: input.ownerId, revision: input.ownerRevision };
+    if (input.ownerType === "contact") {
+      const { getContact, saveContact } = await import("./contacts.ts");
+      const { id: _id, revision: _revision, ...details } = await getContact(input.ownerId, site);
+      await saveContact(details, actor, edit, site, input.fields);
+    } else if (input.ownerType === "company") {
+      const { saveCompany } = await import("./companies.ts");
+      await saveCompany(site, actor, {}, edit, input.fields);
+    }
+    return getCustomFieldValues(site, { ownerType: input.ownerType, ownerId: input.ownerId });
+  });
+}

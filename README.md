@@ -206,6 +206,16 @@ Definitions support contact, company, address, quote, invoice and transaction fa
 
 Record-value entry and persistence are still in progress. Quote, invoice and transaction record workflows also remain unimplemented. This settings increment does not establish C08 parity or direct Jetpack CRM compatibility.
 
+### Custom field values
+
+Contact and company create and update operations accept an optional `customFields` array. Each entry contains the stable `key`, the observed value `revision` (0 for a new value), and a typed `value`. Address entries also include `addressSlot` with `primary` or `secondary`. Send `null` to clear a non-number value while preserving its revision. Omit `value` for a new auto-number field. The server assigns the number and commits the record and values together.
+
+`tancrmGetCustomFieldValues` reads a record’s private values. `tancrmUpdateCustomFieldValues` also requires the current owner revision. Both operations require a trusted site resolver and current staff grants. Hidden and retired values remain private and are omitted from staff views.
+
+New contacts created with a site resolver are bound to that site. Before using custom fields on older unbound contacts, a trusted host may call `bindLegacyContactToSite` from `tancrm/server` with the verified site, contact ID, current revision and actor. The host must establish ownership for each selected record. Binding cannot move an already bound contact.
+
+Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
+
 ## Contact permissions
 
 Use one isolated store per site. The CMS must include contacts in the staff session’s scope. Every operation requires `content.read`. Saving also requires `content.write`, including for custom CMS roles. TanCRM also checks the host grants below. Source-recorded consent additionally requires an active configured source and an active verified identity link.

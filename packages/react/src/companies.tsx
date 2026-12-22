@@ -1,6 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import {
+  CustomFieldControls,
+  CustomFieldDisplay,
+  useCustomFieldEditor,
+} from "./custom-fields/editor.tsx";
+import {
   access,
   association,
   company,
@@ -55,6 +60,7 @@ function fromCompany(record?: Company): Draft {
 
 interface EditorProps {
   company?: Company;
+  customFieldsAvailable?: boolean;
   onCancel: () => void;
   onReload: () => void;
   onMissing: () => void;
@@ -65,6 +71,7 @@ interface EditorProps {
 
 function CompanyEditor({
   company: existing,
+  customFieldsAvailable = false,
   onCancel,
   onReload,
   onMissing,
@@ -80,6 +87,13 @@ function CompanyEditor({
   const nameField = useRef<HTMLInputElement>(null);
   const emailField = useRef<HTMLInputElement>(null);
   const id = useId();
+  const custom = useCustomFieldEditor(
+    "company",
+    existing?.id,
+    onDenied,
+    true,
+    customFieldsAvailable,
+  );
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -101,6 +115,17 @@ function CompanyEditor({
 
     busy.current = true;
     setSaving(true);
+    if (!(await custom.waitReady())) {
+      busy.current = false;
+      setSaving(false);
+      return;
+    }
+    const customFields = custom.changes();
+    if (!customFields) {
+      busy.current = false;
+      setSaving(false);
+      return;
+    }
     const profile = Object.fromEntries(
       details.map(([key]) => [key, draft[key].trim() || undefined]),
     );
@@ -110,6 +135,7 @@ function CompanyEditor({
             "UpdateCompany",
             {
               ...profile,
+              ...(customFields.length ? { customFields } : {}),
               name,
               status: draft.status,
               id: existing.id,
@@ -120,13 +146,24 @@ function CompanyEditor({
           )
         : await post(
             "CreateCompany",
-            { ...profile, name, status: draft.status },
+            {
+              ...profile,
+              ...(customFields.length ? { customFields } : {}),
+              name,
+              status: draft.status,
+            },
             company,
             onDenied,
           );
       onSaved(saved);
     } catch (error) {
       if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && error.status === 400) {
+        busy.current = false;
+        setSaving(false);
+        custom.setMessage("Check the custom field values and try again.");
+        return;
+      }
       if (existing && error instanceof RequestError && error.status === 404) {
         onMissing();
         return;
@@ -199,6 +236,7 @@ function CompanyEditor({
         </div>
       ))}
 
+      <CustomFieldControls editor={custom} disabled={saving || stale} />
       {stale ? (
         <p role="alert">
           This company changed. Copy any details you want to keep. Reloading will discard your
@@ -206,7 +244,11 @@ function CompanyEditor({
         </p>
       ) : null}
       <div className="tc-actions">
-        <button className="tc-primary" type="submit" disabled={saving || stale}>
+        <button
+          className="tc-primary"
+          type="submit"
+          disabled={saving || stale || custom.state === "error" || custom.state === "denied"}
+        >
           {saving ? "Saving…" : "Save company"}
         </button>
         {stale ? (
@@ -223,11 +265,17 @@ function CompanyEditor({
   );
 }
 
-type ListView = { kind: "list"; items: Company[]; hasMore: boolean; canWrite: boolean };
+type ListView = {
+  kind: "list";
+  items: Company[];
+  hasMore: boolean;
+  canWrite: boolean;
+  customFieldsAvailable?: boolean;
+};
 type View =
   | ListView
-  | { kind: "detail"; company: Company; canWrite: boolean }
-  | { kind: "editor"; company?: Company; request: number }
+  | { kind: "detail"; company: Company; canWrite: boolean; customFieldsAvailable?: boolean }
+  | { kind: "editor"; company?: Company; customFieldsAvailable?: boolean; request: number }
   | { kind: "start" | "loading" | "opening" | "missing" | "denied" | "uncertain" }
   | { kind: "error"; id?: string };
 
@@ -728,7 +776,13 @@ export function CompanyDirectory() {
   }, [view.kind, confirmRemove]);
 
   function edit(record?: Company) {
-    setView({ kind: "editor", company: record, request: ++version.current });
+    if (view.kind !== "list" && view.kind !== "detail") return;
+    setView({
+      kind: "editor",
+      company: record,
+      customFieldsAvailable: view.customFieldsAvailable,
+      request: ++version.current,
+    });
   }
 
   function search(status: string) {
@@ -878,6 +932,7 @@ export function CompanyDirectory() {
       {view.kind === "editor" ? (
         <CompanyEditor
           company={view.company}
+          customFieldsAvailable={view.customFieldsAvailable}
           onCancel={() => {
             focusAction.current = true;
             void load(filter, view.company?.id);
@@ -889,7 +944,12 @@ export function CompanyDirectory() {
           onDenied={deny}
           onSaved={(saved) => {
             if (view.request === version.current)
-              setView({ kind: "detail", company: saved, canWrite: true });
+              setView({
+                kind: "detail",
+                company: saved,
+                canWrite: true,
+                customFieldsAvailable: view.customFieldsAvailable,
+              });
           }}
           onUncertain={() => {
             if (view.request === version.current) setView({ kind: "uncertain" });
@@ -942,6 +1002,12 @@ export function CompanyDirectory() {
               ) : null,
             )}
           </dl>
+          <CustomFieldDisplay
+            ownerType="company"
+            ownerId={view.company.id}
+            onDenied={deny}
+            enabled={Boolean(view.customFieldsAvailable)}
+          />
           <CompanyContacts companyId={view.company.id} canWrite={view.canWrite} onDenied={deny} />
         </>
       ) : null}

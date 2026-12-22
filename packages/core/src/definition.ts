@@ -20,6 +20,7 @@ export const contactCollection = defineCollection({
     },
   },
   fields: [
+    { name: "siteId", label: "Site", type: "text", access: privateField },
     { name: "name", label: "Name", type: "text", required: true, access: privateField },
     {
       name: "email",

@@ -99,6 +99,7 @@ export const customFieldValueSchema = z
         .array(utf8(128))
         .max(128)
         .refine((a) => new Set(a).size === a.length),
+      z.null(),
     ]),
     revision: z.int().positive(),
     createdAt: timestamp,

@@ -1,10 +1,12 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { contact, post, RequestError, type Contact } from "./api.ts";
+import { CustomFieldControls, useCustomFieldEditor } from "./custom-fields/editor.tsx";
 
 interface Props {
   person?: Contact;
   secondAddressEnabled: boolean;
+  customFieldsAvailable?: boolean;
   secondAddressLabel: string;
   onReload: () => void;
   onMissing: () => void;
@@ -18,6 +20,7 @@ const address = z.email().max(254);
 export function Editor({
   person,
   secondAddressEnabled,
+  customFieldsAvailable = false,
   secondAddressLabel,
   onReload,
   onMissing,
@@ -48,6 +51,13 @@ export function Editor({
   const nameField = useRef<HTMLInputElement>(null);
   const emailField = useRef<HTMLInputElement>(null);
   const id = useId();
+  const custom = useCustomFieldEditor(
+    "contact",
+    person?.id,
+    onDenied,
+    secondAddressEnabled,
+    customFieldsAvailable,
+  );
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -81,18 +91,45 @@ export function Editor({
     }
     busy.current = true;
     setSaving(true);
+    if (!(await custom.waitReady())) {
+      busy.current = false;
+      setSaving(false);
+      return;
+    }
+    const customFields = custom.changes();
+    if (!customFields) {
+      busy.current = false;
+      setSaving(false);
+      return;
+    }
     try {
       const saved = person
         ? await post(
             "UpdateContact",
-            { ...draft, id: person.id, revision: person.revision },
+            {
+              ...draft,
+              ...(customFields.length ? { customFields } : {}),
+              id: person.id,
+              revision: person.revision,
+            },
             contact,
             onDenied,
           )
-        : await post("CreateContact", draft, contact, onDenied);
+        : await post(
+            "CreateContact",
+            { ...draft, ...(customFields.length ? { customFields } : {}) },
+            contact,
+            onDenied,
+          );
       onSaved(saved);
     } catch (error) {
       if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && error.status === 400) {
+        busy.current = false;
+        setSaving(false);
+        custom.setMessage("Check the custom field values and try again.");
+        return;
+      }
       if (error instanceof RequestError && error.reason === "EMAIL_IN_USE") {
         busy.current = false;
         setSaving(false);
@@ -266,6 +303,7 @@ export function Editor({
           />
         </fieldset>
       ) : null}
+      <CustomFieldControls editor={custom} disabled={saving || stale} />
       {stale ? (
         <p role="alert">
           This contact changed. Copy any details you want to keep. Reloading will discard your
@@ -273,7 +311,11 @@ export function Editor({
         </p>
       ) : null}
       <div className="tc-actions">
-        <button className="tc-primary" type="submit" disabled={saving || stale}>
+        <button
+          className="tc-primary"
+          type="submit"
+          disabled={saving || stale || custom.state === "error" || custom.state === "denied"}
+        >
           {saving ? "Saving…" : "Save contact"}
         </button>
         {stale ? (
