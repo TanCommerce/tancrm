@@ -3,6 +3,7 @@ import { FeatureControls } from "./feature-controls.tsx";
 import { ContactMerge } from "./contact-merge.tsx";
 import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
+import { ContactTimeline } from "./contact-timeline.tsx";
 import { ContactTags } from "./contact-tags.tsx";
 import { DeleteContact } from "./delete-contact.tsx";
 
@@ -75,6 +76,7 @@ type View =
       companiesDisabled?: boolean;
       canWrite: boolean;
       contactMergeAvailable?: boolean;
+      contactTimelineAvailable?: boolean;
       contactTagsAvailable?: boolean;
       emailFreeAllowed?: boolean;
       canAssignOwner?: boolean;
@@ -589,6 +591,14 @@ export function ContactDirectory() {
               setView({ kind: "uncertain" });
             }}
           />
+          {view.contactTimelineAvailable ? (
+            <ContactTimeline
+              key={view.person.id}
+              contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
           <CustomFieldDisplay
             ownerType="contact"
             ownerId={view.person.id}

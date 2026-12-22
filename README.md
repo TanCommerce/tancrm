@@ -224,6 +224,10 @@ Restore requires the fingerprint and actor. It stops if any affected contact has
 
 The staff contact detail provides a site-scoped tag vocabulary and membership editor. Shared labels are unique within a site, including archived labels. Renaming preserves tag IDs. Archiving hides a tag from active memberships and prevents new assignments. Contact merges retain source memberships for audit and copy active tags to the primary contact. Changes require current read and write grants. Segmentation remains a separate workflow.
 
+### Contact timeline
+
+Staff can read a contact’s chronological timeline of internal notes and linked incoming activity. Notes require current read and write grants and use an idempotency key for safe retries. Merged contact history retains its original attribution. Internal notes are private and excluded from public content exports. Company timelines and client-visible activity remain separate work.
+
 Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
 
 ## Contact permissions
