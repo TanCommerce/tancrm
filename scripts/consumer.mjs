@@ -94,6 +94,7 @@ try {
     contactMergeAvailable: true,
     contactTagsAvailable: true,
     contactTimelineAvailable: true,
+    contactMailSuppressionAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,
@@ -345,6 +346,20 @@ try {
     data: Buffer.from("Packed private file").toString("base64"),
   });
 
+  const preference = await post("tancrmGetContactMailSuppression", { contactId: defaulted.id });
+  await post("tancrmSetContactMailSuppression", {
+    contactId: defaulted.id,
+    suppressed: true,
+    eventKey: crypto.randomUUID(),
+    evidenceRef: "packed:evidence",
+    version: preference.version,
+    reviewedInherited: [],
+  });
+  assert.equal(
+    (await server.getContactMailSuppression("consumer-site", { contactId: defaulted.id }))
+      .suppressed,
+    true,
+  );
   const workTask = await post("tancrmSaveWorkTask", {
     taskKey: crypto.randomUUID(),
     target: { type: "contact", id: defaulted.id },

@@ -1,3 +1,14 @@
+import {
+  suppressionCollection,
+  suppressionGetInput,
+  suppressionListInput,
+  suppressionSetInput,
+} from "./contact-mail-suppression-model.ts";
+import {
+  getContactMailSuppression,
+  listContactMailSuppression,
+  setContactMailSuppression,
+} from "./contact-mail-suppression.ts";
 import { leadFormCollection, leadFormInput } from "./lead-form-model.ts";
 import { listLeadForms, nativeFormExists, saveLeadForm } from "./lead-forms.ts";
 import {
@@ -349,6 +360,11 @@ export function tancrm(options: TancrmOptions) {
         : []),
   ];
 
+  const suppressionCollections = [
+    contactCollection.name,
+    contactMergeCollection.name,
+    suppressionCollection.name,
+  ];
   const mergeCollections = [
     contactCollection.name,
     contactMergeCollection.name,
@@ -1070,6 +1086,9 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
+          ...(options.resolveSiteId && collectionsAvailable(ctx, suppressionCollections)
+            ? { contactMailSuppressionAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, mergeCollections) ? { contactMergeAvailable: true } : {}),
           ...(collectionsAvailable(ctx, [tagCollection.name, tagMembershipCollection.name])
             ? { contactTagsAvailable: true }
@@ -1333,6 +1352,39 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const userId = await staff(ctx, "write");
         return revokePortalGrant(await staffSite(ctx, userId), input.id, userId);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactMailSuppression",
+      method: "POST",
+      access: "content.read",
+      description: "Read the effective private contact mail preference.",
+      input: suppressionGetInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", suppressionCollections);
+        return getContactMailSuppression(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListContactMailSuppression",
+      method: "POST",
+      access: "content.read",
+      description: "List attributed private mail preference changes for one contact.",
+      input: suppressionListInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", suppressionCollections);
+        return listContactMailSuppression(await staffSite(ctx, userId), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmSetContactMailSuppression",
+      method: "POST",
+      access: "content.write",
+      description: "Record an attributed, reviewed contact mail preference.",
+      input: suppressionSetInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", suppressionCollections);
+        return setContactMailSuppression(await staffSite(ctx, userId), userId, input);
       },
     }),
     defineOp({

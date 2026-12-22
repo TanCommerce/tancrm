@@ -40,3 +40,5 @@ export {
 } from "./task-reminders.ts";
 
 export { handleLeadFormRequest, type LeadFormHost } from "./lead-forms.ts";
+
+export { getContactMailSuppression } from "./contact-mail-suppression.ts";
