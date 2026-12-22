@@ -35,6 +35,7 @@ test("a failed read offers a retry and a later denial clears the search", async 
   await page.route("**/ops/tancrmSearchContacts", (route) => route.abort(), { times: 1 });
   await page.goto("/staff/contacts");
   await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("Loading contacts…")).toHaveCount(0);
   const field = page.getByRole("searchbox");
   await field.fill("private query");
   await signIn(context, "submitter");

@@ -9,6 +9,14 @@ import {
   confirmMergeInput,
   mergeReceiptInput,
 } from "./contact-merge-model.ts";
+import {
+  getContactListPreferences,
+  saveContactListPreferences,
+} from "./contact-list-preferences.ts";
+import {
+  contactListPreferencesCollection,
+  contactListPreferencesInput,
+} from "./contact-list-model.ts";
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
 import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
@@ -302,6 +310,28 @@ export function tancrm(options: TancrmOptions) {
           contactMergeCollection.name,
         ]);
         return getContactMergeReceipt(await staffSite(ctx, actor), input.secondaryId);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactListPreferences",
+      method: "POST",
+      access: "content.read",
+      description: "Read the current staff member's contact directory preferences.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read", [contactListPreferencesCollection.name]);
+        return getContactListPreferences(await staffSite(ctx, user), user);
+      },
+    }),
+    defineOp({
+      name: "tancrmUpdateContactListPreferences",
+      method: "POST",
+      access: "content.write",
+      description: "Save private contact directory preferences at the observed revision.",
+      input: contactListPreferencesInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [contactListPreferencesCollection.name]);
+        return saveContactListPreferences(await staffSite(ctx, user), user, input);
       },
     }),
     defineOp({
@@ -601,6 +631,7 @@ export function tancrm(options: TancrmOptions) {
         return {
           canWrite: writable,
           ...(options.resolveSiteId ? { contactMergeAvailable: true } : {}),
+          ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(options.allowEmailFreeContacts && options.resolveSiteId
             ? { emailFreeAllowed: true }
             : {}),

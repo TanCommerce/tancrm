@@ -1,4 +1,5 @@
 import { ContactMerge } from "./contact-merge.tsx";
+import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
 import { DeleteContact } from "./delete-contact.tsx";
 
@@ -11,6 +12,8 @@ import {
   access,
   contact,
   contactAddressSettings,
+  contactListPreferences,
+  type ContactListPreferences,
   post,
   RequestError,
   results,
@@ -32,6 +35,8 @@ type Page = {
   items: Contact[];
   hasMore: boolean;
   canWrite: boolean;
+  contactListAvailable?: boolean;
+  preferences?: ContactListPreferences;
   emailFreeAllowed?: boolean;
   canAssignOwner?: boolean;
   customFieldsAvailable?: boolean;
@@ -47,6 +52,7 @@ type View =
       customFieldsAvailable?: boolean;
       request: number;
     }
+  | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
   | { kind: "merge"; person: Contact; request: number }
   | { kind: "diagnostics" }
@@ -230,13 +236,19 @@ export function ContactDirectory() {
     setFilter(next);
     setView({ kind: id ? "opening" : "loading" });
     try {
-      const [permission, data, settings] = await Promise.all([
-        post("ContactAccess", {}, access, deny),
+      const permission = await post("ContactAccess", {}, access, deny);
+      if (request !== version.current) return;
+      const preferences =
+        !id && permission.contactListAvailable
+          ? await post("GetContactListPreferences", {}, contactListPreferences, deny)
+          : undefined;
+      if (request !== version.current) return;
+      const [data, settings] = await Promise.all([
         id
           ? post("GetContact", { id }, contact, deny)
           : post(
               "SearchContacts",
-              { ...next, status: next.status || undefined, limit },
+              { ...next, status: next.status || undefined, limit, sort: preferences?.sort },
               results,
               deny,
             ),
@@ -247,7 +259,7 @@ export function ContactDirectory() {
         if (next.offset && !data.items.length) {
           return void load({ ...next, offset: next.offset - limit });
         }
-        setView({ kind: "list", ...data, ...permission, settings });
+        setView({ kind: "list", ...data, ...permission, settings, preferences });
       } else {
         setView({ kind: "detail", person: data, ...permission, settings });
       }
@@ -329,6 +341,20 @@ export function ContactDirectory() {
             <button ref={action} className="tc-primary" onClick={() => edit()}>
               Add contact
             </button>
+            {view.preferences ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setView({
+                    kind: "list-settings",
+                    preferences: view.preferences!,
+                    request: ++version.current,
+                  })
+                }
+              >
+                List preferences
+              </button>
+            ) : null}
             <button type="button" onClick={() => editAddressSettings(view.settings)}>
               Address settings
             </button>
@@ -397,6 +423,20 @@ export function ContactDirectory() {
       ) : null}
       {view.kind === "diagnostics" ? (
         <EnvironmentChecks onClose={() => void load(filter)} onDenied={deny} />
+      ) : null}
+      {view.kind === "list-settings" ? (
+        <ContactListSettings
+          settings={view.preferences}
+          onCancel={() => void load(filter)}
+          onReload={() => void load(filter)}
+          onDenied={deny}
+          onSaved={() => {
+            if (view.request === version.current) void load({ ...filter, offset: 0 });
+          }}
+          onUncertain={() => {
+            if (view.request === version.current) setView({ kind: "uncertain" });
+          }}
+        />
       ) : null}
       {view.kind === "settings" ? (
         <AddressSettingsEditor
@@ -581,9 +621,19 @@ export function ContactDirectory() {
                     <span className="tc-avatar" aria-hidden="true">
                       {person.name.slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="tc-name">{person.name}</span>
-                    <span className="tc-email">{person.email}</span>
-                    <Status person={person} />
+                    {(view.preferences?.columns ?? ["name", "email", "status"]).map((column) =>
+                      column === "name" ? (
+                        <span key={column} className="tc-name">
+                          {person.name}
+                        </span>
+                      ) : column === "email" ? (
+                        <span key={column} className="tc-email">
+                          {person.email}
+                        </span>
+                      ) : (
+                        <Status key={column} person={person} />
+                      ),
+                    )}
                     <span aria-hidden="true" className="tc-arrow">
                       ›
                     </span>

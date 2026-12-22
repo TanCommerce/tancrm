@@ -268,3 +268,7 @@ Configure `resolveContactOwnerId` alongside `resolveSiteId` to enable staff assi
 ## Contact merging
 
 Open a primary contact and choose **Merge contact** to find a duplicate and review the proposed changes. Confirmation checks both revisions and the preview state. The primary keeps existing values and receives eligible blank-field fills. Company links are consolidated. Source identity links and portal grants are revoked, and consent and activity remain attributed to the source. A private receipt preserves the source snapshot and relationship provenance. After an interrupted confirmation, check the receipt before retrying.
+
+## Contact list preferences
+
+With a trusted site resolver, staff can save their own contact directory columns and sort order. Name remains visible. The allowed fields are name, primary email and status. Sorting occurs before pagination, with stable storage ordering for ties. Preference writes require both staff grants and the current revision.

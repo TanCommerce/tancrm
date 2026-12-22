@@ -28,6 +28,7 @@ export const results = z.object({ items: z.array(contact).max(100), hasMore: z.b
 export const access = z.object({
   canWrite: z.boolean(),
   contactMergeAvailable: z.boolean().optional(),
+  contactListAvailable: z.boolean().optional(),
   emailFreeAllowed: z.boolean().optional(),
   canAssignOwner: z.boolean().optional(),
   customFieldsAvailable: z.boolean().optional(),
@@ -177,3 +178,15 @@ export const mergeResult = z.object({
   revision: z.int().positive(),
   mergedAt: z.iso.datetime({ offset: true }),
 });
+export const contactListPreferences = z.object({
+  columns: z
+    .array(z.enum(["name", "email", "status"]))
+    .min(1)
+    .max(3),
+  sort: z.object({
+    field: z.enum(["id", "name", "email", "status"]),
+    dir: z.enum(["asc", "desc"]),
+  }),
+  revision: z.int().nonnegative(),
+});
+export type ContactListPreferences = z.infer<typeof contactListPreferences>;
