@@ -90,6 +90,7 @@ try {
     canAssignOwner: true,
     customFieldsAvailable: true,
     contactMergeAvailable: true,
+    contactTagsAvailable: true,
   });
   const listPrefs = await post("tancrmGetContactListPreferences", {});
   assert.equal(listPrefs.revision, 0);
@@ -314,10 +315,21 @@ try {
     email: "status-default@consumer.example.test",
   });
   assert.equal(defaulted.status, "customer");
+  const tag = await post("tancrmSaveContactTag", { label: "Packed tag", revision: 0 });
+  await post("tancrmSetContactTags", { contactId: defaulted.id, revision: 0, tagIds: [tag.id] });
+  await post("tancrmSaveContactTag", {
+    id: tag.id,
+    label: "Renamed packed tag",
+    revision: tag.revision,
+  });
   await closeStore();
   start();
   assert.equal((await post("tancrmGetStatusSettings", {})).defaultStatus, "customer");
   assert.equal((await post("tancrmGetContact", { id: defaulted.id })).status, "customer");
+  assert.equal(
+    (await post("tancrmGetContactTags", { id: defaulted.id })).tags[0].label,
+    "Renamed packed tag",
+  );
 } finally {
   await closeStore();
 }

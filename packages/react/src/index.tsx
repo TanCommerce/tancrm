@@ -3,6 +3,7 @@ import { FeatureControls } from "./feature-controls.tsx";
 import { ContactMerge } from "./contact-merge.tsx";
 import { ContactListSettings } from "./contact-list-settings.tsx";
 import { ContactOwner } from "./contact-owner.tsx";
+import { ContactTags } from "./contact-tags.tsx";
 import { DeleteContact } from "./delete-contact.tsx";
 
 import { Editor } from "./editor.tsx";
@@ -74,6 +75,7 @@ type View =
       companiesDisabled?: boolean;
       canWrite: boolean;
       contactMergeAvailable?: boolean;
+      contactTagsAvailable?: boolean;
       emailFreeAllowed?: boolean;
       canAssignOwner?: boolean;
       customFieldsAvailable?: boolean;
@@ -594,6 +596,14 @@ export function ContactDirectory() {
             secondaryEnabled={view.settings.secondAddressEnabled}
             enabled={Boolean(view.customFieldsAvailable)}
           />
+          {view.contactTagsAvailable ? (
+            <ContactTags
+              key={view.person.id}
+              contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
+          ) : null}
           {!view.companiesDisabled ? (
             <ContactCompanies contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
           ) : null}
