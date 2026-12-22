@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "baseline": "jetpack-crm-6.8.7/0.3",
+  "candidate": {
+    "version": "0.1.0",
+    "sourceRevision": "453ff2bd7c5ae46f4ca97d01d18d84033ba634c8",
+    "artifacts": {
+      "tancrm": "bc121c1cd555b5be7d07a44abbd917fd41e3a2f9de15dddc5a420aadb701fa32",
+      "@tancrm/react": "84e80d00d97b4d22aebb4aa6996c1922e45f0e9300bec42e46ea23bddfe78e81"
+    }
+  },
+  "outcomes": {
+    "H01": {
+      "decision": "pending"
+    },
+    "H02": {
+      "decision": "pending"
+    },
+    "H03": {
+      "decision": "pending"
+    },
+    "H04": {
+      "decision": "pending"
+    },
+    "H05": {
+      "decision": "pending"
+    },
+    "H06": {
+      "decision": "pending"
+    },
+    "C01": {
+      "decision": "pending"
+    },
+    "C02": {
+      "decision": "pending"
+    },
+    "C03": {
+      "decision": "pending"
+    },
+    "C04": {
+      "decision": "pending"
+    },
+    "C05": {
+      "decision": "pending"
+    },
+    "C06": {
+      "decision": "pending"
+    },
+    "C07": {
+      "decision": "pending"
+    },
+    "C08": {
+      "decision": "pending"
+    },
+    "C09": {
+      "decision": "pending"
+    },
+    "C10": {
+      "decision": "pending"
+    },
+    "C11": {
+      "decision": "pending"
+    },
+    "C12": {
+      "decision": "pending"
+    },
+    "C13": {
+      "decision": "pending"
+    },
+    "C14": {
+      "decision": "pending"
+    },
+    "G01": {
+      "decision": "pending"
+    },
+    "G02": {
+      "decision": "pending"
+    },
+    "G03": {
+      "decision": "pending"
+    },
+    "G04": {
+      "decision": "pending"
+    },
+    "G05": {
+      "decision": "pending"
+    },
+    "G06": {
+      "decision": "pending"
+    },
+    "T01": {
+      "decision": "pending"
+    },
+    "T02": {
+      "decision": "pending"
+    },
+    "T03": {
+      "decision": "pending"
+    },
+    "F01": {
+      "decision": "pending"
+    },
+    "F02": {
+      "decision": "pending"
+    },
+    "F03": {
+      "decision": "pending"
+    },
+    "E01": {
+      "decision": "pending"
+    },
+    "E02": {
+      "decision": "pending"
+    },
+    "E03": {
+      "decision": "pending"
+    },
+    "E04": {
+      "decision": "pending"
+    },
+    "E05": {
+      "decision": "pending"
+    },
+    "E06": {
+      "decision": "pending"
+    },
+    "Q01": {
+      "decision": "pending"
+    },
+    "Q02": {
+      "decision": "pending"
+    },
+    "Q03": {
+      "decision": "pending"
+    },
+    "B01": {
+      "decision": "pending"
+    },
+    "B02": {
+      "decision": "pending"
+    },
+    "B03": {
+      "decision": "pending"
+    },
+    "B04": {
+      "decision": "pending"
+    },
+    "B05": {
+      "decision": "pending"
+    },
+    "R01": {
+      "decision": "pending"
+    },
+    "R02": {
+      "decision": "pending"
+    },
+    "R03": {
+      "decision": "pending"
+    },
+    "P01": {
+      "decision": "pending"
+    },
+    "P02": {
+      "decision": "pending"
+    },
+    "P03": {
+      "decision": "pending"
+    },
+    "P04": {
+      "decision": "pending"
+    },
+    "P05": {
+      "decision": "pending"
+    },
+    "D01": {
+      "decision": "pending"
+    },
+    "D02": {
+      "decision": "pending"
+    },
+    "I01": {
+      "decision": "pending"
+    },
+    "I02": {
+      "decision": "pending"
+    },
+    "I03": {
+      "decision": "pending"
+    },
+    "I04": {
+      "decision": "pending"
+    },
+    "I05": {
+      "decision": "pending"
+    },
+    "A01": {
+      "decision": "pending"
+    },
+    "A02": {
+      "decision": "pending"
+    },
+    "A03": {
+      "decision": "pending"
+    },
+    "A04": {
+      "decision": "pending"
+    },
+    "A05": {
+      "decision": "pending"
+    },
+    "W01": {
+      "decision": "pending"
+    },
+    "W02": {
+      "decision": "pending"
+    },
+    "W03": {
+      "decision": "pending"
+    },
+    "W04": {
+      "decision": "pending"
+    },
+    "W05": {
+      "decision": "pending"
+    },
+    "W06": {
+      "decision": "pending"
+    }
+  },
+  "release": {
+    "decision": "pending"
+  }
+}
