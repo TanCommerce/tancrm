@@ -128,3 +128,30 @@ test("downloads an issued private proposal PDF and prints an invoice", async ({
   await expect(print.locator("b")).toHaveCount(0);
   await print.close();
 });
+
+test("records a receipt and views the private statement", async ({ page, context }) => {
+  await signIn(context, "writer");
+  const token = crypto.randomUUID().slice(0, 8);
+  const email = token + "@example.test";
+  await save(context, "Ledger " + token, email);
+  await page.goto("/staff/contacts");
+  const search = page.getByRole("searchbox");
+  await search.fill(email);
+  await search.press("Enter");
+  await page.getByRole("button", { name: new RegExp("Ledger " + token) }).click();
+  const invoices = page.getByRole("region", { name: "Contact invoices" });
+  await invoices.getByRole("button", { name: "New invoice" }).click();
+  await invoices.getByLabel("Label", { exact: true }).fill("Design");
+  await invoices.getByLabel("Unit price in minor units").fill("10000");
+  await invoices.getByRole("button", { name: "Issue invoice" }).click();
+  await invoices.getByRole("button", { name: "Receipts" }).click();
+  const receipts = page.getByRole("region", { name: "Invoice receipts" });
+  await receipts.getByRole("button", { name: "Record receipt" }).click();
+  await receipts.getByLabel("External reference").fill("receipt-" + token);
+  await receipts.getByLabel("Amount in minor units").fill("4000");
+  await receipts.getByRole("button", { name: "Save receipt" }).click();
+  await receipts.getByRole("button", { name: "Mark settled" }).click();
+  await expect(receipts.getByText(/Outstanding USD 6000 minor units/)).toBeVisible();
+  await invoices.getByRole("button", { name: "View statement" }).click();
+  await expect(invoices.getByRole("button", { name: "Print statement" })).toBeVisible();
+});

@@ -1,3 +1,4 @@
+import { receiptCollection, reversalCollection } from "./receipt-ledger-model.ts";
 import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
 import { proposalSequenceCollection } from "./proposal-draft-model.ts";
 import { proposalCollection } from "./proposal-draft-model.ts";
@@ -133,6 +134,8 @@ export const tancrmDefinition = definePluginDefinition({
     proposalSequenceCollection,
     invoiceCollection,
     invoiceSequenceCollection,
+    receiptCollection,
+    reversalCollection,
     contactAddressSettingsCollection,
     contactMergeCollection,
     contactNoteCollection,

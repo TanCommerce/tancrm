@@ -1,5 +1,19 @@
 import { getProposalPdf } from "./private-documents.ts";
 import {
+  receiptCollection,
+  reversalCollection,
+  receiptInput,
+  receiptStatusInput,
+  reversalInput,
+} from "./receipt-ledger-model.ts";
+import {
+  recordReceipt,
+  changeReceiptStatus,
+  recordReversal,
+  getInvoiceLedger,
+  getContactStatement,
+} from "./receipt-ledger.ts";
+import {
   invoiceCollection,
   invoiceIssueInput,
   invoiceSequenceCollection,
@@ -232,6 +246,7 @@ export interface TancrmOptions {
     userId: string;
     request?: Request;
   }) => Uint8Array | undefined | Promise<Uint8Array | undefined>;
+
   /** Allow named contacts without a primary email. Defaults to false. */
   allowEmailFreeContacts?: boolean;
   /** Confirm each current site grant. Writes require both read and write. */
@@ -475,6 +490,90 @@ export function tancrm(options: TancrmOptions) {
           resolveFont: () =>
             options.resolveDocumentPdfFont?.({ siteId, userId, request: ctx.request }),
         });
+      },
+    }),
+
+    defineOp({
+      name: "tancrmRecordReceipt",
+      method: "POST",
+      access: "content.write",
+      description: "Record a private receipt against an invoice.",
+      input: receiptInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          invoiceCollection.name,
+          receiptCollection.name,
+          reversalCollection.name,
+          businessActivityCollection.name,
+        ]);
+        return recordReceipt(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmChangeReceiptStatus",
+      method: "POST",
+      access: "content.write",
+      description: "Reconcile a pending receipt status.",
+      input: receiptStatusInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          invoiceCollection.name,
+          receiptCollection.name,
+          reversalCollection.name,
+          businessActivityCollection.name,
+        ]);
+        return changeReceiptStatus(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmRecordReversal",
+      method: "POST",
+      access: "content.write",
+      description: "Record a bounded receipt reversal.",
+      input: reversalInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          invoiceCollection.name,
+          receiptCollection.name,
+          reversalCollection.name,
+          businessActivityCollection.name,
+        ]);
+        return recordReversal(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetInvoiceLedger",
+      method: "POST",
+      access: "content.read",
+      description: "Read a private invoice ledger and balance.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          invoiceCollection.name,
+          receiptCollection.name,
+          reversalCollection.name,
+        ]);
+        return getInvoiceLedger(await staffSite(ctx, user), input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactStatement",
+      method: "POST",
+      access: "content.read",
+      description: "Read a private contact statement by currency.",
+      input: z.strictObject({ contactId: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          invoiceCollection.name,
+          receiptCollection.name,
+          reversalCollection.name,
+        ]);
+        return getContactStatement(await staffSite(ctx, user), input.contactId);
       },
     }),
     defineOp({
@@ -1344,6 +1443,20 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
+          ...(options.enableDocumentPdf &&
+          collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
+            ? { proposalPdfAvailable: true }
+            : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [
+            contactCollection.name,
+            invoiceCollection.name,
+            receiptCollection.name,
+            reversalCollection.name,
+            businessActivityCollection.name,
+          ])
+            ? { receiptLedgerAvailable: true }
+            : {}),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1362,10 +1475,6 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { proposalIssuanceAvailable: true }
-            : {}),
-          ...(options.enableDocumentPdf &&
-          collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
-            ? { proposalPdfAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [
