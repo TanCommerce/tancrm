@@ -26,3 +26,9 @@ export type {
 } from "./custom-field-model.ts";
 export { exportPublicCmsContent } from "./public-transfer.ts";
 export { bindLegacyContactToSite } from "./contacts.ts";
+
+export {
+  previewInstallationMigration,
+  applyInstallationMigration,
+  restoreInstallationMigration,
+} from "./installation-migrations.ts";
