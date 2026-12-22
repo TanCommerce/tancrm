@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./fixture.ts";
 
-test("initializes and edits a private proposal example without duplicating it", async ({ page, context }) => {
+test("initializes and edits a private proposal example without duplicating it", async ({
+  page,
+  context,
+}) => {
   await signIn(context, "writer");
   await page.goto("/staff/contacts");
   await page.getByRole("button", { name: "Proposal templates" }).press("Enter");

@@ -79,9 +79,15 @@ it("requires current read and write grants and keeps template revisions private"
   try {
     expect((await fixture.call("tancrmGetProposalTemplate", { id: example.id })).status).toBe(200);
     expect((await fixture.call("tancrmInitializeProposalTemplate", {})).status).toBe(403);
-    expect((await fixture.call("tancrmSaveProposalTemplate", {
-      id: example.id, revision: example.revision, template: example.template,
-    })).status).toBe(403);
+    expect(
+      (
+        await fixture.call("tancrmSaveProposalTemplate", {
+          id: example.id,
+          revision: example.revision,
+          template: example.template,
+        })
+      ).status,
+    ).toBe(403);
     fixture.grants.delete("read");
     fixture.grants.add("write");
     expect((await fixture.call("tancrmListProposalTemplates", {})).status).toBe(403);
