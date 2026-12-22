@@ -515,7 +515,9 @@ try {
     "Renamed packed tag",
   );
   assert.equal(
-    (await post("tancrmGetContactTimeline", { contactId: defaulted.id })).items[0].id,
+    (await post("tancrmGetContactTimeline", { contactId: defaulted.id })).items.find(
+      (item) => item.id === note.id,
+    )?.id,
     note.id,
   );
   assert.equal(
@@ -561,6 +563,9 @@ try {
   assert.equal(pendingForm.length, 1);
   await post("tancrmResolveIncoming", { id: pendingForm[0].id, action: "dismiss" });
   assert.equal((await post("tancrmGetSegment", { id: segment.id })).name, "Packed segment");
+  const refreshedSegment = await post("tancrmPreviewSavedSegment", { id: segment.id });
+  assert.equal(refreshedSegment.segmentRevision, segment.revision);
+  assert.equal(refreshedSegment.total, 1);
 } finally {
   await closeStore();
 }

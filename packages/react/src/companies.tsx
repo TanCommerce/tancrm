@@ -272,6 +272,7 @@ type ListView = {
   hasMore: boolean;
   canWrite: boolean;
   customFieldsAvailable?: boolean;
+  companyBusinessActivityAvailable?: boolean;
   workTasksAvailable?: boolean;
   taskRemindersAvailable?: boolean;
 };
@@ -282,6 +283,7 @@ type View =
       company: Company;
       canWrite: boolean;
       customFieldsAvailable?: boolean;
+      companyBusinessActivityAvailable?: boolean;
       workTasksAvailable?: boolean;
       taskRemindersAvailable?: boolean;
     }
@@ -289,6 +291,7 @@ type View =
       kind: "editor";
       company?: Company;
       customFieldsAvailable?: boolean;
+      companyBusinessActivityAvailable?: boolean;
       workTasksAvailable?: boolean;
       taskRemindersAvailable?: boolean;
       request: number;
@@ -798,6 +801,7 @@ export function CompanyDirectory() {
       kind: "editor",
       company: record,
       customFieldsAvailable: view.customFieldsAvailable,
+      companyBusinessActivityAvailable: view.companyBusinessActivityAvailable,
       workTasksAvailable: view.workTasksAvailable,
       taskRemindersAvailable: view.taskRemindersAvailable,
       request: ++version.current,
@@ -968,6 +972,7 @@ export function CompanyDirectory() {
                 company: saved,
                 canWrite: true,
                 customFieldsAvailable: view.customFieldsAvailable,
+                companyBusinessActivityAvailable: view.companyBusinessActivityAvailable,
                 workTasksAvailable: view.workTasksAvailable,
                 taskRemindersAvailable: view.taskRemindersAvailable,
               });
@@ -1038,6 +1043,13 @@ export function CompanyDirectory() {
               onDenied={deny}
             />
           ) : null}
+          {view.companyBusinessActivityAvailable && (
+            <CompanyBusinessActivity
+              key={view.company.id}
+              companyId={view.company.id}
+              onDenied={deny}
+            />
+          )}
           <CompanyContacts companyId={view.company.id} canWrite={view.canWrite} onDenied={deny} />
         </>
       ) : null}
@@ -1140,6 +1152,93 @@ export function CompanyDirectory() {
           </div>
         )
       ) : null}
+    </section>
+  );
+}
+
+function CompanyBusinessActivity({
+  companyId,
+  onDenied,
+}: {
+  companyId: string;
+  onDenied: () => void;
+}) {
+  const schema = z.object({
+    items: z.array(
+      z.object({ id: z.uuid(), body: z.string(), actor: z.string(), occurredAt: z.string() }),
+    ),
+    hasMore: z.boolean(),
+  });
+  const [items, setItems] = useState<z.infer<typeof schema>["items"]>([]);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setItems([]);
+    setError(false);
+    setBusy(true);
+    post("ListCompanyBusinessActivity", { companyId, offset: 0, limit: 25 }, schema, onDenied)
+      .then((result) => {
+        if (active) {
+          setItems(result.items);
+          setMore(result.hasMore);
+        }
+      })
+      .catch(() => {
+        if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+    return () => {
+      active = false;
+    };
+    // The schema is constant in shape and the caller supplies a stable denial handler.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, onDenied, reload]);
+  async function loadMore() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await post(
+        "ListCompanyBusinessActivity",
+        { companyId, offset: items.length, limit: 25 },
+        schema,
+        onDenied,
+      );
+      setItems((prior) => [...prior, ...result.items]);
+      setMore(result.hasMore);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section aria-label="Company business activity">
+      <h3>Business activity</h3>
+      <ol>
+        {items.map((item) => (
+          <li key={item.id}>
+            {item.body} · {item.actor} · {new Date(item.occurredAt).toLocaleString()}
+          </li>
+        ))}
+      </ol>
+      {error && (
+        <p role="status">
+          Could not load activity.{" "}
+          <button type="button" onClick={() => setReload((n) => n + 1)}>
+            Reload activity
+          </button>
+        </p>
+      )}
+      {more && (
+        <button type="button" disabled={busy} onClick={() => void loadMore()}>
+          More activity
+        </button>
+      )}
     </section>
   );
 }

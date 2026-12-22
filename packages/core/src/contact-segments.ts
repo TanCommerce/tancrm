@@ -127,6 +127,7 @@ export async function previewSegment(
   site: string,
   input: unknown,
   page: { offset?: number; limit?: number } = {},
+  transactionContext?: StorageOps,
 ) {
   const definition = segmentDefinition.parse(input);
   const offset = z
@@ -139,7 +140,7 @@ export async function previewSegment(
     .min(1)
     .max(100)
     .parse(page.limit ?? 25);
-  return transaction(async (tx) => {
+  const evaluate = async (tx: StorageOps) => {
     await validate(tx, site, definition);
     const contacts = await rows(tx, contactCollection.name, site);
     const needsTags = definition.conditions.some((c) => c.field === "tag");
@@ -207,6 +208,24 @@ export async function previewSegment(
       hasMore: result.length > offset + limit,
       total: result.length,
     };
+  };
+  return transactionContext ? evaluate(transactionContext) : transaction(evaluate);
+}
+
+/** Read the saved definition and evaluate its current facts under the same locks. */
+export async function previewSavedSegment(
+  site: string,
+  id: string,
+  page: { offset?: number; limit?: number } = {},
+) {
+  z.uuid().parse(id);
+  return transaction(async (tx) => {
+    const row = await tx.getDocument(segmentCollection.name, id);
+    if (!row || row.deletedAt || row.doc.siteId !== site)
+      throw new CmsError("Segment not found.", "NOT_FOUND");
+    const segment = view(id, row.doc);
+    const result = await previewSegment(site, segment.definition, page, tx);
+    return { ...result, segmentRevision: segment.revision, evaluatedAt: new Date().toISOString() };
   });
 }
 function view(id: string, doc: Record<string, unknown>) {

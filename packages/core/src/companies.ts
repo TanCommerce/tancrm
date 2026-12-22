@@ -1,3 +1,8 @@
+import {
+  appendBusinessActivity,
+  businessActivityCollection,
+  businessActivityView,
+} from "./business-activity.ts";
 import { CmsError, getCmsConfig } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type {
@@ -185,6 +190,7 @@ export async function saveCompany(
   return storage.transaction(async (tx) => {
     await lockCollections(tx, [
       companies,
+      businessActivityCollection.name,
       ...(customFields
         ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
         : []),
@@ -225,8 +231,69 @@ export async function saveCompany(
       updatedBy: actor,
     });
     await putCompany(tx, id, doc, edit ? edit.revision + 1 : 1, now);
+    if (!edit)
+      await appendBusinessActivity(tx, {
+        siteId,
+        target: { type: "company", id },
+        type: "company-created",
+        sourceId: id,
+        revision: 1,
+        actor,
+        occurredAt: now,
+      });
     if (customFields) await applyCustomFieldValues(tx, siteId, actor, "company", id, customFields);
     return companyView(id, { ...doc, _revision: edit ? edit.revision + 1 : 1 });
+  });
+}
+
+export async function listCompanyBusinessActivity(
+  site: string,
+  companyId: string,
+  page: { offset?: number; limit?: number } = {},
+) {
+  z.uuid().parse(companyId);
+  const offset = z
+    .int()
+    .min(0)
+    .max(1_000_000)
+    .parse(page.offset ?? 0);
+  const limit = z
+    .int()
+    .min(1)
+    .max(100)
+    .parse(page.limit ?? 25);
+  const storage = await getStorage();
+  assertStorage(storage);
+  return storage.transaction(async (tx) => {
+    await lockCollections(tx, [companies, businessActivityCollection.name]);
+    const company = await tx.getDocument(companies, companyId);
+    if (!company || company.deletedAt || company.doc.siteId !== site || company.doc.deletedAt)
+      throw recordNotFound();
+    const events: ReturnType<typeof businessActivityView>[] = [];
+    for (let start = 0; ; start += 1000) {
+      const rows = await tx.queryDocuments({
+        collections: [businessActivityCollection.name],
+        where: [
+          { field: "siteId", value: site, scalar: true },
+          { field: "targetType", value: "company", scalar: true },
+          { field: "targetId", value: companyId, scalar: true },
+        ],
+        sort: { field: "id", dir: "asc" },
+        offset: start,
+        limit: 1000,
+      });
+      events.push(...rows.items.map((row) => businessActivityView(row.id, row.doc)));
+      if (rows.items.length < 1000) break;
+    }
+    events.sort(
+      (a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || a.id.localeCompare(b.id),
+    );
+    return {
+      items: events
+        .slice(offset, offset + limit)
+        .map(({ id, type, body, actor, occurredAt }) => ({ id, type, body, actor, occurredAt })),
+      hasMore: events.length > offset + limit,
+    };
   });
 }
 

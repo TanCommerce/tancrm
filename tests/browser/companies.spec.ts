@@ -41,6 +41,9 @@ test("creates, searches and revision-edits a company by keyboard without storing
   await page.getByLabel("Company name", { exact: true }).fill(editedName);
   await page.getByRole("button", { name: "Save company" }).press("Enter");
   await expect(page.getByRole("heading", { name: editedName })).toBeFocused();
+  await expect(
+    page.getByRole("region", { name: "Company business activity" }).getByText(/Company created/),
+  ).toBeVisible();
   await checkPrivacy(page, [editedName, email]);
   expect(new URL(page.url()).origin).toBe(origin);
 });
