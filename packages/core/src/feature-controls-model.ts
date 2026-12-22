@@ -20,12 +20,7 @@ export const bundledFeatures = [
 export const featureKey = z.enum(bundledFeatures.map((feature) => feature.key));
 export type FeatureKey = z.infer<typeof featureKey>;
 // Register a feature here only once its native implementation and entry points are gated.
-export const implementedFeatures: ReadonlySet<FeatureKey> = new Set([
-  "api",
-  "b2bmode",
-  "forms",
-  "portal",
-]);
+export const implementedFeatures: ReadonlySet<FeatureKey> = new Set(["api", "b2bmode", "forms", "jetpackforms", "portal"]);
 export const featureControlsInput = z.strictObject({
   key: featureKey,
   enabled: z.boolean(),
