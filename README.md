@@ -228,6 +228,12 @@ The staff contact detail provides a site-scoped tag vocabulary and membership ed
 
 Staff can read a contact’s chronological timeline of internal notes and linked incoming activity. Notes require current read and write grants and use an idempotency key for safe retries. Merged contact history retains its original attribution. Internal notes are private and excluded from public content exports. Company timelines and client-visible activity remain separate work.
 
+### Protected contact attachments
+
+Staff can upload PDF, PNG, JPEG and UTF-8 text files up to 2 MiB. Files are stored in private CRM collections and downloaded through a current staff grant. The application checks file signatures and names and forces downloads. Files retain their original contact attribution after a merge.
+
+Signature checks do not provide malware scanning. Hosts that require scanning should enforce it before accepting uploads. Configure the CMS JSON request limit to accommodate the base64-encoded file and request metadata. Protect raw CMS backups because they contain private file content.
+
 Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
 
 ## Contact permissions

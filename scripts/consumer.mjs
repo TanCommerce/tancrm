@@ -92,6 +92,7 @@ try {
     contactMergeAvailable: true,
     contactTagsAvailable: true,
     contactTimelineAvailable: true,
+    contactAttachmentsAvailable: true,
   });
   const listPrefs = await post("tancrmGetContactListPreferences", {});
   assert.equal(listPrefs.revision, 0);
@@ -328,6 +329,13 @@ try {
     noteKey: crypto.randomUUID(),
     body: "Packed internal note",
   });
+  const attachment = await post("tancrmUploadContactAttachment", {
+    contactId: defaulted.id,
+    uploadKey: crypto.randomUUID(),
+    filename: "packed.txt",
+    contentType: "text/plain",
+    data: Buffer.from("Packed private file").toString("base64"),
+  });
   await closeStore();
   start();
   assert.equal((await post("tancrmGetStatusSettings", {})).defaultStatus, "customer");
@@ -339,6 +347,10 @@ try {
   assert.equal(
     (await post("tancrmGetContactTimeline", { contactId: defaulted.id })).items[0].id,
     note.id,
+  );
+  assert.equal(
+    (await post("tancrmGetContactAttachment", { contactId: defaulted.id, id: attachment.id })).data,
+    Buffer.from("Packed private file").toString("base64"),
   );
 } finally {
   await closeStore();
