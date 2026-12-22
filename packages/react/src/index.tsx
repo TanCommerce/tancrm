@@ -59,6 +59,7 @@ type Page = {
   leadFormsAvailable?: boolean;
   eventMailTemplatesAvailable?: boolean;
   proposalPdfAvailable?: boolean;
+  receiptLedgerAvailable?: boolean;
   invoicesAvailable?: boolean;
   proposalIssuanceAvailable?: boolean;
   proposalDraftsAvailable?: boolean;
@@ -109,6 +110,7 @@ type View =
       contactMailConfigured?: boolean;
       eventMailTemplatesAvailable?: boolean;
       proposalPdfAvailable?: boolean;
+      receiptLedgerAvailable?: boolean;
       invoicesAvailable?: boolean;
       proposalIssuanceAvailable?: boolean;
       proposalDraftsAvailable?: boolean;
@@ -739,6 +741,7 @@ export function ContactDirectory() {
               key={view.person.id}
               contactId={view.person.id}
               canWrite={view.canWrite}
+              ledgerAvailable={Boolean(view.receiptLedgerAvailable)}
               onDenied={deny}
             />
           ) : null}

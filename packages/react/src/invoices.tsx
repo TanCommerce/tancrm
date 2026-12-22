@@ -1,4 +1,5 @@
 import { printDocument } from "./print-document.ts";
+import { ContactStatement, InvoiceReceipts } from "./receipt-ledger.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
@@ -20,12 +21,15 @@ type Invoice = z.infer<typeof invoice>;
 export function ContactInvoices({
   contactId,
   canWrite,
+  ledgerAvailable,
   onDenied,
 }: {
   contactId: string;
   canWrite: boolean;
+  ledgerAvailable: boolean;
   onDenied: () => void;
 }) {
+  const [openLedger, setOpenLedger] = useState<string>();
   const [items, setItems] = useState<Invoice[]>([]);
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -154,6 +158,22 @@ export function ContactInvoices({
             >
               Print invoice
             </button>
+            {ledgerAvailable && (
+              <button
+                type="button"
+                onClick={() => setOpenLedger(openLedger === item.id ? undefined : item.id)}
+              >
+                Receipts
+              </button>
+            )}
+            {ledgerAvailable && openLedger === item.id && (
+              <InvoiceReceipts
+                invoiceId={item.id}
+                currency={item.total.currency}
+                canWrite={canWrite}
+                onDenied={onDenied}
+              />
+            )}
             <details>
               <summary>View invoice</summary>
               <ul>
@@ -167,6 +187,7 @@ export function ContactInvoices({
           </li>
         ))}
       </ul>
+      {ledgerAvailable && <ContactStatement contactId={contactId} onDenied={onDenied} />}
       {more && (
         <button type="button" disabled={busy} onClick={() => void nextPage()}>
           More invoices

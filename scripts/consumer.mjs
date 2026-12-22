@@ -110,6 +110,7 @@ try {
     proposalDraftsAvailable: true,
     proposalIssuanceAvailable: true,
     invoicesAvailable: true,
+    receiptLedgerAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,

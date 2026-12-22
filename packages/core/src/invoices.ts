@@ -214,3 +214,12 @@ export async function listInvoices(
     };
   });
 }
+
+/** The caller holds the invoice and contact collection locks. */
+export async function readInvoiceInTransaction(tx: StorageOps, site: string, id: string) {
+  const row = await tx.getDocument(invoiceCollection.name, id);
+  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  const doc = invoiceDocument.parse(row.doc);
+  await activeContact(tx, site, doc.contactId);
+  return view(id, doc);
+}
