@@ -65,6 +65,7 @@ export const access = z.object({
   eventMailTemplatesAvailable: z.boolean().optional(),
   portalGrantsAvailable: z.boolean().optional(),
   proposalPdfAvailable: z.boolean().optional(),
+  reportsAvailable: z.boolean().optional(),
   receiptLedgerAvailable: z.boolean().optional(),
   invoicesAvailable: z.boolean().optional(),
   proposalIssuanceAvailable: z.boolean().optional(),
