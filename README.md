@@ -244,3 +244,7 @@ After an update commits a different normalized address, another person can immed
 ## Parity tracking
 
 [Jetpack CRM](https://wordpress.org/plugins/zero-bs-crm/) 6.8.7 is the behavioral reference. The comparison covers core workflows and bundled modules, with [commercial extensions](https://jetpackcrm.com/extensions/) tracked separately. See [the resume guide](RESUME.md) for local Spec Kit paths and the [constitution](.specify/memory/constitution.md) for project principles. The specification files are local and ignored by Git.
+
+## Environment checks
+
+Open Contacts and choose **Environment checks**, or POST an empty object to `tancrmCheckEnvironment`. Current CMS and CRM read grants are required. The checks report authentication, site resolution, writable atomic Postgres capabilities and private webhook configuration using fixed messages. They do not read customer records, call providers or verify a deployment. Exclude CRM collections from CMS webhooks before enabling them.
