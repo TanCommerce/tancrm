@@ -84,7 +84,11 @@ function start(extended = false) {
           ? {
               enableDocumentPdf: true,
               resolvePortalPrincipalId: ({ principalRef }) =>
-                principalRef === "client-1" ? "packed-client-1" : undefined,
+                principalRef === "client-1"
+                  ? "packed-client-1"
+                  : principalRef === "client-2"
+                    ? "packed-client-2"
+                    : undefined,
             }
           : {}),
         resolveTaskAssigneeId: ({ assigneeRef }) =>
