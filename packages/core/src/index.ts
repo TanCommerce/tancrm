@@ -1,3 +1,4 @@
+import { checkEnvironment } from "./environment-checks.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
 import { z } from "zod";
@@ -226,6 +227,24 @@ export function tancrm(options: TancrmOptions) {
   ];
 
   const ops = [
+    defineOp({
+      name: "tancrmCheckEnvironment",
+      method: "POST",
+      access: "content.read",
+      description: "Inspect private CRM host readiness without returning configuration values.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read");
+        let siteReady = false;
+        try {
+          await staffSite(ctx, user);
+          siteReady = true;
+        } catch {
+          // A missing or failing host resolver is reported as a fixed remedy.
+        }
+        return checkEnvironment(siteReady);
+      },
+    }),
     defineOp({
       name: "tancrmGetCustomFieldValues",
       method: "POST",
