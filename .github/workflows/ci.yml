@@ -54,3 +54,22 @@ jobs:
         run: pnpm exec playwright install --only-shell chromium
       - name: Verify the built staff host on desktop and mobile
         run: pnpm exec playwright test
+      - name: Prepare candidate versions and archives
+        run: |
+          pnpm exec changeset version
+          pnpm run build
+          node scripts/hosted-candidate.mjs pack .release-artifacts
+          node scripts/hosted-candidate.mjs verify .release-artifacts "$GITHUB_SHA"
+      - name: Verify candidate archives on PostgreSQL and PGlite
+        env:
+          TANCRM_TEST_POSTGRES_URL: postgres://postgres:tancrm_test@localhost:5432/postgres
+        run: sh scripts/verify-retained-candidate.sh "$PWD/.release-artifacts" "$PWD/.tanstack-cms"
+      - name: Retain verified candidate archives
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tancrm-candidate-${{ github.sha }}
+          path: .release-artifacts/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

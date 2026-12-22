@@ -18,3 +18,11 @@ The [0.1.0 candidate verification](candidates/0.1.0-verification-7.md) records t
 The [PostgreSQL 17 verification](evidence/postgres-17.md) records the real-server host check alongside the local PGlite evidence.
 
 The [structured review ledger](reviews/0.1.0.json) and [validation guide](reviews/README.md) support the release gate. The gate remains closed until independent outcome and release decisions are recorded.
+
+## Hosted candidate archives
+
+The main workflow applies Changesets in its temporary checkout, builds both private packages and verifies the resulting archives on PGlite and PostgreSQL. After the staff browser checks pass, it retains the archives and `manifest.json` as `tancrm-candidate-<revision>` for 30 days. The manifest records the source revision and tree, CMS revision, package versions and SHA-256 digests.
+
+Download the artifact from the corresponding successful main run with `gh run download <run-id> --name tancrm-candidate-<revision>`. Run `node scripts/hosted-candidate.mjs verify <directory> <revision>` from the matching checkout to verify the archive identities. Repeat the clean consumer check with `sh scripts/verify-retained-candidate.sh <directory> <cms-directory>`. Set `TANCRM_TEST_POSTGRES_URL` to include the PostgreSQL journey.
+
+These archives are build artifacts. Publication, independent release approval and deployment each require their own evidence.
