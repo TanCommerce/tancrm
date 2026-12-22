@@ -1,5 +1,6 @@
 import { defineCollection, definePluginDefinition } from "@tanstack/cms-core/definition";
 import { contactMergeCollection } from "./contact-merge-model.ts";
+import { statusSettingsCollection } from "./status-model.ts";
 import { contactListPreferencesCollection } from "./contact-list-model.ts";
 import { featureControlsCollection } from "./feature-controls-model.ts";
 import { privateSystemCollection } from "./incoming-model.ts";
@@ -38,9 +39,8 @@ export const contactCollection = defineCollection({
     {
       name: "status",
       label: "Status",
-      type: "select",
+      type: "text",
       required: true,
-      options: [...contactStatuses],
       defaultValue: "lead",
       access: privateField,
     },
@@ -109,6 +109,7 @@ export const tancrmDefinition = definePluginDefinition({
     contactCollection,
     contactAddressSettingsCollection,
     contactMergeCollection,
+    statusSettingsCollection,
     contactListPreferencesCollection,
     featureControlsCollection,
     ...companyCollections,
