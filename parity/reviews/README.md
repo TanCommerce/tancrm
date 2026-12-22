@@ -4,7 +4,9 @@ The [worksheet](0.1.0.md) is the human review guide. The
 [structured ledger](0.1.0.json) records decisions for the release gate.
 Keep both aligned when recording a decision. Use `reviewer · YYYY-MM-DD` in the worksheet reviewer column for accepted or rejected decisions.
 
-Run `pnpm run test:parity-review` to validate the ledger and its tests.
+Use the [outcome evidence map](../evidence/outcome-map.md) to locate specific test subcases and missing stages. It provides review leads and does not record independent decisions.
+
+Run `pnpm run test:parity-review` to validate the ledger, evidence references and their tests.
 Run `pnpm run parity:release-gate` to require independent acceptance of every
 outcome and the release. The current pending ledger intentionally fails the
 release gate.

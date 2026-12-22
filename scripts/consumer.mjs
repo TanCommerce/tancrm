@@ -1,3 +1,4 @@
+import { verifyPackedNativeBundles } from "./consumer-native-bundles.mjs";
 import { verifyPackedApi } from "./consumer-api.mjs";
 import { verifyPackedStore } from "./consumer-store.mjs";
 import { verifyPackedPortability } from "./consumer-portability.mjs";
@@ -640,12 +641,13 @@ try {
     (await post("tancrmGetContactTags", { id: defaulted.id })).tags[0].label,
     "Renamed packed tag",
   );
-  assert.equal(
-    (await post("tancrmGetContactTimeline", { contactId: defaulted.id })).items.find(
-      (item) => item.id === note.id,
-    )?.id,
-    note.id,
+  const businessTimeline = await post("tancrmGetContactTimeline", { contactId: defaulted.id });
+  assert.ok(
+    businessTimeline.items.some(
+      (item) => item.kind === "business" && item.eventType === "contact-created",
+    ),
   );
+  assert.equal(businessTimeline.items.find((item) => item.id === note.id)?.id, note.id);
   assert.equal(
     (await post("tancrmGetContactAttachment", { contactId: defaulted.id, id: attachment.id })).data,
     Buffer.from("Packed private file").toString("base64"),
@@ -717,6 +719,7 @@ try {
       start();
     },
   });
+  await verifyPackedNativeBundles({ post, requestOp, server, setGrants });
   await verifyPackedStore({
     post,
     requestOp,

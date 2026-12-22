@@ -19,3 +19,5 @@ Evidence uses synthetic records in the CMS host and atomic Postgres storage thro
 Record a named reviewer, date, outcome IDs, configuration, accepted differences and any failed or unsupported cases. Approval of this packet's scope alone does not establish equivalence. Release and deployed evidence remain separate gates.
 
 [PR #73](https://github.com/TanCommerce/tancrm/pull/73) adds [settlement tests](../packages/core/tests/store-settlement.test.ts) for cumulative capture and refund evidence, including replay, conflicting evidence and rollback. The host must verify settlement authority.
+
+The [packed native bundle journey](../scripts/consumer-native-bundles.mjs) exercises A03–A05 through the installed package, including disabled features, replay, withdrawal and refund cases. These checks use synthetic host evidence. The [retained-artifact results](evidence/native-bundles.md) record the database configurations.
