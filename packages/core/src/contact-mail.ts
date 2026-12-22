@@ -1,3 +1,6 @@
+import { eventTemplateCollection } from "./event-mail-template-model.ts";
+import { readEventMailTemplateInTransaction } from "./event-mail-templates.ts";
+import { renderEventMail } from "./event-mail-renderer.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -16,6 +19,7 @@ import {
   contactMailDocument,
   contactMailInput,
   contactMailListInput,
+  contactMailTemplateInput,
 } from "./contact-mail-model.ts";
 
 const collection = contactMailCollection.name;
@@ -45,6 +49,7 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       contactMergeCollection.name,
       suppressionCollection.name,
       marketingConsentCollection.name,
+      eventTemplateCollection.name,
       collection,
     ].sort())
       await tx.lockCollection(name);
@@ -84,6 +89,7 @@ function view(id: string, doc: Mail) {
     state: doc.state,
     attempts: doc.attempts,
     createdAt: doc.createdAt,
+    ...(doc.templateRevision !== undefined ? { templateRevision: doc.templateRevision } : {}),
     ...(doc.reason ? { reason: doc.reason } : {}),
     ...(doc.receipt ? { receipt: doc.receipt } : {}),
   };
@@ -150,6 +156,7 @@ export async function scheduleContactMail(
         body: doc.body,
       });
       if (
+        doc.templateRequestHash !== undefined ||
         doc.createdBy !== actor ||
         doc.transportId !== transportId ||
         JSON.stringify(prior) !== JSON.stringify(data)
@@ -165,6 +172,72 @@ export async function scheduleContactMail(
       ...data,
       siteId: site,
       transportId,
+      createdBy: actor,
+      createdAt: now,
+      updatedAt: now,
+      state: "pending",
+      attempts: 0,
+    });
+    await persist(tx, id, doc);
+    return view(id, doc);
+  });
+}
+export async function scheduleTemplatedContactMail(
+  site: string,
+  actor: string,
+  transport: string,
+  input: z.input<typeof contactMailTemplateInput>,
+) {
+  const data = contactMailTemplateInput.parse(input);
+  const transportId = opaqueReferenceSchema(128).parse(transport);
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify(data)),
+  );
+  const requestHash = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return transaction(async (tx) => {
+    const existing = await rows(tx, collection, site, "requestKey", data.requestKey);
+    if (existing.length > 1) throw conflict();
+    if (existing[0]) {
+      const doc = contactMailDocument.parse(existing[0].doc);
+      if (
+        doc.createdBy !== actor ||
+        doc.transportId !== transportId ||
+        doc.templateRequestHash !== requestHash
+      )
+        throw conflict();
+      return view(existing[0].id, doc);
+    }
+    if (!(await recipient(tx, site, data))) throw conflict();
+    const contact = await tx.getDocument(contactCollection.name, data.contactId);
+    const name = z.string().min(1).max(255).parse(contact?.doc.name);
+    const template = await readEventMailTemplateInTransaction(tx, site, "contact-message");
+    if (template.revision !== data.templateRevision) throw conflict();
+    let rendered: { subject: string; body: string };
+    try {
+      rendered = renderEventMail("contact-message", template.template, {
+        "contact.name": name,
+        "message.content": data.content,
+      });
+    } catch {
+      throw new CmsError("The contact mail template could not be rendered.", "BAD_REQUEST");
+    }
+    const now = new Date().toISOString();
+    if (await policy(tx, site, data, now)) throw conflict();
+    const id = crypto.randomUUID();
+    const doc = contactMailDocument.parse({
+      contactId: data.contactId,
+      contactRevision: data.contactRevision,
+      requestKey: data.requestKey,
+      kind: data.kind,
+      purpose: data.purpose,
+      ...rendered,
+      siteId: site,
+      transportId,
+      templateRevision: data.templateRevision,
+      templateRequestHash: requestHash,
       createdBy: actor,
       createdAt: now,
       updatedAt: now,

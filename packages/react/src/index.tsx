@@ -1,3 +1,4 @@
+import { EventMailTemplates } from "./event-mail-templates.tsx";
 import { ContactMail } from "./contact-mail.tsx";
 import { ContactMailSuppression } from "./contact-mail-suppression.tsx";
 import { IncomingReview } from "./incoming-review.tsx";
@@ -53,6 +54,7 @@ type Page = {
   contactListAvailable?: boolean;
   contactSegmentsAvailable?: boolean;
   leadFormsAvailable?: boolean;
+  eventMailTemplatesAvailable?: boolean;
   incomingReviewAvailable?: boolean;
   statusSettings?: StatusSettings;
   companiesDisabled?: boolean;
@@ -76,6 +78,7 @@ type View =
   | { kind: "feature-controls" }
   | { kind: "segments"; canWrite: boolean }
   | { kind: "lead-forms"; canWrite: boolean }
+  | { kind: "event-mail-templates"; canWrite: boolean }
   | { kind: "incoming-review"; canWrite: boolean }
   | { kind: "list-settings"; preferences: ContactListPreferences; request: number }
   | { kind: "status-settings" }
@@ -95,6 +98,7 @@ type View =
       contactMailSuppressionAvailable?: boolean;
       contactMailAvailable?: boolean;
       contactMailConfigured?: boolean;
+      eventMailTemplatesAvailable?: boolean;
       contactAttachmentsAvailable?: boolean;
       workTasksAvailable?: boolean;
       taskRemindersAvailable?: boolean;
@@ -436,6 +440,17 @@ export function ContactDirectory() {
             Review incoming
           </button>
         ) : null}
+        {view.kind === "list" && view.eventMailTemplatesAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "event-mail-templates", canWrite: view.canWrite });
+            }}
+          >
+            Mail templates
+          </button>
+        ) : null}
         {view.kind === "list" && view.leadFormsAvailable ? (
           <button
             type="button"
@@ -517,6 +532,13 @@ export function ContactDirectory() {
       ) : null}
       {view.kind === "incoming-review" ? (
         <IncomingReview
+          canWrite={view.canWrite}
+          onClose={() => void load(filter)}
+          onDenied={deny}
+        />
+      ) : null}
+      {view.kind === "event-mail-templates" ? (
+        <EventMailTemplates
           canWrite={view.canWrite}
           onClose={() => void load(filter)}
           onDenied={deny}
@@ -666,6 +688,7 @@ export function ContactDirectory() {
             <ContactMail
               key={view.person.id}
               person={view.person}
+              templatesAvailable={Boolean(view.eventMailTemplatesAvailable)}
               configured={Boolean(view.contactMailConfigured)}
               canWrite={view.canWrite}
               onDenied={deny}
