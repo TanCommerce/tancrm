@@ -1,3 +1,4 @@
+import { eventMailTemplatesPage } from "./event-mail-templates.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError, type Contact } from "./api.ts";
@@ -11,12 +12,13 @@ const mail = z.object({
   state: z.string(),
   attempts: z.int(),
   createdAt: z.string(),
+  templateRevision: z.int().nonnegative().optional(),
   reason: z.string().optional(),
   receipt: z.string().optional(),
 });
 const pageSchema = z.object({ items: z.array(mail), hasMore: z.boolean() });
 type Mail = z.infer<typeof mail>;
-type Input = {
+type RawInput = {
   contactId: string;
   contactRevision: number;
   requestKey: string;
@@ -26,15 +28,23 @@ type Input = {
   body: string;
 };
 
+type TemplateInput = Omit<RawInput, "subject" | "body"> & {
+  templateRevision: number;
+  content: string;
+};
+type Input = RawInput | TemplateInput;
+
 export function ContactMail({
   person,
   canWrite,
   configured,
+  templatesAvailable,
   onDenied,
 }: {
   person: Contact;
   canWrite: boolean;
   configured: boolean;
+  templatesAvailable: boolean;
   onDenied: () => void;
 }) {
   const [items, setItems] = useState<Mail[]>([]);
@@ -45,6 +55,8 @@ export function ContactMail({
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [pending, setPending] = useState<Input>();
+  const [templateRevision, setTemplateRevision] = useState<number>();
+  const [useTemplate, setUseTemplate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -71,12 +83,19 @@ export function ContactMail({
     setPending(input);
     setError("");
     try {
-      await post("ScheduleContactMail", input, mail, onDenied);
+      await post(
+        "templateRevision" in input ? "ScheduleTemplatedContactMail" : "ScheduleContactMail",
+        input,
+        mail,
+        onDenied,
+      );
       setPending(undefined);
       setComposing(false);
       setPurpose("");
       setSubject("");
       setBody("");
+      setUseTemplate(false);
+      setTemplateRevision(undefined);
       setReload((n) => n + 1);
     } catch (cause) {
       if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
@@ -94,15 +113,35 @@ export function ContactMail({
   function compose(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
-    void submit({
+    const base = {
       contactId: person.id,
       contactRevision: person.revision,
       requestKey: crypto.randomUUID(),
       kind,
       purpose: purpose.trim(),
-      subject: subject.trim(),
-      body: body.trim(),
-    });
+    };
+    if (useTemplate && templateRevision !== undefined) {
+      void submit({ ...base, templateRevision, content: body.trim() });
+    } else if (!useTemplate) {
+      void submit({ ...base, subject: subject.trim(), body: body.trim() });
+    }
+  }
+  async function selectTemplate(enabled: boolean) {
+    setUseTemplate(enabled);
+    setTemplateRevision(undefined);
+    if (!enabled) return;
+    setBusy(true);
+    try {
+      const page = await post("ListEventMailTemplates", {}, eventMailTemplatesPage, onDenied);
+      const item = page.items.find((entry) => entry.event === "contact-message");
+      if (!item) throw new Error("Missing template");
+      setTemplateRevision(item.revision);
+    } catch {
+      setUseTemplate(false);
+      setError("Could not load the contact mail template.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function more() {
     if (busy) return;
@@ -160,16 +199,29 @@ export function ContactMail({
               onChange={(event) => setPurpose(event.target.value)}
             />
           </label>
-          <label>
-            Subject{" "}
-            <input
-              required
-              maxLength={200}
-              value={subject}
-              disabled={Boolean(pending)}
-              onChange={(event) => setSubject(event.target.value)}
-            />
-          </label>
+          {templatesAvailable ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={useTemplate}
+                disabled={busy || Boolean(pending)}
+                onChange={(event) => void selectTemplate(event.target.checked)}
+              />
+              Use contact template
+            </label>
+          ) : null}
+          {!useTemplate ? (
+            <label>
+              Subject{" "}
+              <input
+                required
+                maxLength={200}
+                value={subject}
+                disabled={Boolean(pending)}
+                onChange={(event) => setSubject(event.target.value)}
+              />
+            </label>
+          ) : null}
           <label>
             Message{" "}
             <textarea
@@ -185,7 +237,10 @@ export function ContactMail({
               Retry same message
             </button>
           ) : (
-            <button type="submit" disabled={busy}>
+            <button
+              type="submit"
+              disabled={busy || (useTemplate && templateRevision === undefined)}
+            >
               Queue message
             </button>
           )}
@@ -207,6 +262,9 @@ export function ContactMail({
           <li key={item.id}>
             <strong>{item.subject}</strong> · <span>{item.state}</span> · {item.kind} ·{" "}
             {item.createdAt}
+            {item.templateRevision !== undefined ? (
+              <> · Template revision {item.templateRevision}</>
+            ) : null}
             {item.reason ? <> · {item.reason}</> : null}
           </li>
         ))}

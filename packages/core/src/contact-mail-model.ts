@@ -31,6 +31,12 @@ export const contactMailInput = z.strictObject({
   subject,
   body,
 });
+export const contactMailTemplateInput = contactMailInput
+  .omit({ subject: true, body: true })
+  .extend({
+    templateRevision: z.int().nonnegative(),
+    content: body,
+  });
 export const contactMailListInput = z.strictObject({
   contactId: z.uuid(),
   offset: z.int().min(0).max(1_000_000).default(0),
@@ -39,6 +45,11 @@ export const contactMailListInput = z.strictObject({
 export const contactMailDocument = contactMailInput.extend({
   siteId: z.string().min(1).max(255),
   transportId: opaqueReferenceSchema(128),
+  templateRevision: z.int().nonnegative().optional(),
+  templateRequestHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   createdBy: z.string().min(1).max(128),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -86,13 +97,14 @@ export const contactMailCollection = privateSystemCollection({
       "state",
       "reason",
       "receipt",
+      "templateRequestHash",
     ].map((name) => ({
       name,
       label: name,
       type: name === "body" ? ("textarea" as const) : ("text" as const),
       access: { read: [], write: [] },
     })),
-    ...["contactRevision", "attempts"].map((name) => ({
+    ...["contactRevision", "attempts", "templateRevision"].map((name) => ({
       name,
       label: name,
       type: "number" as const,

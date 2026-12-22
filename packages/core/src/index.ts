@@ -1,4 +1,16 @@
 import {
+  eventTemplateCollection,
+  eventTemplatePreviewInput,
+  eventTemplateSaveInput,
+} from "./event-mail-template-model.ts";
+import {
+  listEventMailTemplates,
+  previewEventMailTemplate,
+  saveEventMailTemplate,
+} from "./event-mail-templates.ts";
+import { contactMailTemplateInput } from "./contact-mail-model.ts";
+import { scheduleTemplatedContactMail } from "./contact-mail.ts";
+import {
   contactMailCollection,
   contactMailInput,
   contactMailListInput,
@@ -1111,6 +1123,10 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [contactCollection.name, eventTemplateCollection.name])
+            ? { eventMailTemplatesAvailable: true }
+            : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, mailCollections)
             ? {
                 contactMailAvailable: true,
@@ -1383,6 +1399,78 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const userId = await staff(ctx, "write");
         return revokePortalGrant(await staffSite(ctx, userId), input.id, userId);
+      },
+    }),
+    defineOp({
+      name: "tancrmListEventMailTemplates",
+      method: "POST",
+      access: "content.read",
+      description: "List private event mail templates for the current site.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const userId = await staff(ctx, "read", [
+          contactCollection.name,
+          eventTemplateCollection.name,
+        ]);
+        return listEventMailTemplates(await staffSite(ctx, userId));
+      },
+    }),
+    defineOp({
+      name: "tancrmPreviewEventMailTemplate",
+      method: "POST",
+      access: "content.read",
+      description: "Preview an event template with synthetic data.",
+      input: eventTemplatePreviewInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", [
+          contactCollection.name,
+          eventTemplateCollection.name,
+        ]);
+        await staffSite(ctx, userId);
+        return previewEventMailTemplate(input);
+      },
+    }),
+    defineOp({
+      name: "tancrmSaveEventMailTemplate",
+      method: "POST",
+      access: "content.write",
+      description: "Append a private event template revision.",
+      input: eventTemplateSaveInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", [
+          contactCollection.name,
+          eventTemplateCollection.name,
+        ]);
+        return saveEventMailTemplate(await staffSite(ctx, userId), userId, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmScheduleTemplatedContactMail",
+      method: "POST",
+      access: "content.write",
+      description: "Render the current contact template and queue its private snapshot.",
+      input: contactMailTemplateInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", [
+          ...mailCollections,
+          eventTemplateCollection.name,
+        ]);
+        const site = await staffSite(ctx, userId);
+        let transport: string;
+        try {
+          transport = mailReference(128).parse(
+            await options.resolveContactMailTransport?.({
+              siteId: site,
+              userId,
+              kind: input.kind,
+              purpose: input.purpose,
+              request: ctx.request,
+            }),
+          );
+        } catch {
+          throw new CmsError("Contact mail transport is not configured.", "NOT_CONFIGURED");
+        }
+        return scheduleTemplatedContactMail(site, userId, transport, input);
       },
     }),
     defineOp({

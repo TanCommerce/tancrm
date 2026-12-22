@@ -98,6 +98,7 @@ try {
     contactMailSuppressionAvailable: true,
     contactMailAvailable: true,
     contactMailConfigured: true,
+    eventMailTemplatesAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,
@@ -363,6 +364,16 @@ try {
       .suppressed,
     true,
   );
+  const templates = await post("tancrmListEventMailTemplates", {});
+  assert.equal(templates.items.find((item) => item.event === "contact-message").revision, 0);
+  await post("tancrmSaveEventMailTemplate", {
+    event: "contact-message",
+    revision: 0,
+    template: {
+      subject: "Hello {{contact.name}}",
+      body: "{{message.content}}",
+    },
+  });
   const mailContact = await post("tancrmCreateContact", {
     name: "Packed mail",
     email: "mail@consumer.example.test",
@@ -376,6 +387,16 @@ try {
     subject: "Update",
     body: "Private",
   });
+  const templated = await post("tancrmScheduleTemplatedContactMail", {
+    contactId: mailContact.id,
+    contactRevision: mailContact.revision,
+    requestKey: crypto.randomUUID(),
+    kind: "transactional",
+    purpose: "service-update",
+    templateRevision: 1,
+    content: "Packed content",
+  });
+  assert.equal(templated.subject, "Hello Packed mail");
   const mailReceipts = new Map();
   await server.processContactMail({
     siteId: "consumer-site",
@@ -393,10 +414,12 @@ try {
     },
   });
   assert.equal(
-    (await post("tancrmListContactMail", { contactId: mailContact.id })).items[0].id,
+    (await post("tancrmListContactMail", { contactId: mailContact.id })).items.find(
+      (item) => item.id === queued.id,
+    )?.id,
     queued.id,
   );
-  assert.equal(mailReceipts.size, 1);
+  assert.equal(mailReceipts.size, 2);
   const workTask = await post("tancrmSaveWorkTask", {
     taskKey: crypto.randomUUID(),
     target: { type: "contact", id: defaulted.id },

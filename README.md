@@ -336,3 +336,9 @@ Hosts configure `resolveContactMailTransport` to return a stable transport ID fo
 A trusted host job calls `processContactMail` from `tancrm/server` with the matching site and transport ID, a `ContactMailProvider`, and an `authorizeSender` callback that checks current staff grants and permitted message kinds and purposes. The processor rechecks the contact revision, suppression and purpose-specific marketing consent before sending. A changed contact requires a new message.
 
 The provider must durably deduplicate effect keys, support authoritative lookup and honor abort signals. An unknown result remains uncertain until lookup can resolve it. Definitive retryable rejections stop after five attempts. Use `reconcileContactMailDelivery` for providers that can confirm delivery. Acceptance alone does not prove delivery. Provider callbacks must not reenter CRM storage while the processor holds its locks.
+
+### Event mail templates
+
+Staff can preview and edit private, versioned plain-text templates from the contact directory. Each event exposes its permitted placeholders. Contact messages may use the current contact template when queued. The server renders the selected contact's name and message content and retains the rendered snapshot and template revision with the queued effect.
+
+Quote, invoice, statement, task and portal templates have separate placeholder sets. Their business producers require their own authorization and integration checks. Template previews use example data.

@@ -285,3 +285,8 @@
   max-width: 100%;
   box-sizing: border-box;
 }
+
+.tancrm pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
