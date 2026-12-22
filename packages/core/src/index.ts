@@ -41,8 +41,14 @@ import {
   tagMembershipCollection,
 } from "./contact-tag-model.ts";
 import { getContactTags, listTags, saveContactTag, setContactTags } from "./contact-tags.ts";
-import { segmentCollection, segmentPreviewInput, segmentSaveInput } from "./contact-segment-model.ts";
-import { getSegment, listSegments, previewSegment, saveSegment, segmentDataCollections } from "./contact-segments.ts";
+import { segmentPreviewInput, segmentSaveInput } from "./contact-segment-model.ts";
+import {
+  getSegment,
+  listSegments,
+  previewSegment,
+  saveSegment,
+  segmentDataCollections,
+} from "./contact-segments.ts";
 import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
@@ -314,32 +320,44 @@ export function tancrm(options: TancrmOptions) {
   ];
   const ops = [
     defineOp({
-      name: "tancrmPreviewSegment", method: "POST", access: "content.read",
-      description: "Preview current contact membership for a segment definition.", input: segmentPreviewInput,
+      name: "tancrmPreviewSegment",
+      method: "POST",
+      access: "content.read",
+      description: "Preview current contact membership for a segment definition.",
+      input: segmentPreviewInput,
       async run(input, ctx) {
         const user = await staff(ctx, "read", segmentDataCollections);
         return previewSegment(await staffSite(ctx, user), input.definition, input);
       },
     }),
     defineOp({
-      name: "tancrmListSegments", method: "POST", access: "content.read",
-      description: "List private saved contact segments.", input: z.strictObject({}),
+      name: "tancrmListSegments",
+      method: "POST",
+      access: "content.read",
+      description: "List private saved contact segments.",
+      input: z.strictObject({}),
       async run(_input, ctx) {
-        const user = await staff(ctx, "read", [segmentCollection.name]);
+        const user = await staff(ctx, "read", segmentDataCollections);
         return listSegments(await staffSite(ctx, user));
       },
     }),
     defineOp({
-      name: "tancrmGetSegment", method: "POST", access: "content.read",
-      description: "Read a private saved contact segment.", input: z.strictObject({ id: z.uuid() }),
+      name: "tancrmGetSegment",
+      method: "POST",
+      access: "content.read",
+      description: "Read a private saved contact segment.",
+      input: z.strictObject({ id: z.uuid() }),
       async run(input, ctx) {
-        const user = await staff(ctx, "read", [segmentCollection.name]);
+        const user = await staff(ctx, "read", segmentDataCollections);
         return getSegment(await staffSite(ctx, user), input.id);
       },
     }),
     defineOp({
-      name: "tancrmSaveSegment", method: "POST", access: "content.write",
-      description: "Save a private contact segment at the observed revision.", input: segmentSaveInput,
+      name: "tancrmSaveSegment",
+      method: "POST",
+      access: "content.write",
+      description: "Save a private contact segment at the observed revision.",
+      input: segmentSaveInput,
       async run(input, ctx) {
         const user = await staff(ctx, "write", segmentDataCollections);
         return saveSegment(await staffSite(ctx, user), user, input);
@@ -861,7 +879,9 @@ export function tancrm(options: TancrmOptions) {
             ? { contactTagsAvailable: true }
             : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
-          ...(collectionsAvailable(ctx, segmentDataCollections) ? { contactSegmentsAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, segmentDataCollections)
+            ? { contactSegmentsAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactNoteCollection.name,

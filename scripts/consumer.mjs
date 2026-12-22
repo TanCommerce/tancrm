@@ -92,6 +92,7 @@ try {
     contactMergeAvailable: true,
     contactTagsAvailable: true,
     contactTimelineAvailable: true,
+    contactSegmentsAvailable: true,
   });
   const listPrefs = await post("tancrmGetContactListPreferences", {});
   assert.equal(listPrefs.revision, 0);
@@ -328,6 +329,19 @@ try {
     noteKey: crypto.randomUUID(),
     body: "Packed internal note",
   });
+  const segmentDefinition = {
+    mode: "all",
+    conditions: [{ field: "email", operator: "equal", value: defaulted.email }],
+  };
+  const segment = await post("tancrmSaveSegment", {
+    ...segmentDefinition,
+    name: "Packed segment",
+    revision: 0,
+  });
+  assert.equal(
+    (await post("tancrmPreviewSegment", { definition: segmentDefinition })).items[0].id,
+    defaulted.id,
+  );
   await closeStore();
   start();
   assert.equal((await post("tancrmGetStatusSettings", {})).defaultStatus, "customer");
@@ -340,6 +354,7 @@ try {
     (await post("tancrmGetContactTimeline", { contactId: defaulted.id })).items[0].id,
     note.id,
   );
+  assert.equal((await post("tancrmGetSegment", { id: segment.id })).name, "Packed segment");
 } finally {
   await closeStore();
 }

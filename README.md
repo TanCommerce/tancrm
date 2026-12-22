@@ -228,6 +228,10 @@ The staff contact detail provides a site-scoped tag vocabulary and membership ed
 
 Staff can read a contact’s chronological timeline of internal notes and linked incoming activity. Notes require current read and write grants and use an idempotency key for safe retries. Merged contact history retains its original attribution. Internal notes are private and excluded from public content exports. Company timelines and client-visible activity remain separate work.
 
+### Contact segments
+
+Staff can preview and save dynamic contact segments using all or any conditions. Supported fields include name, email, status, tags, creation and last contact. Dates use ISO instants with explicit offsets. Ranges include the start and exclude the end. Missing dates have separate conditions. Last contact currently uses linked enquiries and their merged history. Archived tag references require review before a segment can run.
+
 Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
 
 ## Contact permissions
