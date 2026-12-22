@@ -104,7 +104,7 @@ type View =
       contactMailAvailable?: boolean;
       contactMailConfigured?: boolean;
       eventMailTemplatesAvailable?: boolean;
-  proposalDraftsAvailable?: boolean;
+      proposalDraftsAvailable?: boolean;
       proposalTemplatesAvailable?: boolean;
       contactAttachmentsAvailable?: boolean;
       workTasksAvailable?: boolean;
@@ -728,7 +728,12 @@ export function ContactDirectory() {
             />
           ) : null}
           {view.proposalDraftsAvailable ? (
-            <ProposalDrafts key={view.person.id} contactId={view.person.id} canWrite={view.canWrite} onDenied={deny} />
+            <ProposalDrafts
+              key={view.person.id}
+              contactId={view.person.id}
+              canWrite={view.canWrite}
+              onDenied={deny}
+            />
           ) : null}
           {view.contactTimelineAvailable ? (
             <ContactTimeline

@@ -8,7 +8,8 @@ test("previews and reopens a private proposal draft", async ({ page, context }) 
   await save(context, "Proposal " + token, email);
   await page.goto("/staff/contacts");
   const search = page.getByRole("searchbox");
-  await search.fill(email); await search.press("Enter");
+  await search.fill(email);
+  await search.press("Enter");
   await page.getByRole("button", { name: new RegExp("Proposal " + token) }).click();
   const section = page.getByRole("region", { name: "Contact proposals" });
   await section.getByRole("button", { name: "New proposal" }).press("Enter");
@@ -33,7 +34,8 @@ test("readers cannot change proposal drafts", async ({ page, context }) => {
   await signIn(context, "reader");
   await page.goto("/staff/contacts");
   const search = page.getByRole("searchbox");
-  await search.fill(email); await search.press("Enter");
+  await search.fill(email);
+  await search.press("Enter");
   await page.getByRole("button", { name: new RegExp("Proposal reader " + token) }).click();
   const section = page.getByRole("region", { name: "Contact proposals" });
   await expect(section).toBeVisible();

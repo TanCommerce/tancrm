@@ -127,6 +127,7 @@ export const tancrmDefinition = definePluginDefinition({
     mailOpenCollection,
     eventTemplateCollection,
     proposalTemplateCollection,
+    proposalCollection,
     contactAddressSettingsCollection,
     contactMergeCollection,
     contactNoteCollection,
