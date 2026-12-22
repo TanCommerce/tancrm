@@ -78,6 +78,20 @@ it("issues one validated invoice and follows the linked order lifecycle", async 
   const invoices = (await listInvoices(site, contact.id)).items;
   expect(invoices).toHaveLength(1);
   const id = invoices[0]!.id;
+  const disabled = await updateFeatureControls(site, "staff", {
+    key: "invbuilder",
+    enabled: false,
+    revision: 1,
+  });
+  await expect(
+    adapter.receiveEvent(req({ ...event, eventId: "trash", version: 2, lifecycle: "trash" })),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await updateFeatureControls(site, "staff", {
+    key: "invbuilder",
+    enabled: true,
+    revision: disabled.revision,
+  });
+  expect(await getInvoice(site, id)).toMatchObject({ state: "issued" });
   await adapter.receiveEvent(req({ ...event, eventId: "trash", version: 2, lifecycle: "trash" }));
   expect(await getInvoice(site, id)).toMatchObject({ state: "deleted" });
   await adapter.receiveEvent(

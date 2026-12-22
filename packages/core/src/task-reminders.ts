@@ -1,3 +1,4 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
 import { CmsError } from "@tanstack/cms-core";
 import type { StorageOps } from "@tanstack/cms-core/storage";
 import { z } from "zod";
@@ -155,6 +156,7 @@ function eligible(doc: z.output<typeof reminderDocument>, now: string) {
 }
 async function claim(siteId: string, id: string, now: string) {
   return transaction(async (tx) => {
+    await assertFeatureEnabled(siteId, "cal", tx);
     const row = await tx.getDocument(collection, id);
     if (!row || row.doc.siteId !== siteId) return false;
     const doc = reminderDocument.parse(row.doc);
@@ -178,6 +180,7 @@ async function providerResult<T>(call: () => Promise<unknown>, schema: z.ZodType
 }
 async function dispatch(siteId: string, id: string, now: string, provider: TaskReminderProvider) {
   return transaction(async (tx) => {
+    await assertFeatureEnabled(siteId, "cal", tx);
     const row = await tx.getDocument(collection, id);
     if (!row || row.doc.siteId !== siteId) return;
     const doc = reminderDocument.parse(row.doc);
@@ -272,14 +275,15 @@ export async function processDueTaskReminders(input: {
     .min(1)
     .max(100)
     .parse(input.limit ?? 50);
-  const ids = await transaction(async (tx) =>
-    (await rows(tx, siteId))
+  const ids = await transaction(async (tx) => {
+    await assertFeatureEnabled(siteId, "cal", tx);
+    return (await rows(tx, siteId))
       .map((r) => ({ id: r.id, doc: reminderDocument.parse(r.doc) }))
       .filter((r) => eligible(r.doc, now))
       .sort((a, b) => Date.parse(a.doc.dueAt) - Date.parse(b.doc.dueAt) || a.id.localeCompare(b.id))
       .slice(0, limit)
-      .map((r) => r.id),
-  );
+      .map((r) => r.id);
+  });
   for (const id of ids)
     if (await claim(siteId, id, now))
       await dispatch(siteId, id, input.now ? now : new Date().toISOString(), input.provider);
@@ -293,6 +297,7 @@ export async function reconcileTaskReminderDelivery(input: {
 }) {
   z.uuid().parse(input.id);
   return transaction(async (tx) => {
+    await assertFeatureEnabled(input.siteId, "cal", tx);
     const row = await tx.getDocument(collection, input.id);
     if (!row || row.doc.siteId !== input.siteId)
       throw new CmsError("Reminder not found.", "NOT_FOUND");

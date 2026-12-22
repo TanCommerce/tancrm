@@ -761,7 +761,7 @@ export function tancrm(options: TancrmOptions) {
       input: invoiceCalculationInput,
       async run(input, ctx) {
         const user = await staff(ctx, "read", [proposalCollection.name]);
-        await staffSite(ctx, user);
+        await assertFeatureEnabled(await staffSite(ctx, user), "quotebuilder");
         return previewProposalPricing(input);
       },
     }),
@@ -1680,7 +1680,8 @@ export function tancrm(options: TancrmOptions) {
       input: z.strictObject({}),
       async run(_input, ctx) {
         const userId = await staff(ctx, "read", [companyCollection.name]);
-        await companySite(ctx, userId);
+        const site = await companySite(ctx, userId);
+        const controls = await getFeatureControls(site);
         const writable = await canWrite(ctx.session, userId);
         return {
           canWrite: writable,
@@ -1688,8 +1689,12 @@ export function tancrm(options: TancrmOptions) {
           ...(collectionsAvailable(ctx, [companyCollection.name, businessActivityCollection.name])
             ? { companyBusinessActivityAvailable: true }
             : {}),
-          ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
-          ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
+          ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
+          collectionsAvailable(ctx, taskCollections)
+            ? { workTasksAvailable: true }
+            : {}),
+          ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
+          collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
             : {}),
         };
@@ -1879,6 +1884,8 @@ export function tancrm(options: TancrmOptions) {
             ? { portalGrantsAvailable: true }
             : {}),
           ...(options.enableDocumentPdf &&
+          controls?.features.find((f) => f.key === "pdfinv")?.enabled &&
+          controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
             ? { proposalPdfAvailable: true }
             : {}),
@@ -1892,6 +1899,7 @@ export function tancrm(options: TancrmOptions) {
             ? { reportsAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
+          controls?.features.find((f) => f.key === "transactions")?.enabled &&
           collectionsAvailable(ctx, [
             contactCollection.name,
             invoiceCollection.name,
@@ -1902,6 +1910,7 @@ export function tancrm(options: TancrmOptions) {
             ? { receiptLedgerAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
+          controls?.features.find((f) => f.key === "invbuilder")?.enabled &&
           collectionsAvailable(ctx, [
             contactCollection.name,
             invoiceCollection.name,
@@ -1911,6 +1920,7 @@ export function tancrm(options: TancrmOptions) {
             ? { invoicesAvailable: true }
             : {}),
           ...(options.resolveContactMailTransport &&
+          controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [
             ...mailHistoryCollections,
             eventTemplateCollection.name,
@@ -1921,6 +1931,7 @@ export function tancrm(options: TancrmOptions) {
             ? { proposalIssuanceAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
+          controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [
             contactCollection.name,
             proposalCollection.name,
@@ -1929,6 +1940,7 @@ export function tancrm(options: TancrmOptions) {
             ? { proposalDraftsAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
+          controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [contactCollection.name, proposalTemplateCollection.name])
             ? { proposalTemplatesAvailable: true }
             : {}),
@@ -1964,7 +1976,9 @@ export function tancrm(options: TancrmOptions) {
           controls?.features.find((f) => f.key === "woo-sync")?.enabled
             ? { storeSyncAvailable: true }
             : {}),
-          ...(options.resolveSiteId && collectionsAvailable(ctx, csvImportDataCollections)
+          ...(options.resolveSiteId &&
+          controls?.features.find((f) => f.key === "csvimporterlite")?.enabled &&
+          collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
             : {}),
           ...(options.resolveSiteId &&
@@ -1985,8 +1999,12 @@ export function tancrm(options: TancrmOptions) {
           collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name])
             ? { leadFormsAvailable: true }
             : {}),
-          ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
-          ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
+          ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
+          collectionsAvailable(ctx, taskCollections)
+            ? { workTasksAvailable: true }
+            : {}),
+          ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
+          collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
             : {}),
           ...(collectionsAvailable(ctx, [

@@ -1,3 +1,4 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -92,6 +93,7 @@ function profile(id: string, doc: Record<string, unknown>) {
   };
 }
 async function proposalForClient(tx: StorageOps, site: string, contactId: string, id: string) {
+  await assertFeatureEnabled(site, "quotebuilder", tx);
   const row = await tx.getDocument(proposalCollection.name, id);
   if (!row || row.deletedAt || row.doc.siteId !== site || row.doc.contactId !== contactId)
     throw portalDenied();

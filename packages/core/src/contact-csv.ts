@@ -1,3 +1,4 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -132,6 +133,7 @@ export function encodeCsv(headers: readonly string[], rows: readonly (readonly s
   return [headers, ...rows].map((row) => row.map(escape).join(",")).join("\r\n") + "\r\n";
 }
 export async function preflightSiteCsv(site: string, input: z.input<typeof preflightInput>) {
+  await assertFeatureEnabled(site, "csvimporterlite");
   const settings = await getStatusSettings(site);
   return preflightCsv(
     input.csv,

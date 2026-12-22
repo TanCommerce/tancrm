@@ -1,3 +1,5 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -35,7 +37,7 @@ async function hash(value: unknown) {
   );
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
+async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
     throw new CmsError(
@@ -51,8 +53,10 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       receiptCollection.name,
       reversalCollection.name,
       businessActivityCollection.name,
+      featureControlsCollection.name,
     ].sort())
       await tx.lockCollection(name);
+    await assertFeatureEnabled(site, "transactions", tx);
     return fn(tx);
   });
 }
@@ -162,7 +166,7 @@ async function saveReceipt(
 export async function recordReceipt(site: string, actor: string, input: unknown) {
   const data = receiptInput.parse(input);
   const requestHash = await hash(data);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const invoice = await readInvoiceInTransaction(tx, site, data.invoiceId);
     if (invoice.state !== "issued" || invoice.total.currency !== data.currency) throw conflict();
     const existing = await byReference(
@@ -205,7 +209,7 @@ export async function recordReceipt(site: string, actor: string, input: unknown)
 }
 export async function changeReceiptStatus(site: string, actor: string, input: unknown) {
   const data = receiptStatusInput.parse(input);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const prior = await receiptAt(tx, site, data.id);
     if (
       prior.revision === data.revision + 1 &&
@@ -239,7 +243,7 @@ export async function changeReceiptStatus(site: string, actor: string, input: un
 export async function recordReversal(site: string, actor: string, input: unknown) {
   const data = reversalInput.parse(input);
   const requestHash = await hash(data);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const receipt = await receiptAt(tx, site, data.receiptId);
     const existing = await byReference(
       tx,
@@ -301,6 +305,7 @@ function safe(value: bigint) {
   return Number(value);
 }
 export async function ledgerInTransaction(tx: StorageOps, site: string, invoiceId: string) {
+  await assertFeatureEnabled(site, "transactions", tx);
   const invoice = await readInvoiceInTransaction(tx, site, invoiceId);
   const receipts = (await rows(tx, receiptCollection.name, site, "invoiceId", invoiceId)).map((r) =>
     receiptView(r.id, r.doc),
@@ -352,11 +357,11 @@ export async function ledgerInTransaction(tx: StorageOps, site: string, invoiceI
 }
 export async function getInvoiceLedger(site: string, invoiceId: string) {
   z.uuid().parse(invoiceId);
-  return transaction((tx) => ledgerInTransaction(tx, site, invoiceId));
+  return transaction(site, (tx) => ledgerInTransaction(tx, site, invoiceId));
 }
 export async function getContactStatement(site: string, contactId: string) {
   z.uuid().parse(contactId);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const contact = await tx.getDocument(contactCollection.name, contactId);
     if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site)
       throw missing();

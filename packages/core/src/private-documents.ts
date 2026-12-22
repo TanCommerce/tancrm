@@ -84,7 +84,7 @@ export async function getProposalPdf(
 ) {
   if (!options.enabled)
     throw new CmsError("Document PDF generation is disabled.", "NOT_CONFIGURED");
-  const proposal = await getProposalDraft(site, id);
+  const proposal = await getProposalDraft(site, id, true);
   if (proposal.state === "draft" || !proposal.number)
     throw new CmsError("Only issued proposals can be printed.", "CONFLICT");
   const bytes = await renderProposalPdf(proposal, await options.resolveFont?.());

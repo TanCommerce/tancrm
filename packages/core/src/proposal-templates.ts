@@ -1,3 +1,5 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -19,7 +21,7 @@ const index = (id: string) => ({
   unpublishAt: null,
   deletedAt: null,
 });
-async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
+async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
     throw new CmsError(
@@ -29,7 +31,9 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   return storage.transaction(async (tx) => {
     if (!tx.lockCollection)
       throw new CmsError("Proposal template locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    await tx.lockCollection(collection);
+    for (const name of [collection, featureControlsCollection.name].sort())
+      await tx.lockCollection(name);
+    await assertFeatureEnabled(site, "quotebuilder", tx);
     return fn(tx);
   });
 }
@@ -101,7 +105,7 @@ async function append(
 }
 export async function initializeProposalTemplate(site: string, actor: string) {
   const id = await templateId(site, "default");
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const existing = history(await revisions(tx, site, id)).at(-1);
     if (existing) return view(existing);
     return append(tx, site, actor, id, 1, {
@@ -115,7 +119,7 @@ export async function initializeProposalTemplate(site: string, actor: string) {
   });
 }
 export async function listProposalTemplates(site: string) {
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const groups = new Map<string, z.output<typeof proposalTemplateRevision>[]>();
     for (const record of await revisions(tx, site)) {
       const group = groups.get(record.templateId) ?? [];
@@ -132,7 +136,7 @@ export async function listProposalTemplates(site: string) {
 export async function getProposalTemplate(site: string, id: string, revision?: number) {
   z.uuid().parse(id);
   if (revision !== undefined) z.int().positive().parse(revision);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const records = history(await revisions(tx, site, id));
     const record =
       revision === undefined ? records.at(-1) : records.find((r) => r.revision === revision);
@@ -143,7 +147,7 @@ export async function getProposalTemplate(site: string, id: string, revision?: n
 export async function saveProposalTemplate(site: string, actor: string, input: unknown) {
   const data = proposalTemplateSave.parse(input);
   const id = "id" in data ? data.id : await templateId(site, "new:" + data.key);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const records = history(await revisions(tx, site, id));
     const current = records.at(-1);
     if ("id" in data && !current) throw new CmsError("Proposal template not found.", "NOT_FOUND");

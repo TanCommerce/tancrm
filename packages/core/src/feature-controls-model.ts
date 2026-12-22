@@ -22,6 +22,12 @@ export type FeatureKey = z.infer<typeof featureKey>;
 // Register a feature here only once its native implementation and entry points are gated.
 export const implementedFeatures: ReadonlySet<FeatureKey> = new Set([
   "api",
+  "csvimporterlite",
+  "cal",
+  "quotebuilder",
+  "invbuilder",
+  "pdfinv",
+  "transactions",
   "b2bmode",
   "forms",
   "givewp",
