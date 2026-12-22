@@ -28,3 +28,7 @@ Download the artifact from the corresponding successful main run with `gh run do
 These archives are build artifacts. Publication, independent release approval and deployment each require their own evidence.
 
 The [first hosted candidate](evidence/hosted-candidate-3534507.md) records the successful run, archive hashes and download command.
+
+## Released archive verification
+
+After an approved publication, download the selected candidate and run `node scripts/verify-released-archives.mjs <candidate-directory> <new-output-directory> <cms-directory>` with `TANCRM_TEST_POSTGRES_URL` set to an isolated PostgreSQL database. The verifier checks the public npm registry metadata, archive hashes and integrity, then runs the clean consumer on PGlite and PostgreSQL. A successful run retains the downloaded archives and `release-evidence.json` in the output directory. The CMS directory must contain the candidate's pinned revision. This command does not publish packages or record independent decisions. Registry availability and a matching released version are required.
