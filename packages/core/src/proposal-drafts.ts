@@ -1,3 +1,5 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -23,7 +25,7 @@ const index = (id: string) => ({
   unpublishAt: null,
   deletedAt: null,
 });
-async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
+async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
     throw new CmsError(
@@ -33,8 +35,14 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   return storage.transaction(async (tx) => {
     if (!tx.lockCollection)
       throw new CmsError("Proposal locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [contactCollection.name, collection, proposalTemplateCollection.name].sort())
+    for (const name of [
+      contactCollection.name,
+      collection,
+      proposalTemplateCollection.name,
+      featureControlsCollection.name,
+    ].sort())
       await tx.lockCollection(name);
+    await assertFeatureEnabled(site, "quotebuilder", tx);
     return fn(tx);
   });
 }
@@ -104,9 +112,10 @@ async function templateAt(tx: StorageOps, site: string, ref: { id: string; revis
     throw conflict();
   return current.template;
 }
-export async function getProposalDraft(site: string, id: string) {
+export async function getProposalDraft(site: string, id: string, requirePdf = false) {
   z.uuid().parse(id);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
+    if (requirePdf) await assertFeatureEnabled(site, "pdfinv", tx);
     const row = await tx.getDocument(collection, id);
     if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
     const doc = proposalDraftDocument.parse(row.doc);
@@ -130,7 +139,7 @@ export async function listProposalDrafts(
     .min(1)
     .max(100)
     .parse(page.limit ?? 25);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     await requireContact(tx, site, contactId);
     const rows = await tx.queryDocuments({
       collections: [collection],
@@ -159,7 +168,7 @@ export async function saveProposalDraft(site: string, actor: string, input: unkn
   const data = proposalDraftInput.parse(input);
   const total = previewProposalPricing(data.pricing);
   const createHash = "key" in data ? await hash({ actor, ...data }) : undefined;
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     let id: string;
     let current: z.output<typeof proposalDraftDocument> | undefined;
     if ("key" in data) {

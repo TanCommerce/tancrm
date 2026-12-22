@@ -1,3 +1,5 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -36,7 +38,7 @@ function canonical(value: unknown): string {
     );
   return JSON.stringify(value);
 }
-async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
+async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
     throw new CmsError(
@@ -51,8 +53,10 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       invoiceCollection.name,
       invoiceSequenceCollection.name,
       businessActivityCollection.name,
+      featureControlsCollection.name,
     ].sort())
       await tx.lockCollection(name);
+    await assertFeatureEnabled(site, "invbuilder", tx);
     return fn(tx);
   });
 }
@@ -124,6 +128,7 @@ export async function issueInvoice(
   );
   const requestHash = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
   const execute = async (tx: StorageOps) => {
+    if (transactionContext) await assertFeatureEnabled(site, "invbuilder", tx);
     await activeContact(tx, site, data.contactId);
     const existing = await tx.queryDocuments({
       collections: [invoiceCollection.name],
@@ -179,11 +184,11 @@ export async function issueInvoice(
     });
     return view(id, doc);
   };
-  return transactionContext ? execute(transactionContext) : transaction(execute);
+  return transactionContext ? execute(transactionContext) : transaction(site, execute);
 }
 export async function getInvoice(site: string, id: string) {
   z.uuid().parse(id);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const row = await tx.getDocument(invoiceCollection.name, id);
     if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
     const doc = invoiceDocument.parse(row.doc);
@@ -207,7 +212,7 @@ export async function listInvoices(
     .min(1)
     .max(100)
     .parse(page.limit ?? 25);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     await activeContact(tx, site, contactId);
     const rows = await tx.queryDocuments({
       collections: [invoiceCollection.name],
@@ -228,6 +233,7 @@ export async function listInvoices(
 
 /** The caller holds the invoice and contact collection locks. */
 export async function readInvoiceInTransaction(tx: StorageOps, site: string, id: string) {
+  await assertFeatureEnabled(site, "invbuilder", tx);
   const row = await tx.getDocument(invoiceCollection.name, id);
   if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
   const doc = invoiceDocument.parse(row.doc);
@@ -249,6 +255,7 @@ export async function setStoreInvoiceLifecycle(
   const current = invoiceDocument.parse(row.doc);
   if (current.sourceRef !== sourceRef || !current.sourceLifecycle) throw conflict();
   if (current.sourceLifecycle === lifecycle) return;
+  await assertFeatureEnabled(site, "invbuilder", tx);
   const now = new Date().toISOString();
   const doc = { ...current, sourceLifecycle: lifecycle, _revision: current._revision + 1 };
   const json = z.record(z.string(), z.json()).parse(doc);

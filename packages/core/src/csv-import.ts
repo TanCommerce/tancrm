@@ -1,3 +1,5 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
 import { createHash } from "node:crypto";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
@@ -44,7 +46,7 @@ const index = (id: string) => ({
 const missing = () => new CmsError("CSV source or row not found.", "NOT_FOUND");
 const conflict = () => new CmsError("CSV identity requires review.", "CONFLICT");
 const denied = () => new CmsError("CSV source is disabled.", "FORBIDDEN");
-async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
+async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
     throw new CmsError(
@@ -65,8 +67,10 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       activityCollection.name,
       csvSourceCollection.name,
       csvRowCollection.name,
+      featureControlsCollection.name,
     ].sort())
       await tx.lockCollection(name);
+    await assertFeatureEnabled(site, "csvimporterlite", tx);
     return fn(tx);
   });
 }
@@ -119,7 +123,7 @@ export async function createCsvSource(
   input: z.input<typeof csvSourceInput>,
 ) {
   const data = csvSourceInput.parse(input);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const id = crypto.randomUUID(),
       createdAt = new Date().toISOString();
     await put(tx, csvSourceCollection.name, id, {
@@ -134,7 +138,7 @@ export async function createCsvSource(
   });
 }
 export async function listCsvSources(site: string) {
-  return transaction(async (tx) =>
+  return transaction(site, async (tx) =>
     (await rows(tx, csvSourceCollection.name, [["siteId", site]])).map((r) => ({
       id: r.id,
       name: z.string().parse(r.doc.name),
@@ -156,7 +160,7 @@ export async function importCsvRow(
   const digest = createHash("sha256")
     .update(JSON.stringify(Object.entries(values).sort(([a], [b]) => a.localeCompare(b))))
     .digest("hex");
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     await sourceRecord(tx, site, sourceId);
     const prior = await rows(tx, csvRowCollection.name, [
       ["siteId", site],
@@ -311,7 +315,7 @@ export async function resolveCsvRow(
   z.uuid().parse(sourceId);
   z.uuid().parse(rowId);
   z.uuid().parse(contactId);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     await sourceRecord(tx, site, sourceId);
     const row = await tx.getDocument(csvRowCollection.name, rowId);
     if (!row || row.doc.siteId !== site || row.doc.sourceId !== sourceId) throw missing();
@@ -361,7 +365,7 @@ export async function resolveCsvRow(
 }
 export async function rollbackCsvSource(site: string, actor: string, sourceId: string) {
   z.uuid().parse(sourceId);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     const source = await sourceRecord(tx, site, sourceId, false);
     if (source.doc.state === "revoked")
       return {
@@ -448,7 +452,7 @@ export async function importCsvBatch(
 }
 export async function listCsvRows(site: string, sourceId: string) {
   z.uuid().parse(sourceId);
-  return transaction(async (tx) => {
+  return transaction(site, async (tx) => {
     await sourceRecord(tx, site, sourceId, false);
     return (
       await rows(tx, csvRowCollection.name, [

@@ -1,3 +1,4 @@
+import { assertFeatureEnabled } from "./feature-controls.ts";
 import {
   authorizePortalInTransaction,
   portalIdentitySchema as identitySchema,
@@ -46,6 +47,7 @@ async function transaction<T>(names: string[], fn: (tx: StorageOps) => Promise<T
       throw new CmsError("Proposal locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
     for (const name of [
       ...new Set([
+        featureControlsCollection.name,
         proposalCollection.name,
         contactCollection.name,
         businessActivityCollection.name,
@@ -57,6 +59,7 @@ async function transaction<T>(names: string[], fn: (tx: StorageOps) => Promise<T
   });
 }
 async function proposalAt(tx: StorageOps, site: string, id: string) {
+  await assertFeatureEnabled(site, "quotebuilder", tx);
   const row = await tx.getDocument(proposalCollection.name, id);
   if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
   return proposalDraftDocument.parse(row.doc);

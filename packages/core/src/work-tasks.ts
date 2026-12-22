@@ -99,6 +99,7 @@ const storedTask = z.object({
   _revision: z.int().positive(),
 });
 export async function getWorkTaskForUpdate(tx: StorageOps, site: string, id: string) {
+  await assertFeatureEnabled(site, "cal", tx);
   z.uuid().parse(id);
   const row = await tx.getDocument(tasks, id);
   if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
@@ -175,6 +176,7 @@ export async function saveWorkTask(site: string, actor: string, input: unknown, 
     "taskKey" in data ? await hash({ actor, ...data, startsAt, endsAt }) : undefined;
   return withWorkTaskTransaction(
     async (tx) => {
+      await assertFeatureEnabled(site, "cal", tx);
       const currentTarget = await targetAvailable(tx, site, data.target, !("taskKey" in data));
       let id: string;
       let prior: z.output<typeof storedTask> | undefined;
@@ -260,6 +262,7 @@ export async function completeWorkTask(site: string, actor: string, input: unkno
   z.string().min(1).max(128).parse(actor);
   return withWorkTaskTransaction(
     async (tx) => {
+      await assertFeatureEnabled(site, "cal", tx);
       const row = await tx.getDocument(tasks, data.id);
       if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
       const task = storedTask.parse(row.doc);
@@ -295,6 +298,7 @@ export async function listWorkTasks(site: string, input: unknown) {
   if (Date.parse(data.from) >= Date.parse(data.to))
     throw new CmsError("Invalid task window.", "BAD_REQUEST");
   return withWorkTaskTransaction(async (tx) => {
+    await assertFeatureEnabled(site, "cal", tx);
     const controls = await getFeatureControls(site, tx);
     const companiesEnabled = controls.features.some((f) => f.key === "b2bmode" && f.enabled);
     if (data.target) await targetAvailable(tx, site, data.target, false);
