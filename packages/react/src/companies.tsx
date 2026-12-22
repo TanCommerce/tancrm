@@ -273,6 +273,7 @@ type ListView = {
   canWrite: boolean;
   customFieldsAvailable?: boolean;
   workTasksAvailable?: boolean;
+  taskRemindersAvailable?: boolean;
 };
 type View =
   | ListView
@@ -282,12 +283,14 @@ type View =
       canWrite: boolean;
       customFieldsAvailable?: boolean;
       workTasksAvailable?: boolean;
+      taskRemindersAvailable?: boolean;
     }
   | {
       kind: "editor";
       company?: Company;
       customFieldsAvailable?: boolean;
       workTasksAvailable?: boolean;
+      taskRemindersAvailable?: boolean;
       request: number;
     }
   | { kind: "start" | "loading" | "opening" | "missing" | "denied" | "uncertain" }
@@ -796,6 +799,7 @@ export function CompanyDirectory() {
       company: record,
       customFieldsAvailable: view.customFieldsAvailable,
       workTasksAvailable: view.workTasksAvailable,
+      taskRemindersAvailable: view.taskRemindersAvailable,
       request: ++version.current,
     });
   }
@@ -965,6 +969,7 @@ export function CompanyDirectory() {
                 canWrite: true,
                 customFieldsAvailable: view.customFieldsAvailable,
                 workTasksAvailable: view.workTasksAvailable,
+                taskRemindersAvailable: view.taskRemindersAvailable,
               });
           }}
           onUncertain={() => {
@@ -1028,6 +1033,7 @@ export function CompanyDirectory() {
             <WorkTasks
               key={view.company.id}
               target={{ type: "company", id: view.company.id }}
+              remindersAvailable={Boolean(view.taskRemindersAvailable)}
               canWrite={view.canWrite}
               onDenied={deny}
             />

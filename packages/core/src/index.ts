@@ -1,6 +1,12 @@
 import { leadFormCollection, leadFormInput } from "./lead-form-model.ts";
 import { listLeadForms, nativeFormExists, saveLeadForm } from "./lead-forms.ts";
 import {
+  reminderListInput,
+  reminderScheduleInput,
+  taskReminderCollection,
+} from "./task-reminder-model.ts";
+import { listTaskReminders, scheduleTaskReminder } from "./task-reminders.ts";
+import {
   taskCompleteInput,
   taskListInput,
   taskSaveInput,
@@ -367,6 +373,28 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "write", [leadFormCollection.name, featureControlsCollection.name]);
         return saveLeadForm(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListTaskReminders",
+      method: "POST",
+      access: "content.read",
+      description: "List private task reminder status.",
+      input: reminderListInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [...taskCollections, taskReminderCollection.name]);
+        return listTaskReminders(await staffSite(ctx, user), input.taskId);
+      },
+    }),
+    defineOp({
+      name: "tancrmScheduleTaskReminder",
+      method: "POST",
+      access: "content.write",
+      description: "Schedule one reminder for an assigned task revision.",
+      input: reminderScheduleInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [...taskCollections, taskReminderCollection.name]);
+        return scheduleTaskReminder(await staffSite(ctx, user), user, input);
       },
     }),
     defineOp({
@@ -859,6 +887,9 @@ export function tancrm(options: TancrmOptions) {
           canWrite: writable,
           customFieldsAvailable: customFieldsAvailable(ctx),
           ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
+            ? { taskRemindersAvailable: true }
+            : {}),
         };
       },
     }),
@@ -1026,11 +1057,11 @@ export function tancrm(options: TancrmOptions) {
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
             : {}),
-          ...(controls?.features.find((f) => f.key === "forms")?.enabled &&
-          collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name])
-            ? { leadFormsAvailable: true }
-            : {}),
+          ...(controls?.features.find((f) => f.key === "forms")?.enabled && collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name]) ? { leadFormsAvailable: true } : {}),
           ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
+            ? { taskRemindersAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactMergeCollection.name,
@@ -1174,11 +1205,7 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const userId = await staff(ctx, "write");
         return resolveIncoming(await staffSite(ctx, userId), userId, input, async (scope, tx) =>
-          scope.sourceId === "native-form"
-            ? collectionsAvailable(ctx, [leadFormCollection.name]) &&
-              nativeFormExists(scope.siteId, scope.instanceId, tx)
-            : sourceIsActive(scope),
-        );
+          scope.sourceId === "native-form" ? collectionsAvailable(ctx, [leadFormCollection.name]) && nativeFormExists(scope.siteId, scope.instanceId, tx) : sourceIsActive(scope));
       },
     }),
     defineOp({
