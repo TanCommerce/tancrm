@@ -164,7 +164,7 @@ export async function recordReceipt(site: string, actor: string, input: unknown)
   const requestHash = await hash(data);
   return transaction(async (tx) => {
     const invoice = await readInvoiceInTransaction(tx, site, data.invoiceId);
-    if (invoice.total.currency !== data.currency) throw conflict();
+    if (invoice.state !== "issued" || invoice.total.currency !== data.currency) throw conflict();
     const existing = await byReference(
       tx,
       receiptCollection.name,

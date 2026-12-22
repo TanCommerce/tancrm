@@ -68,7 +68,7 @@ function view(id: string, raw: Record<string, unknown>) {
     id,
     contactId: doc.contactId,
     number: doc.number,
-    state: doc.state,
+    state: doc.sourceLifecycle === "deleted" ? ("deleted" as const) : doc.state,
     pricing: doc.pricing,
     total,
     issuedAt: doc.issuedAt,
@@ -102,7 +102,13 @@ async function nextNumber(tx: StorageOps, site: string) {
   );
   return "I-" + (last + 1);
 }
-export async function issueInvoice(site: string, actor: string, input: unknown) {
+export async function issueInvoice(
+  site: string,
+  actor: string,
+  input: unknown,
+  transactionContext?: StorageOps,
+  source?: { ref: string; lifecycle: "active" | "deleted" },
+) {
   const data = invoiceIssueInput.parse(input);
   let total: ReturnType<typeof calculateInvoice>;
   try {
@@ -111,10 +117,13 @@ export async function issueInvoice(site: string, actor: string, input: unknown) 
     throw new CmsError("Invoice pricing is invalid.", "BAD_REQUEST");
   }
   const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical({ actor, ...data }))),
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(canonical({ actor, ...data, ...(source ? { source } : {}) })),
+    ),
   );
   const requestHash = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
-  return transaction(async (tx) => {
+  const execute = async (tx: StorageOps) => {
     await activeContact(tx, site, data.contactId);
     const existing = await tx.queryDocuments({
       collections: [invoiceCollection.name],
@@ -142,6 +151,7 @@ export async function issueInvoice(site: string, actor: string, input: unknown) 
       issuedBy: actor,
       issuedAt: now,
       _revision: 1,
+      ...(source ? { sourceRef: source.ref, sourceLifecycle: source.lifecycle } : {}),
     });
     const json = z.record(z.string(), z.json()).parse(doc);
     await tx.putDocument(
@@ -168,7 +178,8 @@ export async function issueInvoice(site: string, actor: string, input: unknown) 
       occurredAt: now,
     });
     return view(id, doc);
-  });
+  };
+  return transactionContext ? execute(transactionContext) : transaction(execute);
 }
 export async function getInvoice(site: string, id: string) {
   z.uuid().parse(id);
@@ -222,4 +233,46 @@ export async function readInvoiceInTransaction(tx: StorageOps, site: string, id:
   const doc = invoiceDocument.parse(row.doc);
   await activeContact(tx, site, doc.contactId);
   return view(id, doc);
+}
+
+/** Update only the lifecycle of an invoice owned by the verified store order. */
+export async function setStoreInvoiceLifecycle(
+  tx: StorageOps,
+  site: string,
+  id: string,
+  sourceRef: string,
+  lifecycle: "active" | "deleted",
+  actor: string,
+) {
+  const row = await tx.getDocument(invoiceCollection.name, id);
+  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  const current = invoiceDocument.parse(row.doc);
+  if (current.sourceRef !== sourceRef || !current.sourceLifecycle) throw conflict();
+  if (current.sourceLifecycle === lifecycle) return;
+  const now = new Date().toISOString();
+  const doc = { ...current, sourceLifecycle: lifecycle, _revision: current._revision + 1 };
+  const json = z.record(z.string(), z.json()).parse(doc);
+  await tx.putDocument(
+    { collection: invoiceCollection.name, id, doc: json, updatedAt: now },
+    index(id),
+  );
+  await tx.insertRevision({
+    id: crypto.randomUUID(),
+    collection: invoiceCollection.name,
+    docId: id,
+    revision: doc._revision,
+    doc: json,
+    actor,
+    summary: "Changed store invoice lifecycle",
+    createdAt: now,
+  });
+  await appendBusinessActivity(tx, {
+    siteId: site,
+    target: { type: "contact", id: doc.contactId },
+    type: "invoice-source-state-changed",
+    sourceId: id,
+    revision: doc._revision,
+    actor,
+    occurredAt: now,
+  });
 }

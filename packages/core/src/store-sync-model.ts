@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { invoiceCalculationInput } from "./invoice-calculation.ts";
 import { opaqueReferenceSchema, privateSystemCollection } from "./incoming-model.ts";
 
 const key = opaqueReferenceSchema(128);
@@ -26,6 +27,7 @@ export const storeMappingInput = z
     revision: z.int().nonnegative(),
     productEnabled: z.boolean(),
     couponEnabled: z.boolean(),
+    createInvoice: z.boolean().default(false),
     copyBilling: z.boolean(),
     copyShipping: z.boolean(),
     productTags: z.record(key, z.uuid()),
@@ -38,6 +40,7 @@ export const defaultStoreMapping = {
   revision: 0,
   productEnabled: true,
   couponEnabled: true,
+  createInvoice: false,
   copyBilling: false,
   copyShipping: false,
   productTags: {},
@@ -60,6 +63,7 @@ export const storeEventInput = z
     coupons: z.array(key).max(100).optional(),
     billingAddress: storeAddress.optional(),
     shippingAddress: storeAddress.optional(),
+    invoicePricing: invoiceCalculationInput.optional(),
   })
   .refine((e) => e.refundedMinor <= e.totalMinor, "Refund exceeds order total.");
 export const storePageInput = z
@@ -134,7 +138,7 @@ export const storeEventCollection = collection(
     "reviewedBy",
     "evidence",
   ],
-  ["payload"],
+  ["payload", "effect"],
 );
 export const storeBindingCollection = collection(
   "tancrm_store_binding",

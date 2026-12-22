@@ -15,14 +15,29 @@ export const invoiceDocument = invoiceIssueInput.extend({
   state: z.literal("issued"),
   issuedBy: z.string().min(1).max(128),
   issuedAt: z.iso.datetime(),
-  _revision: z.literal(1),
+  sourceRef: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  sourceLifecycle: z.enum(["active", "deleted"]).optional(),
+  _revision: z.int().positive(),
 });
 export const invoiceCollection = privateSystemCollection({
   name: "tancrm_invoice",
   label: "CRM private invoices",
   titleField: "number",
   fields: [
-    ...["siteId", "key", "contactId", "requestHash", "number", "state", "issuedBy"].map((name) => ({
+    ...[
+      "siteId",
+      "key",
+      "contactId",
+      "requestHash",
+      "number",
+      "state",
+      "issuedBy",
+      "sourceRef",
+      "sourceLifecycle",
+    ].map((name) => ({
       name,
       label: name,
       type: "text" as const,
