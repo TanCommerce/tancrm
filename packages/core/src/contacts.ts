@@ -1,3 +1,4 @@
+import { appendBusinessActivity, businessActivityCollection } from "./business-activity.ts";
 import { CmsError, getCmsConfig } from "@tanstack/cms-core";
 import { commitDocument, getStorage, systemContext } from "@tanstack/cms-core/server";
 import type { WhereClause } from "@tanstack/cms-core/storage";
@@ -222,6 +223,7 @@ export async function saveContact(
       throw new CmsError("A CRM site is required for custom fields.", "NOT_CONFIGURED");
     await lockCustomCollections(tx, [
       collection,
+      businessActivityCollection.name,
       statusSettingsCollection.name,
       ...(customFields
         ? [customFieldConfigurationCollection.name, customFieldValueCollection.name]
@@ -321,6 +323,17 @@ export async function saveContact(
         ctx: systemContext("Authorized CRM staff save"),
       },
     );
+    if (siteId && (!edit || current?.doc.status !== status)) {
+      await appendBusinessActivity(tx, {
+        siteId,
+        target: { type: "contact", id },
+        type: edit ? "contact-status-changed" : "contact-created",
+        sourceId: id,
+        revision: edit ? edit.revision + 1 : 1,
+        actor,
+        occurredAt: new Date().toISOString(),
+      });
+    }
     return view(id, doc);
   });
 }

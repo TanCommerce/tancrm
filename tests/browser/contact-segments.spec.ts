@@ -21,6 +21,8 @@ test("previews and saves a dynamic contact segment", async ({ page, context }) =
   await page.getByRole("button", { name: "Contact segments" }).press("Enter");
   await section.getByLabel("Saved segment").selectOption({ label: "Segment " + token });
   await expect(section.getByLabel("Value")).toHaveValue(token);
+  await section.getByRole("button", { name: "Preview saved segment" }).press("Enter");
+  await expect(section.getByText(/Saved revision 1 evaluated at/)).toBeVisible();
   await section.getByRole("button", { name: "Preview segment" }).press("Enter");
   await expect(section.getByText("1 matching contacts")).toBeVisible();
 });

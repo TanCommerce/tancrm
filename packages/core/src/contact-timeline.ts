@@ -1,3 +1,4 @@
+import { businessActivityCollection, businessActivityView } from "./business-activity.ts";
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
@@ -40,6 +41,7 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       contactCollection.name,
       contactMergeCollection.name,
       contactNoteCollection.name,
+      businessActivityCollection.name,
       activityCollection.name,
     ].sort())
       await tx.lockCollection(name);
@@ -144,8 +146,29 @@ export async function getContactTimeline(site: string, input: z.input<typeof tim
         { or: [...ids].map((id) => ({ field: "contactId", value: id, scalar: true })) },
       ],
     );
-    const items = records
+    const business = await rows(
+      tx,
+      [businessActivityCollection.name],
+      [
+        { field: "siteId", value: site, scalar: true },
+        { field: "targetType", value: "contact", scalar: true },
+        { or: [...ids].map((id) => ({ field: "targetId", value: id, scalar: true })) },
+      ],
+    );
+    const items = [...records, ...business]
       .map((row) => {
+        if (row.collection === businessActivityCollection.name) {
+          const event = businessActivityView(row.id, row.doc);
+          return {
+            id: row.id,
+            kind: "business" as const,
+            contactId: event.target.id,
+            body: event.body,
+            actor: event.actor,
+            eventType: event.type,
+            occurredAt: event.occurredAt,
+          };
+        }
         if (row.collection === contactNoteCollection.name) return noteView(row.id, row.doc);
         const activity = activitySchema.parse({ ...row.doc, id: row.id });
         return {

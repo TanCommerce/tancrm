@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import { saveContact } from "../src/contacts.ts";
 import { saveContactTag, setContactTags } from "../src/contact-tags.ts";
-import { getSegment, previewSegment, saveSegment } from "../src/contact-segments.ts";
+import {
+  getSegment,
+  previewSegment,
+  previewSavedSegment,
+  saveSegment,
+} from "../src/contact-segments.ts";
 import { item, setupIncomingFixture } from "./fixtures/incoming.ts";
 
 let fixture: Awaited<ReturnType<typeof setupIncomingFixture>>;
@@ -170,4 +175,37 @@ it("requires current staff permissions for segment operations", async () => {
     fixture.grants.add("read");
     fixture.grants.add("write");
   }
+});
+
+it("refreshes a saved segment from current related records without publishing partial results", async () => {
+  const contact = await saveContact(
+    { name: "Refresh", email: "refresh@example.test" },
+    "staff",
+    undefined,
+    "site-a",
+  );
+  const tag = await saveContactTag("site-a", "staff", { label: "Refresh tag", revision: 0 });
+  const saved = await saveSegment("site-a", "staff", {
+    name: "Refresh segment",
+    revision: 0,
+    mode: "all",
+    conditions: [{ field: "tag", operator: "has", value: tag.id }],
+  });
+  expect((await previewSavedSegment("site-a", saved.id)).total).toBe(0);
+  await setContactTags("site-a", "staff", { contactId: contact.id, revision: 0, tagIds: [tag.id] });
+  const refreshed = await previewSavedSegment("site-a", saved.id);
+  expect(refreshed).toMatchObject({
+    segmentRevision: saved.revision,
+    total: 1,
+    items: [{ id: contact.id }],
+  });
+  await expect(previewSavedSegment("site-b", saved.id)).rejects.toThrow();
+  await saveContactTag("site-a", "staff", {
+    id: tag.id,
+    label: tag.label,
+    revision: tag.revision,
+    state: "archived",
+  });
+  await expect(previewSavedSegment("site-a", saved.id)).rejects.toThrow();
+  expect((await getSegment("site-a", saved.id)).revision).toBe(saved.revision);
 });

@@ -14,6 +14,7 @@ test("adds an internal note and safely retries an interrupted response", async (
   await page.getByRole("searchbox").press("Enter");
   await page.getByRole("button", { name: new RegExp("Timeline " + token) }).click();
   const section = page.getByRole("region", { name: "Contact timeline" });
+  await expect(section.getByText("Contact created", { exact: true })).toBeVisible();
   let interrupted = false;
   await page.route("**/ops/tancrmCreateContactNote", async (route) => {
     if (!interrupted) {

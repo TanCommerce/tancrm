@@ -1,3 +1,5 @@
+import { listCompanyBusinessActivity } from "./companies.ts";
+import { businessActivityCollection } from "./business-activity.ts";
 import { mailOpenCollection } from "./mail-open-model.ts";
 import {
   eventTemplateCollection,
@@ -108,6 +110,7 @@ import {
   getSegment,
   listSegments,
   previewSegment,
+  previewSavedSegment,
   saveSegment,
   segmentDataCollections,
 } from "./contact-segments.ts";
@@ -578,6 +581,21 @@ export function tancrm(options: TancrmOptions) {
       },
     }),
     defineOp({
+      name: "tancrmPreviewSavedSegment",
+      method: "POST",
+      access: "content.read",
+      description: "Evaluate a saved segment against current private records.",
+      input: z.strictObject({
+        id: z.uuid(),
+        offset: z.int().min(0).max(1_000_000).default(0),
+        limit: z.int().min(1).max(100).default(25),
+      }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", segmentDataCollections);
+        return previewSavedSegment(await staffSite(ctx, user), input.id, input);
+      },
+    }),
+    defineOp({
       name: "tancrmListSegments",
       method: "POST",
       access: "content.read",
@@ -620,6 +638,7 @@ export function tancrm(options: TancrmOptions) {
         const user = await staff(ctx, "read", [
           contactCollection.name,
           contactNoteCollection.name,
+          businessActivityCollection.name,
           activityCollection.name,
           contactMergeCollection.name,
         ]);
@@ -962,6 +981,9 @@ export function tancrm(options: TancrmOptions) {
         return {
           canWrite: writable,
           customFieldsAvailable: customFieldsAvailable(ctx),
+          ...(collectionsAvailable(ctx, [companyCollection.name, businessActivityCollection.name])
+            ? { companyBusinessActivityAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
           ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
@@ -983,6 +1005,24 @@ export function tancrm(options: TancrmOptions) {
             : []),
         ]);
         return saveCompany(await companySite(ctx, userId), userId, input, undefined, customFields);
+      },
+    }),
+    defineOp({
+      name: "tancrmListCompanyBusinessActivity",
+      method: "POST",
+      access: "content.read",
+      description: "Read private business activity for a company.",
+      input: z.strictObject({
+        companyId: z.uuid(),
+        offset: z.int().min(0).max(1_000_000).default(0),
+        limit: z.int().min(1).max(100).default(25),
+      }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          companyCollection.name,
+          businessActivityCollection.name,
+        ]);
+        return listCompanyBusinessActivity(await companySite(ctx, user), input.companyId, input);
       },
     }),
     defineOp({
@@ -1168,6 +1208,7 @@ export function tancrm(options: TancrmOptions) {
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactNoteCollection.name,
+            businessActivityCollection.name,
             activityCollection.name,
             contactMergeCollection.name,
           ])
