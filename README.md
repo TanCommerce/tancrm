@@ -310,3 +310,9 @@ With a trusted site resolver, staff can open **Feature controls** in the contact
 Staff can schedule, assign, edit and complete work on a contact or enabled company from its detail screen. The list uses the browser's local day, including daylight saving transitions. Stored schedules retain their instants and time zone. Tasks remain private and keep their original target after a contact merge.
 
 Hosts may provide `resolveTaskAssigneeId` to resolve an authorized active staff reference for the current site and target. Assignment is denied when the resolver is absent or rejects the reference. Creation retries use the same task key, and edits and completion require the current revision. Due reminders are tracked separately.
+
+### Task reminder processing
+
+Staff can schedule one reminder for an assigned task revision. Editing or completing the task invalidates an unsent reminder. A trusted host scheduler calls `processDueTaskReminders` from `tancrm/server` with a site ID and a `TaskReminderProvider`. The host must implement durable idempotency, authoritative lookup and current recipient authorization. Provider callbacks must honor the abort signal and must not reenter CRM storage while processing holds its locks. Hosts should run the job regularly and monitor uncertain and failed results.
+
+An accepted receipt is distinct from delivery. Hosts may call `reconcileTaskReminderDelivery` when their provider supports authoritative delivery lookup. Without a configured provider and scheduler, reminders remain pending. The bundled tests use a simulated provider.

@@ -31,7 +31,10 @@ const index = (id: string) => ({
   unpublishAt: null,
   deletedAt: null,
 });
-async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
+export async function withWorkTaskTransaction<T>(
+  fn: (tx: StorageOps) => Promise<T>,
+  extra: string[] = [],
+) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
     throw new CmsError(
@@ -47,7 +50,10 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       companyCollection.name,
       contactMergeCollection.name,
       featureControlsCollection.name,
-    ].sort())
+      ...extra,
+    ]
+      .filter((name, index, all) => all.indexOf(name) === index)
+      .sort())
       await tx.lockCollection(name);
     return fn(tx);
   });
@@ -91,6 +97,14 @@ const storedTask = z.object({
   completedAt: z.string().optional(),
   _revision: z.int().positive(),
 });
+export async function getWorkTaskForUpdate(tx: StorageOps, site: string, id: string) {
+  z.uuid().parse(id);
+  const row = await tx.getDocument(tasks, id);
+  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  const task = storedTask.parse(row.doc);
+  const currentTarget = await targetAvailable(tx, site, task.target, true);
+  return { task, currentTarget };
+}
 function view(id: string, doc: Record<string, unknown>, currentTarget: Target) {
   const {
     target,
@@ -158,7 +172,7 @@ export async function saveWorkTask(site: string, actor: string, input: unknown, 
   const endsAt = new Date(data.endsAt).toISOString();
   const creationHash =
     "taskKey" in data ? await hash({ actor, ...data, startsAt, endsAt }) : undefined;
-  return transaction(async (tx) => {
+  return withWorkTaskTransaction(async (tx) => {
     const currentTarget = await targetAvailable(tx, site, data.target, !("taskKey" in data));
     let id: string;
     let prior: z.output<typeof storedTask> | undefined;
@@ -230,7 +244,7 @@ export async function saveWorkTask(site: string, actor: string, input: unknown, 
 export async function completeWorkTask(site: string, actor: string, input: unknown) {
   const data = taskCompleteInput.parse(input);
   z.string().min(1).max(128).parse(actor);
-  return transaction(async (tx) => {
+  return withWorkTaskTransaction(async (tx) => {
     const row = await tx.getDocument(tasks, data.id);
     if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
     const task = storedTask.parse(row.doc);
@@ -254,7 +268,7 @@ export async function listWorkTasks(site: string, input: unknown) {
   const data = taskListInput.parse(input);
   if (Date.parse(data.from) >= Date.parse(data.to))
     throw new CmsError("Invalid task window.", "BAD_REQUEST");
-  return transaction(async (tx) => {
+  return withWorkTaskTransaction(async (tx) => {
     const controls = await getFeatureControls(site, tx);
     const companiesEnabled = controls.features.some((f) => f.key === "b2bmode" && f.enabled);
     if (data.target) await targetAvailable(tx, site, data.target, false);

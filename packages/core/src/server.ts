@@ -32,3 +32,9 @@ export {
   applyInstallationMigration,
   restoreInstallationMigration,
 } from "./installation-migrations.ts";
+
+export {
+  processDueTaskReminders,
+  reconcileTaskReminderDelivery,
+  type TaskReminderProvider,
+} from "./task-reminders.ts";

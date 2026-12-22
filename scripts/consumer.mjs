@@ -96,6 +96,7 @@ try {
     contactTimelineAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
+    taskRemindersAvailable: true,
 
     contactSegmentsAvailable: true,
   });
@@ -351,6 +352,11 @@ try {
     endsAt: "2026-11-01T07:00:00.000Z",
     timeZone: "America/New_York",
     assigneeRef: "staff-a",
+  });
+  const reminder = await post("tancrmScheduleTaskReminder", {
+    taskId: workTask.id,
+    taskRevision: 1,
+    dueAt: "2026-11-01T06:00:00.000Z",
   });
   const segmentDefinition = {
     mode: "all",

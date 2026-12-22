@@ -1,4 +1,10 @@
 import {
+  reminderListInput,
+  reminderScheduleInput,
+  taskReminderCollection,
+} from "./task-reminder-model.ts";
+import { listTaskReminders, scheduleTaskReminder } from "./task-reminders.ts";
+import {
   taskCompleteInput,
   taskListInput,
   taskSaveInput,
@@ -353,6 +359,28 @@ export function tancrm(options: TancrmOptions) {
     tagMembershipCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmListTaskReminders",
+      method: "POST",
+      access: "content.read",
+      description: "List private task reminder status.",
+      input: reminderListInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [...taskCollections, taskReminderCollection.name]);
+        return listTaskReminders(await staffSite(ctx, user), input.taskId);
+      },
+    }),
+    defineOp({
+      name: "tancrmScheduleTaskReminder",
+      method: "POST",
+      access: "content.write",
+      description: "Schedule one reminder for an assigned task revision.",
+      input: reminderScheduleInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [...taskCollections, taskReminderCollection.name]);
+        return scheduleTaskReminder(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmListWorkTasks",
       method: "POST",
@@ -843,6 +871,9 @@ export function tancrm(options: TancrmOptions) {
           canWrite: writable,
           customFieldsAvailable: customFieldsAvailable(ctx),
           ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
+            ? { taskRemindersAvailable: true }
+            : {}),
         };
       },
     }),
@@ -1011,6 +1042,9 @@ export function tancrm(options: TancrmOptions) {
             ? { contactSegmentsAvailable: true }
             : {}),
           ...(collectionsAvailable(ctx, taskCollections) ? { workTasksAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
+            ? { taskRemindersAvailable: true }
+            : {}),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactMergeCollection.name,
