@@ -62,6 +62,7 @@ it("keeps portal grants and consent events tied to contact IDs with bounded fiel
     "recordedAt",
     "sourceId",
     "actorId",
+    "addressHash",
     "evidenceRef",
   ]);
   expect(portalGrant?.fields.map(({ name }) => name)).not.toContain("email");

@@ -1,4 +1,13 @@
 import {
+  subscriberDataCollections,
+  subscriberQuery,
+  subscriberExport,
+  subscriberConsent,
+  getSubscribers,
+  exportSubscribers,
+  recordSubscriberConsent,
+} from "./subscribers.ts";
+import {
   createCsvSource,
   listCsvSources,
   listCsvRows,
@@ -436,6 +445,7 @@ export function tancrm(options: TancrmOptions) {
     decision: z.enum(["granted", "declined", "withdrawn"]),
     occurredAt: z.iso.datetime({ offset: true }),
     evidenceRef: opaqueReferenceSchema(128),
+    email: z.string().trim().toLowerCase().max(254).pipe(z.email()).optional(),
   });
 
   function customFieldsAvailable(ctx: CmsOpContext) {
@@ -996,6 +1006,39 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "write", csvImportDataCollections);
         return rollbackCsvSource(await staffSite(ctx, user), user, input.sourceId);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetSubscribers",
+      method: "POST",
+      access: "content.read",
+      description: "List eligible private subscribers.",
+      input: subscriberQuery,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", subscriberDataCollections);
+        return getSubscribers(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmExportSubscribers",
+      method: "POST",
+      access: "content.read",
+      description: "Export eligible subscriber segment rows.",
+      input: subscriberExport,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", subscriberDataCollections);
+        return exportSubscribers(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmRecordSubscriberConsent",
+      method: "POST",
+      access: "content.read",
+      description: "Record evidence-backed subscriber consent.",
+      input: subscriberConsent,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", subscriberDataCollections);
+        return recordSubscriberConsent(await staffSite(ctx, user), user, input);
       },
     }),
     defineOp({
@@ -1705,6 +1748,11 @@ export function tancrm(options: TancrmOptions) {
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
+            : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, subscriberDataCollections) &&
+          controls?.features.find((f) => f.key === "mailpoet")?.enabled
+            ? { subscribersAvailable: true }
             : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, segmentDataCollections)
             ? { contactCsvAvailable: true }

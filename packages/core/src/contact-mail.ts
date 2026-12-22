@@ -1,3 +1,4 @@
+import { effectiveEmailConsent } from "./consent-address.ts";
 import { mailOpenCollection, mailOpenDocument } from "./mail-open-model.ts";
 import { eventTemplateCollection } from "./event-mail-template-model.ts";
 import { readEventMailTemplateInTransaction } from "./event-mail-templates.ts";
@@ -124,14 +125,15 @@ async function policy(
   const events = (await rows(tx, marketingConsentCollection.name, site, "contactId", doc.contactId))
     .map((row) => marketingConsentEventSchema.parse({ ...row.doc, id: row.id }))
     .filter((event) => event.purpose === doc.purpose && event.channel === "email");
-  if (!events.length || events.some((event) => Date.parse(event.occurredAt) > Date.parse(now)))
-    return "consent-required" as const;
-  const latest = events.reduce(
-    (latest, event) => Math.max(latest, Date.parse(event.occurredAt)),
-    -Infinity,
-  );
-  const decisions = events.filter((event) => Date.parse(event.occurredAt) === latest);
-  return decisions.every((event) => event.decision === "granted")
+  const contact = await tx.getDocument(contactCollection.name, doc.contactId);
+  const email =
+    contact &&
+    !contact.deletedAt &&
+    contact.doc.siteId === site &&
+    typeof contact.doc.email === "string"
+      ? contact.doc.email
+      : "";
+  return effectiveEmailConsent(events, site, doc.contactId, email, doc.purpose ?? "", now)
     ? undefined
     : ("consent-required" as const);
 }

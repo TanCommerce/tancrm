@@ -25,6 +25,7 @@ export const implementedFeatures: ReadonlySet<FeatureKey> = new Set([
   "b2bmode",
   "forms",
   "jetpackforms",
+  "mailpoet",
   "portal",
 ]);
 export const featureControlsInput = z.strictObject({
