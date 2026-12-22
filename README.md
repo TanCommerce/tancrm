@@ -214,6 +214,12 @@ Contact and company create and update operations accept an optional `customField
 
 New contacts created with a site resolver are bound to that site. Before using custom fields on older unbound contacts, a trusted host may call `bindLegacyContactToSite` from `tancrm/server` with the verified site, contact ID, current revision and actor. The host must establish ownership for each selected record. Binding cannot move an already bound contact.
 
+### Installation upgrade
+
+For installations with multiple legacy contacts, a trusted server operator can use `previewInstallationMigration`, `applyInstallationMigration` and `restoreInstallationMigration` from `tancrm/server`. Supply one verified `{ id, siteId, revision }` binding for every live unbound contact. Preview returns a fingerprint. Apply requires the same bindings, fingerprint and an attributable actor. The upgrade requires writable atomic Postgres storage and collection locks. Replays are safe. Existing site-bound contacts stay unchanged.
+
+Restore requires the fingerprint and actor. It stops if any affected contact has changed and creates new revisions on success. The private journal contains contact snapshots. Restrict operator access and protect backups. Do not expose these server operations to untrusted callers. A restore returns affected contacts to their previous unbound state, so review access controls before reopening the installation.
+
 Use `exportPublicCmsContent` from `tancrm/server` for an explicit allowlist of non-system host collections. The CMS’s raw server-side export and backup APIs include private collections and require privileged storage access. Keep those APIs and backup files restricted to trusted operators. Quote, invoice and transaction value workflows remain unavailable.
 
 ## Contact permissions
