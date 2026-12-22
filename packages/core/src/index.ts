@@ -1,6 +1,11 @@
 import { portalPolicyCollection, portalPolicyInput } from "./portal-policy-model.ts";
 import { getPortalPolicy, updatePortalPolicy } from "./portal-policy.ts";
-import { growthReportInput, valueReportInput, getGrowthReport, getContactValueReport } from "./reports.ts";
+import {
+  growthReportInput,
+  valueReportInput,
+  getGrowthReport,
+  getContactValueReport,
+} from "./reports.ts";
 import { getProposalPdf } from "./private-documents.ts";
 import {
   receiptCollection,
@@ -480,18 +485,29 @@ export function tancrm(options: TancrmOptions) {
   ];
   const ops = [
     defineOp({
-      name: "tancrmGetGrowthReport", method: "POST", access: "content.read",
-      description: "Report active contact growth by recorded creation date.", input: growthReportInput,
+      name: "tancrmGetGrowthReport",
+      method: "POST",
+      access: "content.read",
+      description: "Report active contact growth by recorded creation date.",
+      input: growthReportInput,
       async run(input, ctx) {
         const user = await staff(ctx, "read", [contactCollection.name]);
         return getGrowthReport(await staffSite(ctx, user), input);
       },
     }),
     defineOp({
-      name: "tancrmGetContactValueReport", method: "POST", access: "content.read",
-      description: "Report contact value by currency from the private ledger.", input: valueReportInput,
+      name: "tancrmGetContactValueReport",
+      method: "POST",
+      access: "content.read",
+      description: "Report contact value by currency from the private ledger.",
+      input: valueReportInput,
       async run(input, ctx) {
-        const user = await staff(ctx, "read", [contactCollection.name, invoiceCollection.name, receiptCollection.name, reversalCollection.name]);
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          invoiceCollection.name,
+          receiptCollection.name,
+          reversalCollection.name,
+        ]);
         return getContactValueReport(await staffSite(ctx, user), input);
       },
     }),
@@ -1504,8 +1520,15 @@ export function tancrm(options: TancrmOptions) {
           collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
             ? { proposalPdfAvailable: true }
             : {}),
-          ...(options.resolveSiteId && collectionsAvailable(ctx, [contactCollection.name, invoiceCollection.name, receiptCollection.name, reversalCollection.name])
-            ? { reportsAvailable: true } : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [
+            contactCollection.name,
+            invoiceCollection.name,
+            receiptCollection.name,
+            reversalCollection.name,
+          ])
+            ? { reportsAvailable: true }
+            : {}),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [
             contactCollection.name,

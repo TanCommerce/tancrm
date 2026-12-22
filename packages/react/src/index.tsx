@@ -442,7 +442,15 @@ export function ContactDirectory() {
           </>
         ) : null}
         {view.kind === "list" && view.reportsAvailable ? (
-          <button type="button" onClick={() => { version.current++; setView({ kind: "reports" }); }}>CRM reports</button>
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "reports" });
+            }}
+          >
+            CRM reports
+          </button>
         ) : null}
         {view.kind === "list" && view.canWrite && view.contactListAvailable ? (
           <button
