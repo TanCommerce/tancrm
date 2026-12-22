@@ -28,10 +28,12 @@ test("uploads, retries and downloads a private attachment", async ({ page, conte
   await section.getByRole("button", { name: "Upload attachment" }).press("Enter");
   await expect(section.getByRole("alert")).toContainText("uncertain");
   await section.getByRole("button", { name: "Retry same upload" }).press("Enter");
-  await expect(section.getByRole("button", { name: "Download private.txt" })).toHaveCount(1);
+  const downloadButton = section.getByRole("button", { name: "Download private.txt" });
+  await expect(downloadButton).toHaveCount(1);
+  await expect(downloadButton).toBeEnabled();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    section.getByRole("button", { name: "Download private.txt" }).press("Enter"),
+    downloadButton.press("Enter"),
   ]);
   expect(download.suggestedFilename()).toBe("private.txt");
   const stream = await download.createReadStream();
