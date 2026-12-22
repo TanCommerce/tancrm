@@ -7,7 +7,7 @@ work=$(mktemp -d /tmp/tancrm-retained-XXXXXX)
 trap 'rm -rf "$work"' EXIT
 cp "$artifacts/tancrm.tgz" "$work/tancrm.tgz"
 cp "$artifacts/tancrm-react.tgz" "$work/react.tgz"
-cp "$root/scripts/consumer.mjs" "$root/scripts/consumer-workflows.mjs" "$root/scripts/consumer-identity.mjs" "$root/scripts/consumer-portability.mjs" "$root/scripts/consumer-store.mjs" "$root/scripts/consumer-api.mjs" "$work/"
+cp "$root/scripts/consumer.mjs" "$root/scripts/consumer-workflows.mjs" "$root/scripts/consumer-identity.mjs" "$root/scripts/consumer-portability.mjs" "$root/scripts/consumer-store.mjs" "$root/scripts/consumer-api.mjs" "$root/scripts/consumer-native-bundles.mjs" "$work/"
 for name in core api store-postgres; do
   tar -czf "$work/cms-$name.tgz" -C "$cms" "$name"
 done
@@ -34,7 +34,7 @@ if [ -n "${TANCRM_TEST_POSTGRES_URL:-}" ]; then
   mkdir -p "$work/tests/host/scripts" "$work/tests/postgres" "$work/scripts"
   cp "$root/tests/host/scripts/postgres-workflows.mjs" "$work/tests/host/scripts/"
   cp "$root/tests/postgres/verify.mjs" "$work/tests/postgres/"
-  cp "$root/scripts/consumer-api.mjs" "$root/scripts/consumer-identity.mjs" "$root/scripts/consumer-portability.mjs" "$root/scripts/consumer-store.mjs" "$root/scripts/consumer-workflows.mjs" "$work/scripts/"
+  cp "$root/scripts/consumer-api.mjs" "$root/scripts/consumer-native-bundles.mjs" "$root/scripts/consumer-identity.mjs" "$root/scripts/consumer-portability.mjs" "$root/scripts/consumer-store.mjs" "$root/scripts/consumer-workflows.mjs" "$work/scripts/"
   node "$work/tests/postgres/verify.mjs"
 fi
 node --input-type=module <<'JS'

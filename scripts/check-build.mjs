@@ -53,6 +53,10 @@ try {
   );
   copyFileSync(join(root, "scripts", "consumer-store.mjs"), join(work, "consumer-store.mjs"));
   copyFileSync(join(root, "scripts", "consumer-api.mjs"), join(work, "consumer-api.mjs"));
+  copyFileSync(
+    join(root, "scripts", "consumer-native-bundles.mjs"),
+    join(work, "consumer-native-bundles.mjs"),
+  );
   run(process.execPath, ["consumer.mjs"]);
   writeFileSync(
     join(work, "consumer.ts"),

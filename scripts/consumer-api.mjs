@@ -2,6 +2,20 @@ import assert from "node:assert/strict";
 
 // Exercise search and the authenticated versioned API from the installed package.
 export async function verifyPackedApi({ post, server }) {
+  const environment = await post("tancrmCheckEnvironment", {});
+  assert.deepEqual(
+    environment.checks.map(({ id, state }) => [id, state]),
+    [
+      ["authentication", "ready"],
+      ["site", "ready"],
+      ["storage", "ready"],
+      ["webhooks", "ready"],
+    ],
+  );
+  const firstNoEmail = await post("tancrmCreateContact", { name: "Packed no email A", email: "" });
+  const secondNoEmail = await post("tancrmCreateContact", { name: "Packed no email B", email: "" });
+  assert.notEqual(firstNoEmail.id, secondNoEmail.id);
+  assert.equal((await post("tancrmGetContact", { id: firstNoEmail.id })).email, "");
   const prefix = "Packed API search";
   for (const [i, status] of ["lead", "customer", "lead", "customer"].entries()) {
     await post("tancrmCreateContact", {

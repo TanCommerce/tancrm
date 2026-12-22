@@ -7,6 +7,7 @@ import { createPostgresStorage } from "@tanstack/cms-store-postgres";
 import { tancrmDefinition } from "tancrm/definition";
 import { tancrm } from "tancrm";
 import * as server from "tancrm/server";
+import { verifyPackedNativeBundles } from "../../../scripts/consumer-native-bundles.mjs";
 import { verifyPackedApi } from "../../../scripts/consumer-api.mjs";
 import { verifyPackedIdentity } from "../../../scripts/consumer-identity.mjs";
 import { verifyPackedPortability } from "../../../scripts/consumer-portability.mjs";
@@ -107,6 +108,7 @@ export async function verifyPostgresWorkflows(pool) {
     await verifyPackedApi({ post, server });
     await verifyPackedIdentity({ post, requestOp, server, restart, setGrants });
     await verifyPackedPortability({ post, requestOp, restart, setGrants });
+    await verifyPackedNativeBundles({ post, requestOp, server, setGrants });
     await verifyPackedStore({ post, requestOp, server, restart, setGrants });
     const storage = await getStorage();
     const id = crypto.randomUUID();

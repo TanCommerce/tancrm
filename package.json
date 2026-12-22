@@ -17,7 +17,7 @@
     "test:publint": "publint packages/core --strict && publint packages/react --strict",
     "test:hygiene": "pnpm run test:sherif && pnpm run test:knip && pnpm run test:parity-baseline && pnpm run test:parity-review && pnpm run test:docs && pnpm run test:quality-scripts",
     "test:parity-baseline": "node scripts/check-parity-baseline.mjs",
-    "test:parity-review": "node --test scripts/check-parity-review.test.mjs && node scripts/check-parity-review.mjs",
+    "test:parity-review": "node --test scripts/check-parity-review.test.mjs && node scripts/check-parity-review.mjs && node --test scripts/check-outcome-evidence.test.mjs && node scripts/check-outcome-evidence.mjs",
     "parity:release-gate": "node scripts/check-parity-review.mjs --require-release",
     "test:docs": "node scripts/verify-links.mjs",
     "test:dts": "node scripts/scan-dangling-dts.mjs",

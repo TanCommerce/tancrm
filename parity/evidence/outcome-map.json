@@ -1,0 +1,1436 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "de04c40754cf3226260684df8f8f21ba900d63c2",
+  "outcomes": {
+    "H01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contacts.test.ts",
+          "case": "creates a private lead and returns only contact fields to a permitted reader"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/access.spec.ts",
+          "case": "installs Contacts beside the existing CMS content and public article"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmCreateContact"
+        }
+      ]
+    },
+    "H02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/feature-gating.test.ts",
+          "case": "blocks each disabled workflow independently"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/feature-controls.spec.ts",
+          "case": "toggles companies independently and restores the existing directory"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmUpdateFeatureControls"
+        }
+      ]
+    },
+    "H03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contacts.test.ts",
+          "case": "denies both saves with CMS write alone even when both CRM grants are current"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/access.spec.ts",
+          "case": "protects direct access for "
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmContactAccess"
+        }
+      ]
+    },
+    "H04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/status-settings.test.ts",
+          "case": "applies site status defaults and preserves retired values on existing contacts"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/status-settings.spec.ts",
+          "case": "changes contact defaults and restores them after the staff workflow"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmUpdateStatusSettings"
+        }
+      ]
+    },
+    "H05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/installation-migrations.test.ts",
+          "case": "requires complete explicit ownership and restores a versioned upgrade safely"
+        }
+      ],
+      "browser": [],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "upgradeInput"
+        }
+      ]
+    },
+    "H06": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/environment-checks.test.ts",
+          "case": "requires current CMS and CRM read access and reports unsafe webhooks without secrets"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/environment-checks.spec.ts",
+          "case": "staff can inspect and repeat environment checks by keyboard"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-api.mjs",
+          "marker": "tancrmCheckEnvironment"
+        }
+      ]
+    },
+    "C01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contacts.test.ts",
+          "case": "creates a private lead and returns only contact fields to a permitted reader"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/create.spec.ts",
+          "case": "a writer can cancel, correct invalid input and create one lead with the keyboard"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmCreateContact"
+        }
+      ]
+    },
+    "C02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contacts.test.ts",
+          "case": "keeps the original address and history when a tentative update rolls back"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-deletion.spec.ts",
+          "case": "confirms deletion and permits a new contact with the former email"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-identity.mjs",
+          "marker": "tancrmUpdateContact"
+        }
+      ]
+    },
+    "C03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contacts.test.ts",
+          "case": "matches email or name before paging and filters status without exposing more fields"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/directory.spec.ts",
+          "case": "finds contacts across pages and restores the filtered directory by keyboard"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-api.mjs",
+          "marker": "tancrmSearchContacts"
+        }
+      ]
+    },
+    "C04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-aliases.test.ts",
+          "case": "normalizes aliases, preserves omitted aliases and removes them explicitly"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-aliases.spec.ts",
+          "case": "edits and searches aliases without retaining a removed address"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "alias-secondary@consumer.example.test"
+        }
+      ]
+    },
+    "C05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/email-free-contacts.test.ts",
+          "case": "requires opt-in and keeps blank addresses distinct through edits and policy changes"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/email-free-contacts.spec.ts",
+          "case": "creates and edits a named contact without an email when enabled"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-api.mjs",
+          "marker": "firstNoEmail"
+        }
+      ]
+    },
+    "C06": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-ownership.test.ts",
+          "case": "assigns, reassigns and clears ownership while preserving it on other edits"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-ownership.spec.ts",
+          "case": "assigns, reassigns and clears a private contact owner"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmSetContactOwner"
+        }
+      ]
+    },
+    "C07": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/incoming-sources.test.ts",
+          "case": "runs the linked, email-only, contradictory, ambiguous and revoked S5 cases for each source type"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/incoming.spec.ts",
+          "case": "composes private source adapters with staff review through the CMS API"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-identity.mjs",
+          "marker": "tancrmResolveIncoming"
+        }
+      ]
+    },
+    "C08": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/custom-field-values.test.ts",
+          "case": "validates each descriptive field type using the configured constraints"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/custom-fields.spec.ts",
+          "case": "edits visible contact and address fields with private readback"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmUpdateCustomFieldValues"
+        }
+      ]
+    },
+    "C09": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/company-associations.test.ts",
+          "case": "links one person to multiple companies, removes one pair and re-adds without changing the other"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/companies.spec.ts",
+          "case": "links one company to a person and unlinks it while another company remains"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmAssociateCompany"
+        }
+      ]
+    },
+    "C10": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/companies.test.ts",
+          "case": "creates a private lead, returns a stable record, searches literally and updates by revision"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/companies.spec.ts",
+          "case": "creates, searches and revision-edits a company by keyboard without storing private values"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmCompanyContacts"
+        }
+      ]
+    },
+    "C11": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-addresses.test.ts",
+          "case": "preserves omitted address values, clears only explicit empties and rejects stale or private access"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-addresses.spec.ts",
+          "case": "partial address edits preserve omitted fields, clear explicitly and recover from stale access"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmUpdateContactAddressSettings"
+        }
+      ]
+    },
+    "C12": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-deletion-history.test.ts",
+          "case": "revokes linked access atomically and isolates history when the address is reused"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-deletion.spec.ts",
+          "case": "confirms deletion and permits a new contact with the former email"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmDeleteContact"
+        }
+      ]
+    },
+    "C13": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-merging.test.ts",
+          "case": "previews, consolidates relationships and preserves source security history on replay"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-merging.spec.ts",
+          "case": "previews and confirms a contact merge"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmConfirmContactMerge"
+        }
+      ]
+    },
+    "C14": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-list-preferences.test.ts",
+          "case": "persists private preferences by staff and site with revision checks"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-list-preferences.spec.ts",
+          "case": "saves private columns and sorting across reloads"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmUpdateContactListPreferences"
+        }
+      ]
+    },
+    "G01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-tags.test.ts",
+          "case": "keeps shared labels unique, site scoped and stable across rename and archive"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-tags.spec.ts",
+          "case": "creates, assigns, renames and archives shared contact tags"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmSetContactTags"
+        }
+      ]
+    },
+    "G02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-tags.test.ts",
+          "case": "keeps shared labels unique, site scoped and stable across rename and archive"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-tags.spec.ts",
+          "case": "creates, assigns, renames and archives shared contact tags"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmSaveContactTag"
+        }
+      ]
+    },
+    "G03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-segments.test.ts",
+          "case": "distinguishes missing contact dates and honors inclusive and exclusive boundaries"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-segments.spec.ts",
+          "case": "previews and saves a dynamic contact segment"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmPreviewSegment"
+        }
+      ]
+    },
+    "G04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-segments.test.ts",
+          "case": "refreshes a saved segment from current related records without publishing partial results"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-segments.spec.ts",
+          "case": "previews and saves a dynamic contact segment"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmPreviewSavedSegment"
+        }
+      ]
+    },
+    "G05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-timeline.test.ts",
+          "case": "records private attributed notes once and orders them with incoming activity"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-timeline.spec.ts",
+          "case": "adds an internal note and safely retries an interrupted response"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmGetContactTimeline"
+        }
+      ]
+    },
+    "G06": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-attachments.test.ts",
+          "case": "stores private files once and rejects mismatches, oversize and cross-site access"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-attachments.spec.ts",
+          "case": "uploads, retries and downloads a private attachment"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmGetContactAttachment"
+        }
+      ]
+    },
+    "T01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/work-tasks.test.ts",
+          "case": "schedules, assigns and completes with safe retries and revision guards"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/work-tasks.spec.ts",
+          "case": "schedules, retries, edits and completes private work"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmSaveWorkTask"
+        }
+      ]
+    },
+    "T02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/work-tasks.test.ts",
+          "case": "enforces target, assignment, site, time and local-day boundaries"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/work-tasks.spec.ts",
+          "case": "schedules, retries, edits and completes private work"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmListWorkTasks"
+        }
+      ]
+    },
+    "T03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/task-reminders.test.ts",
+          "case": "retries known failures and retains permanent failure without sending early"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/task-reminders.spec.ts",
+          "case": "schedules a private reminder and displays its pending status"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "processDueTaskReminders"
+        }
+      ]
+    },
+    "F01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/lead-forms.test.ts",
+          "case": "rejects disabled forms and stale staff edits"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/lead-forms.spec.ts",
+          "case": "configures, places and reviews a lead form with safe submission retry"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmSaveLeadForm"
+        }
+      ]
+    },
+    "F02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/lead-forms.test.ts",
+          "case": "accepts one private pending enquiry per submission and hides identity matches"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/enquiry-workflow.spec.ts",
+          "case": "mounted enquiry workflow filters spam and deduplicates"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "handleLeadFormRequest"
+        }
+      ]
+    },
+    "F03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/lead-forms.test.ts",
+          "case": "rejects spam, malformed, oversized, cross-origin and rate-limited requests without writes"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/enquiry-workflow.spec.ts",
+          "case": "mounted enquiry workflow filters spam and deduplicates"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "handleLeadFormRequest"
+        }
+      ]
+    },
+    "E01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-mail-delivery.test.ts",
+          "case": "reconciles a lost provider response without duplicate delivery"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-mail.spec.ts",
+          "case": "queues private contact mail and recovers an interrupted scheduling response"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "processContactMail"
+        }
+      ]
+    },
+    "E02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/event-mail-templates.test.ts",
+          "case": "rejects missing, unknown, malformed and nested placeholders and header injection"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/event-mail-templates.spec.ts",
+          "case": "previews and saves a private template and queues its rendered snapshot"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmScheduleTemplatedContactMail"
+        }
+      ]
+    },
+    "E03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/mail-open-observations.test.ts",
+          "case": "records verified opens separately from acceptance and safely handles replay"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/mail-open-observations.spec.ts",
+          "case": "shows verified opens separately from provider acceptance"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "recordVerifiedContactMailOpen"
+        }
+      ]
+    },
+    "E04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-mail-delivery.test.ts",
+          "case": "blocks a scheduled marketing message after consent withdrawal and blocks suppression"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-mail-suppression.spec.ts",
+          "case": "records private mail suppression and clears it with evidence"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmSetContactMailSuppression"
+        }
+      ]
+    },
+    "E05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/business-activity.test.ts",
+          "case": "deduplicates exact event replays and rejects conflicting payloads"
+        }
+      ],
+      "browser": [],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "businessTimeline"
+        }
+      ]
+    },
+    "E06": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-segments.test.ts",
+          "case": "refreshes a saved segment from current related records without publishing partial results"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-segments.spec.ts",
+          "case": "previews and saves a dynamic contact segment"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmPreviewSavedSegment"
+        }
+      ]
+    },
+    "Q01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/proposal-templates.test.ts",
+          "case": "initializes one example repeatedly without overwriting staff edits"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-templates.spec.ts",
+          "case": "initializes and edits a private proposal example without duplicating it"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer.mjs",
+          "marker": "tancrmInitializeProposalTemplate"
+        }
+      ]
+    },
+    "Q02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/proposal-issuance.test.ts",
+          "case": "issues once with a stable number and rejects stale or foreign issuance"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "issues a private proposal and queues its email"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmIssueProposal"
+        }
+      ]
+    },
+    "Q03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/proposal-issuance.test.ts",
+          "case": "accepts only a current issued proposal for an active verified grant once"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "issues one linked invoice after the client accepts a proposal"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "handleProposalAcceptance"
+        }
+      ]
+    },
+    "B01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/invoices.test.ts",
+          "case": "issues a numbered immutable invoice once and reconciles the calculated total"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "issues a numbered private invoice from server-calculated pricing"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmIssueInvoice"
+        }
+      ]
+    },
+    "B02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/invoice-calculation.test.ts",
+          "case": "reconciles fractional quantities, discounts, fees and shipping taxes"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "issues a numbered private invoice from server-calculated pricing"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmIssueInvoice"
+        }
+      ]
+    },
+    "B03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/invoice-calculation.test.ts",
+          "case": "allocates rounding remainders deterministically and preserves totals"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "issues a numbered private invoice from server-calculated pricing"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmIssueInvoice"
+        }
+      ]
+    },
+    "B04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/private-documents.test.ts",
+          "case": "paginates long documents and requires a font for unsupported characters"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "downloads an issued private proposal PDF and prints an invoice"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmGetContactStatement"
+        }
+      ]
+    },
+    "B05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/private-documents.test.ts",
+          "case": "disables public generation by default and denies drafts and foreign sites"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "downloads an issued private proposal PDF and prints an invoice"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmGetProposalPdf"
+        }
+      ]
+    },
+    "R01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/receipt-ledger.test.ts",
+          "case": "deduplicates receipts, counts only settlement and reconciles partial reversals"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "records a receipt and views the private statement"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmRecordReceipt"
+        }
+      ]
+    },
+    "R02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/receipt-ledger.test.ts",
+          "case": "retains fees after a full refund and prints separate currency statements"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "records a receipt and views the private statement"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmRecordReversal"
+        }
+      ]
+    },
+    "R03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/receipt-ledger.test.ts",
+          "case": "deduplicates receipts, counts only settlement and reconciles partial reversals"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/proposal-drafts.spec.ts",
+          "case": "records a receipt and views the private statement"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmChangeReceiptStatus"
+        }
+      ]
+    },
+    "P01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/client-portal.test.ts",
+          "case": "requires a current verified grant and permits only safe profile fields"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/client-portal.spec.ts",
+          "case": "uses a verified client grant for profile updates and revocation"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmCreatePortalGrant"
+        }
+      ]
+    },
+    "P02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/client-portal.test.ts",
+          "case": "requires a current verified grant and permits only safe profile fields"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/client-portal.spec.ts",
+          "case": "uses a verified client grant for profile updates and revocation"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "update-profile"
+        }
+      ]
+    },
+    "P03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/client-portal.test.ts",
+          "case": "excludes drafts and foreign financial documents"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/client-portal.spec.ts",
+          "case": "uses a verified client grant for profile updates and revocation"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "handleClientPortalRequest"
+        }
+      ]
+    },
+    "P04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/client-portal.test.ts",
+          "case": "lists and accepts only the bound client's issued proposals and invoices"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/client-portal.spec.ts",
+          "case": "uses a verified client grant for profile updates and revocation"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "handleClientPortalRequest"
+        }
+      ]
+    },
+    "P05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/client-portal.test.ts",
+          "case": "revokes grants on policy, status and feature changes without resurrection"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/client-portal.spec.ts",
+          "case": "uses a verified client grant for profile updates and revocation"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmUpdatePortalPolicy"
+        }
+      ]
+    },
+    "D01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/reports.test.ts",
+          "case": "counts the active site cohort by valid creation dates"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/reports.spec.ts",
+          "case": "staff can run private growth and value reports"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmGetGrowthReport"
+        }
+      ]
+    },
+    "D02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/reports.test.ts",
+          "case": "reconciles settled receipts and reversals without mixing currencies or sites"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/reports.spec.ts",
+          "case": "staff can run private growth and value reports"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-workflows.mjs",
+          "marker": "tancrmGetContactValueReport"
+        }
+      ]
+    },
+    "I01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-csv.test.ts",
+          "case": "maps quoted multiline rows and reports invalid rows without partial identities"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/csv-import.spec.ts",
+          "case": "staff import, review and roll back a CSV source"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-portability.mjs",
+          "marker": "tancrmPreflightCsv"
+        }
+      ]
+    },
+    "I02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/csv-source-identities.test.ts",
+          "case": "keeps row replay keys separate from conflicting source identities"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/csv-import.spec.ts",
+          "case": "staff can map separate source identities and hold conflicting rows"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-portability.mjs",
+          "marker": "tancrmResolveCsvRow"
+        }
+      ]
+    },
+    "I03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-csv.test.ts",
+          "case": "exports selected site fields and saved segment members without protected values"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-csv.spec.ts",
+          "case": "staff validate CSV and download a safe private export"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-portability.mjs",
+          "marker": "tancrmExportCsv"
+        }
+      ]
+    },
+    "I04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/contact-csv.test.ts",
+          "case": "escapes CSV and neutralizes spreadsheet formulas in all selected cells"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-csv.spec.ts",
+          "case": "staff validate CSV and download a safe private export"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-portability.mjs",
+          "marker": "tancrmExportCsv"
+        }
+      ]
+    },
+    "I05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/snapshot-restore.test.ts",
+          "case": "restores the empty host snapshot after an interrupted import and store activity"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/csv-import.spec.ts",
+          "case": "staff import, review and roll back a CSV source"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-portability.mjs",
+          "marker": "tancrmRollbackCsvSource"
+        }
+      ]
+    },
+    "A01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/crm-api.test.ts",
+          "case": "enforces API feature, grants, site scope and create replay"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/crm-api.spec.ts",
+          "case": "versioned API checks feature, grants and idempotency on the host"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-api.mjs",
+          "marker": "handleCrmApiRequest"
+        }
+      ]
+    },
+    "A02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/crm-api.test.ts",
+          "case": "enforces API feature, grants, site scope and create replay"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/crm-api.spec.ts",
+          "case": "versioned API checks feature, grants and idempotency on the host"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-api.mjs",
+          "marker": "tancrmSearchContacts"
+        }
+      ]
+    },
+    "A03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/enquiry-workflow.test.ts",
+          "case": "captures one private enquiry, skips spam and respects the workflow switch"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/enquiry-workflow.spec.ts",
+          "case": "mounted enquiry workflow filters spam and deduplicates"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-native-bundles.mjs",
+          "marker": "handleEnquiryWorkflowRequest"
+        }
+      ]
+    },
+    "A04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/subscribers.test.ts",
+          "case": "reconciles address-bound consent without resurrecting withdrawals or reused addresses"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/subscribers.spec.ts",
+          "case": "staff reconcile and export address-bound subscriber consent"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-native-bundles.mjs",
+          "marker": "tancrmExportSubscribers"
+        }
+      ]
+    },
+    "A05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/donations.test.ts",
+          "case": "deduplicates donation events and preserves refund and site boundaries"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/donations.spec.ts",
+          "case": "staff record and review private donation status"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-native-bundles.mjs",
+          "marker": "tancrmRecordDonation"
+        }
+      ]
+    },
+    "W01": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/store-sync.test.ts",
+          "case": "resumes pages, isolates identity conflicts and retains terminal order history"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/store-sync.spec.ts",
+          "case": "mounted store sync verifies, binds, replays and disconnects"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-store.mjs",
+          "marker": "receivePage"
+        }
+      ]
+    },
+    "W02": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/store-sync.test.ts",
+          "case": "resumes pages, isolates identity conflicts and retains terminal order history"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/store-sync.spec.ts",
+          "case": "mounted store sync verifies, binds, replays and disconnects"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-store.mjs",
+          "marker": "tancrmListStorePending"
+        }
+      ]
+    },
+    "W03": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/store-mappings.test.ts",
+          "case": "maps enabled tags and fills only empty address fields on new versions"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/store-sync.spec.ts",
+          "case": "staff configure revisioned store mappings"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-store.mjs",
+          "marker": "tancrmSaveStoreMapping"
+        }
+      ]
+    },
+    "W04": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/store-invoices.test.ts",
+          "case": "issues one validated invoice and follows the linked order lifecycle"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/store-sync.spec.ts",
+          "case": "staff see one linked invoice through store lifecycle changes"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-store.mjs",
+          "marker": "tancrmListInvoices"
+        }
+      ]
+    },
+    "W05": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/store-settlement.test.ts",
+          "case": "reconciles verified captures and refunds once, separately by currency"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/store-sync.spec.ts",
+          "case": "staff see one linked invoice through store lifecycle changes"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-store.mjs",
+          "marker": "tancrmGetInvoiceLedger"
+        }
+      ]
+    },
+    "W06": {
+      "workspace": [
+        {
+          "file": "packages/core/tests/store-segments.test.ts",
+          "case": "segments verified store customers and counts without including unmatched contacts"
+        }
+      ],
+      "browser": [
+        {
+          "file": "tests/browser/contact-segments.spec.ts",
+          "case": "previews and saves a verified store customer count"
+        }
+      ],
+      "packed": [
+        {
+          "file": "scripts/consumer-store.mjs",
+          "marker": "tancrmPreviewSegment"
+        }
+      ]
+    }
+  }
+}
