@@ -70,7 +70,8 @@ it("lists the approved feature keys and rejects unknown or unauthorized changes"
     enabled: false,
   });
   expect(
-    (await call("UpdateFeatureControls", { key: "unknown-feature", enabled: true, revision: 0 })).status,
+    (await call("UpdateFeatureControls", { key: "unknown-feature", enabled: true, revision: 0 }))
+      .status,
   ).not.toBe(200);
   expect(
     (
