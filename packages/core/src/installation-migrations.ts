@@ -22,6 +22,7 @@ const entrySchema = z.object({
   id: z.uuid(),
   siteId: z.string(),
   appliedRevision: z.int().positive(),
+  appliedDigest: migrationFingerprint,
   before: z.record(z.string(), z.json()),
   locale: z.string(),
   title: z.string(),
@@ -49,9 +50,19 @@ const privateIndex = (title: string): DocumentIndex => ({
 });
 const canonical = (bindings: Bindings) => [...bindings].sort((a, b) => a.id.localeCompare(b.id));
 async function digest(value: unknown) {
+  const stable = (item: unknown): unknown => {
+    if (Array.isArray(item)) return item.map(stable);
+    if (item && typeof item === "object")
+      return Object.fromEntries(
+        Object.entries(item)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, val]) => [key, stable(val)]),
+      );
+    return item;
+  };
   const hash = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(JSON.stringify(value)),
+    new TextEncoder().encode(JSON.stringify(stable(value))),
   );
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -116,7 +127,15 @@ async function prepare(tx: StorageOps, bindings: Bindings) {
     contactView(row.id, row.doc);
     return row;
   });
-  const fingerprint = await digest([version.generation, sorted, records.map((r) => [r.id, r.doc, r.locale, r.title])]);
+  for (const row of records) {
+    if ((await tx.maxRevision(contactCollection.name, row.id)) !== row.doc._revision)
+      throw new CmsError("Legacy contact revision history is inconsistent.", "CONFLICT");
+  }
+  const fingerprint = await digest([
+    version.generation,
+    sorted,
+    records.map((r) => [r.id, r.doc, r.locale, r.title]),
+  ]);
   return { sorted, records, fingerprint };
 }
 export async function previewInstallationMigration(input: Bindings) {
@@ -157,10 +176,18 @@ export async function applyInstallationMigration(input: {
       const aliases = Array.isArray(row.doc.aliases)
         ? row.doc.aliases.filter((a) => typeof a === "string")
         : [];
+      const nextDoc = {
+        ...row.doc,
+        siteId: binding.siteId,
+        aliasSearch: aliases.join(" "),
+        _revision: revision,
+        _updatedAt: now,
+      };
       entries.push({
         id: row.id,
         siteId: binding.siteId,
         appliedRevision: revision,
+        appliedDigest: await digest(nextDoc),
         before: z.record(z.string(), z.json()).parse(row.doc),
         locale: row.locale,
         title: row.title,
@@ -170,20 +197,29 @@ export async function applyInstallationMigration(input: {
           collection: contactCollection.name,
           id: row.id,
           updatedAt: now,
-          doc: {
-            ...row.doc,
-            siteId: binding.siteId,
-            aliasSearch: aliases.join(" "),
-            _revision: revision,
-            _updatedAt: now,
-          },
+          doc: nextDoc,
         },
         { ...privateIndex(row.title), locale: row.locale },
       );
+      await tx.insertRevision({
+        id: crypto.randomUUID(),
+        collection: contactCollection.name,
+        docId: row.id,
+        revision,
+        doc: nextDoc,
+        actor,
+        summary: "Bound contact to CRM site",
+        createdAt: now,
+      });
     }
-    const payload = z
-      .json()
-      .parse({ fingerprint, bindings: plan.sorted, entries, state: "applied", appliedBy: actor, appliedAt: now });
+    const payload = z.json().parse({
+      fingerprint,
+      bindings: plan.sorted,
+      entries,
+      state: "applied",
+      appliedBy: actor,
+      appliedAt: now,
+    });
     await tx.putDocument(
       {
         collection,
@@ -198,7 +234,10 @@ export async function applyInstallationMigration(input: {
         collection,
         id: markerId,
         updatedAt: now,
-        doc: { kind: "version", payload: { version: 1, fingerprint, generation: current.generation + 1 } },
+        doc: {
+          kind: "version",
+          payload: { version: 1, fingerprint, generation: current.generation + 1 },
+        },
       },
       privateIndex("Installation version"),
     );
@@ -224,21 +263,38 @@ export async function restoreInstallationMigration(input: { fingerprint: string;
         !row ||
         row.deletedAt ||
         row.doc.siteId !== entry.siteId ||
-        row.doc._revision !== entry.appliedRevision
+        row.doc._revision !== entry.appliedRevision ||
+        (await tx.maxRevision(contactCollection.name, entry.id)) !== entry.appliedRevision ||
+        (await digest(row.doc)) !== entry.appliedDigest
       )
         throw new CmsError("A migrated contact changed. Restore was stopped.", "CONFLICT");
     }
     const now = new Date().toISOString();
     for (const entry of prior.entries) {
+      const restoredDoc = {
+        ...entry.before,
+        _revision: entry.appliedRevision + 1,
+        _updatedAt: now,
+      };
       await tx.putDocument(
         {
           collection: contactCollection.name,
           id: entry.id,
           updatedAt: now,
-          doc: { ...entry.before, _revision: entry.appliedRevision + 1, _updatedAt: now },
+          doc: restoredDoc,
         },
         { ...privateIndex(entry.title), locale: entry.locale },
       );
+      await tx.insertRevision({
+        id: crypto.randomUUID(),
+        collection: contactCollection.name,
+        docId: entry.id,
+        revision: entry.appliedRevision + 1,
+        doc: restoredDoc,
+        actor,
+        summary: "Restored CRM site binding",
+        createdAt: now,
+      });
     }
     const journalRecord = await tx.getDocument(collection, "migration-" + fingerprint);
     if (!journalRecord) throw new CmsError("Migration journal unavailable.", "NOT_FOUND");
@@ -247,7 +303,12 @@ export async function restoreInstallationMigration(input: { fingerprint: string;
         collection,
         id: journalRecord.id,
         updatedAt: now,
-        doc: { kind: "journal", payload: z.json().parse({ ...prior, state: "restored", restoredBy: actor, restoredAt: now }) },
+        doc: {
+          kind: "journal",
+          payload: z
+            .json()
+            .parse({ ...prior, state: "restored", restoredBy: actor, restoredAt: now }),
+        },
       },
       privateIndex("Migration journal"),
     );
@@ -256,7 +317,10 @@ export async function restoreInstallationMigration(input: { fingerprint: string;
         collection,
         id: markerId,
         updatedAt: now,
-        doc: { kind: "version", payload: { version: 0, fingerprint, generation: current.generation + 1 } },
+        doc: {
+          kind: "version",
+          payload: { version: 0, fingerprint, generation: current.generation + 1 },
+        },
       },
       privateIndex("Installation version"),
     );

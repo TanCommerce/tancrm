@@ -21,6 +21,9 @@ assert.equal(typeof server.getCustomFieldConfiguration, "function");
 assert.equal(typeof server.saveCustomFieldConfiguration, "function");
 assert.equal(typeof server.bindLegacyContactToSite, "function");
 assert.equal(typeof server.exportPublicCmsContent, "function");
+assert.equal(typeof server.previewInstallationMigration, "function");
+assert.equal(typeof server.applyInstallationMigration, "function");
+assert.equal(typeof server.restoreInstallationMigration, "function");
 const { tancrm } = await import("tancrm");
 const { defineCmsDefinition } = await import("@tanstack/cms-core/definition");
 const { defineCms } = await import("@tanstack/cms-core");
@@ -59,6 +62,27 @@ async function post(name, input) {
 }
 try {
   start();
+  const migration = await server.previewInstallationMigration([]);
+  assert.equal(migration.count, 0);
+  assert.equal(
+    (
+      await server.applyInstallationMigration({
+        bindings: [],
+        fingerprint: migration.fingerprint,
+        actor: "local-test",
+      })
+    ).version,
+    1,
+  );
+  assert.equal(
+    (
+      await server.restoreInstallationMigration({
+        fingerprint: migration.fingerprint,
+        actor: "local-test",
+      })
+    ).version,
+    0,
+  );
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
     contactListAvailable: true,
