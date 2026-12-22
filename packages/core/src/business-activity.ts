@@ -12,6 +12,7 @@ const eventTypes = [
   "task-completed",
   "quote-issued",
   "quote-accepted",
+  "invoice-issued",
 ] as const;
 const eventSchema = z
   .object({
@@ -94,6 +95,7 @@ export function businessActivityView(id: string, doc: Record<string, unknown>) {
     "task-completed": "Task completed",
     "quote-issued": "Proposal issued",
     "quote-accepted": "Proposal accepted",
+    "invoice-issued": "Invoice issued",
   };
   return { id, ...event, body: summaries[event.type] };
 }

@@ -1,3 +1,9 @@
+import {
+  invoiceCollection,
+  invoiceIssueInput,
+  invoiceSequenceCollection,
+} from "./invoice-model.ts";
+import { issueInvoice, getInvoice, listInvoices } from "./invoices.ts";
 import { issueProposal } from "./proposal-issuance.ts";
 import {
   proposalSequenceCollection,
@@ -446,6 +452,48 @@ export function tancrm(options: TancrmOptions) {
     activityCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmIssueInvoice",
+      method: "POST",
+      access: "content.write",
+      description: "Issue a private numbered invoice with server-calculated totals.",
+      input: invoiceIssueInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          invoiceCollection.name,
+          invoiceSequenceCollection.name,
+          businessActivityCollection.name,
+        ]);
+        return issueInvoice(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListInvoices",
+      method: "POST",
+      access: "content.read",
+      description: "List private invoices for a contact.",
+      input: z.strictObject({
+        contactId: z.uuid(),
+        offset: z.int().min(0).max(1_000_000).default(0),
+        limit: z.int().min(1).max(100).default(25),
+      }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [contactCollection.name, invoiceCollection.name]);
+        return listInvoices(await staffSite(ctx, user), input.contactId, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetInvoice",
+      method: "POST",
+      access: "content.read",
+      description: "Read a private invoice.",
+      input: z.strictObject({ id: z.uuid() }),
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [contactCollection.name, invoiceCollection.name]);
+        return getInvoice(await staffSite(ctx, user), input.id);
+      },
+    }),
     defineOp({
       name: "tancrmIssueProposal",
       method: "POST",
@@ -1270,6 +1318,15 @@ export function tancrm(options: TancrmOptions) {
           ...(statusSettings?.revision ? { statusSettings } : {}),
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
+            : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, [
+            contactCollection.name,
+            invoiceCollection.name,
+            invoiceSequenceCollection.name,
+            businessActivityCollection.name,
+          ])
+            ? { invoicesAvailable: true }
             : {}),
           ...(options.resolveContactMailTransport &&
           collectionsAvailable(ctx, [

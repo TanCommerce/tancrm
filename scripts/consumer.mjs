@@ -109,6 +109,7 @@ try {
     proposalTemplatesAvailable: true,
     proposalDraftsAvailable: true,
     proposalIssuanceAvailable: true,
+    invoicesAvailable: true,
     contactAttachmentsAvailable: true,
     workTasksAvailable: true,
     leadFormsAvailable: true,
