@@ -7,7 +7,7 @@ work=$(mktemp -d /tmp/tancrm-retained-XXXXXX)
 trap 'rm -rf "$work"' EXIT
 cp "$artifacts/tancrm.tgz" "$work/tancrm.tgz"
 cp "$artifacts/tancrm-react.tgz" "$work/react.tgz"
-cp "$root/scripts/consumer.mjs" "$root/scripts/consumer-workflows.mjs" "$root/scripts/consumer-identity.mjs" "$work/"
+cp "$root/scripts/consumer.mjs" "$root/scripts/consumer-workflows.mjs" "$root/scripts/consumer-identity.mjs" "$root/scripts/consumer-portability.mjs" "$work/"
 for name in core api store-postgres; do
   tar -czf "$work/cms-$name.tgz" -C "$cms" "$name"
 done

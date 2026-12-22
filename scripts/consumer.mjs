@@ -1,3 +1,4 @@
+import { verifyPackedPortability } from "./consumer-portability.mjs";
 import { verifyPackedIdentity } from "./consumer-identity.mjs";
 import { verifyPackedWorkflows } from "./consumer-workflows.mjs";
 import assert from "node:assert/strict";
@@ -694,6 +695,15 @@ try {
     post,
     requestOp,
     server,
+    setGrants,
+    restart: async () => {
+      await closeStore();
+      start();
+    },
+  });
+  await verifyPackedPortability({
+    post,
+    requestOp,
     setGrants,
     restart: async () => {
       await closeStore();
