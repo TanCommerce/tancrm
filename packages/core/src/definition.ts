@@ -29,7 +29,6 @@ export const contactCollection = defineCollection({
       name: "email",
       label: "Primary email",
       type: "text",
-      required: true,
       unique: true,
       access: privateField,
     },

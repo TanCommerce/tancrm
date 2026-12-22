@@ -5,6 +5,7 @@ import { CustomFieldControls, useCustomFieldEditor } from "./custom-fields/edito
 
 interface Props {
   person?: Contact;
+  emailFreeAllowed?: boolean;
   secondAddressEnabled: boolean;
   customFieldsAvailable?: boolean;
   secondAddressLabel: string;
@@ -19,6 +20,7 @@ const address = z.email().max(254);
 
 export function Editor({
   person,
+  emailFreeAllowed = false,
   secondAddressEnabled,
   customFieldsAvailable = false,
   secondAddressLabel,
@@ -88,7 +90,11 @@ export function Editor({
     };
     const issues = {
       name: draft.name ? undefined : "Enter a name.",
-      email: address.safeParse(draft.email).success ? undefined : "Enter a valid email address.",
+      email:
+        (!draft.email && (emailFreeAllowed || person?.email === "")) ||
+        address.safeParse(draft.email).success
+          ? undefined
+          : "Enter a valid email address.",
     };
     setErrors(issues);
     if (issues.name || issues.email) {
@@ -182,7 +188,7 @@ export function Editor({
         id={id + "email"}
         ref={emailField}
         readOnly={saving || stale}
-        required
+        required={!emailFreeAllowed && person?.email !== ""}
         type="email"
         value={email}
         maxLength={254}
