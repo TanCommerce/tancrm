@@ -464,8 +464,17 @@ export function ContactDirectory() {
           >
             Donations
           </button>
-        ) : null}\n        {view.kind === "list" && view.storeSyncAvailable ? (
-          <button type="button" onClick={() => { version.current++; setView({ kind: "store-sync", canWrite: view.canWrite }); }}>Store synchronization</button>
+        ) : null}
+        {view.kind === "list" && view.storeSyncAvailable ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "store-sync", canWrite: view.canWrite });
+            }}
+          >
+            Store synchronization
+          </button>
         ) : null}
         {view.kind === "list" && view.subscribersAvailable ? (
           <button
@@ -626,7 +635,8 @@ export function ContactDirectory() {
       ) : null}
       {view.kind === "donations" ? (
         <Donations canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
-        ) : null}\n      {view.kind === "store-sync" ? (
+      ) : null}
+      {view.kind === "store-sync" ? (
         <StoreSync canWrite={view.canWrite} onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
       {view.kind === "subscribers" ? (

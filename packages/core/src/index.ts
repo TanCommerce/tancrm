@@ -1922,7 +1922,11 @@ export function tancrm(options: TancrmOptions) {
           controls?.features.find((f) => f.key === "givewp")?.enabled
             ? { donationsAvailable: true }
             : {}),
-          ...(options.resolveSiteId && collectionsAvailable(ctx, storeDataCollections) ? { storeSyncAvailable: true } : {}),
+          ...(options.resolveSiteId &&
+          collectionsAvailable(ctx, storeDataCollections) &&
+          controls?.features.find((f) => f.key === "woo-sync")?.enabled
+            ? { storeSyncAvailable: true }
+            : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
             : {}),
