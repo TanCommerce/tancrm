@@ -1,3 +1,4 @@
+import { verifyPackedIdentity } from "./consumer-identity.mjs";
 import { verifyPackedWorkflows } from "./consumer-workflows.mjs";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
@@ -39,6 +40,10 @@ const { closeStore, getStorage } = await import("@tanstack/cms-core/server");
 const { createPgliteStorage } = await import("@tanstack/cms-store-postgres/pglite");
 const { createCmsApiHandler } = await import("@tanstack/cms-api/http");
 
+let grants = new Set(["read", "write"]);
+function setGrants(actions) {
+  grants = new Set(actions);
+}
 function start(extended = false) {
   defineCms(defineCmsDefinition({ collections: [], plugins: [tancrmDefinition] }), {
     dataDir: resolve(".data"),
@@ -47,8 +52,30 @@ function start(extended = false) {
     auth: { getUser: () => ({ id: "local-test", role: "admin" }) },
     plugins: [
       tancrm({
-        authorize: ({ userId }) => userId === "local-test",
+        authorize: ({ userId, action }) => userId === "local-test" && grants.has(action),
         resolveSiteId: () => "consumer-site",
+        resolveSourceState: ({ siteId, sourceId, instanceId }) =>
+          siteId === "consumer-site" &&
+          sourceId === "fixture-source" &&
+          instanceId === "fixture-instance"
+            ? "active"
+            : "revoked",
+        verifyIdentityProof: (request, scope) => {
+          if (
+            scope.siteId !== "consumer-site" ||
+            request.headers.get("x-fixture-proof") !== "verified-subject-a"
+          ) {
+            throw new Error("Unverified fixture identity");
+          }
+          return {
+            subject: "verified-subject-a",
+            proofType: "fixture-proof",
+            verifierId: "fixture-verifier",
+            verifiedAt: "2026-12-21T17:00:00.000Z",
+          };
+        },
+        resolvePortalPrincipalId: ({ principalRef }) =>
+          principalRef === "fixture-principal" ? "fixture-principal-id" : undefined,
         resolveContactMailTransport: () => "packed-mail",
         allowEmailFreeContacts: true,
         ...(extended
@@ -66,16 +93,19 @@ function start(extended = false) {
     ],
   });
 }
-async function post(name, input) {
+async function requestOp(name, input, headers = {}) {
   const origin = "https://consumer.example.test";
-  const response = await createCmsApiHandler()(
+  return createCmsApiHandler()(
     new Request(origin + "/api/cms/v1/ops/" + name, {
       method: "POST",
-      headers: { origin, "content-type": "application/json" },
+      headers: { origin, "content-type": "application/json", ...headers },
       body: JSON.stringify(input),
     }),
   );
-  assert.equal(response.status, 200);
+}
+async function post(name, input, headers = {}) {
+  const response = await requestOp(name, input, headers);
+  assert.equal(response.status, 200, name);
   return (await response.json()).result;
 }
 try {
@@ -156,6 +186,7 @@ try {
 
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
+    portalGrantsAvailable: true,
     csvImportAvailable: true,
     contactCsvAvailable: true,
     contactListAvailable: true,
@@ -657,6 +688,18 @@ try {
   await closeStore();
   start(true);
   await verifyPackedWorkflows({ post, server });
+  await closeStore();
+  start();
+  await verifyPackedIdentity({
+    post,
+    requestOp,
+    server,
+    setGrants,
+    restart: async () => {
+      await closeStore();
+      start();
+    },
+  });
 } finally {
   await closeStore();
 }
