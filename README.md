@@ -322,3 +322,9 @@ An accepted receipt is distinct from delivery. Hosts may call `reconcileTaskRemi
 Staff can configure and enable a lead form from the contact directory. The form ID identifies its private configuration. Mount `handleLeadFormRequest` from `tancrm/server` on a host-owned route and pass the trusted site ID, form ID, allowed origin and a durable rate limiter using trusted client identity. The handler supports GET and POST. Embed the same-origin route with `<LeadForm endpoint="/api/lead-forms/FORM_ID" />` from `@tancrm/react`.
 
 Submissions enter the private incoming review queue. Staff must independently confirm a contact before linking. Disabling a form prevents new submissions and retains earlier enquiries for review. Public submissions never grant portal access or marketing consent. Direct Jetpack Forms compatibility requires separate verification.
+
+### Contact mail preferences
+
+Staff can record an evidence-backed do-not-email preference on a contact. Changes are private and attributed. Changing or reusing an email address leaves the preference with the original contact. Merged contacts retain suppression until staff explicitly review the inherited decisions. Clearing suppression grants no marketing consent or portal access.
+
+The trusted server export `getContactMailSuppression` returns the effective preference for a site and contact. Mail processors must check it together with current purpose-specific consent before sending. This preference alone does not authorize a send.
