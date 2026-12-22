@@ -1,3 +1,4 @@
+import { checkEnvironment } from "./environment-checks.ts";
 import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
 import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
@@ -228,6 +229,24 @@ export function tancrm(options: TancrmOptions) {
   ];
 
   const ops = [
+    defineOp({
+      name: "tancrmCheckEnvironment",
+      method: "POST",
+      access: "content.read",
+      description: "Inspect private CRM host readiness without returning configuration values.",
+      input: z.strictObject({}),
+      async run(_input, ctx) {
+        const user = await staff(ctx, "read");
+        let siteReady = false;
+        try {
+          await staffSite(ctx, user);
+          siteReady = true;
+        } catch {
+          // A missing or failing host resolver is reported as a fixed remedy.
+        }
+        return checkEnvironment(siteReady);
+      },
+    }),
     defineOp({
       name: "tancrmDeleteContact",
       method: "POST",

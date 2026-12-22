@@ -1,5 +1,6 @@
 import { DeleteContact } from "./delete-contact.tsx";
 import { Editor } from "./editor.tsx";
+import { EnvironmentChecks } from "./environment-checks.tsx";
 import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
 import { ContactCompanies } from "./companies.tsx";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -41,6 +42,7 @@ type View =
       request: number;
     }
   | { kind: "settings"; settings: ContactAddressSettings; request: number }
+  | { kind: "diagnostics" }
   | { kind: "uncertain" | "loading" | "opening" | "missing" | "denied" | "start" }
   | { kind: "error"; id?: string }
   | {
@@ -261,6 +263,7 @@ export function ContactDirectory() {
     } else if (
       view.kind === "detail" ||
       view.kind === "settings" ||
+      view.kind === "diagnostics" ||
       view.kind === "missing" ||
       view.kind === "denied" ||
       view.kind === "uncertain"
@@ -296,7 +299,9 @@ export function ContactDirectory() {
           : "Add contact"
         : view.kind === "settings"
           ? "Contact address settings"
-          : "Contacts";
+          : view.kind === "diagnostics"
+            ? "CRM environment checks"
+            : "Contacts";
   return (
     <section className="tancrm" aria-label="Contact directory">
       {view.kind === "detail" || view.kind === "missing" ? (
@@ -317,6 +322,17 @@ export function ContactDirectory() {
               Address settings
             </button>
           </>
+        ) : null}
+        {view.kind === "list" ? (
+          <button
+            type="button"
+            onClick={() => {
+              version.current++;
+              setView({ kind: "diagnostics" });
+            }}
+          >
+            Environment checks
+          </button>
         ) : null}
         {view.kind === "detail" && view.canWrite ? (
           <button ref={action} className="tc-primary" onClick={() => edit(view.person)}>
@@ -353,6 +369,9 @@ export function ContactDirectory() {
             if (view.request === version.current) setView({ kind: "uncertain" });
           }}
         />
+      ) : null}
+      {view.kind === "diagnostics" ? (
+        <EnvironmentChecks onClose={() => void load(filter)} onDenied={deny} />
       ) : null}
       {view.kind === "settings" ? (
         <AddressSettingsEditor
