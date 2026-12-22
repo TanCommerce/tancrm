@@ -859,6 +859,7 @@ export function ContactDirectory() {
               canWrite={view.canWrite}
               canIssue={Boolean(view.proposalIssuanceAvailable)}
               canPdf={Boolean(view.proposalPdfAvailable)}
+              canInvoice={Boolean(view.invoicesAvailable)}
               onDenied={deny}
             />
           ) : null}

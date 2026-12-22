@@ -66,6 +66,7 @@ async function activeContact(tx: StorageOps, site: string, id: string) {
 }
 function view(id: string, raw: Record<string, unknown>) {
   const doc = invoiceDocument.parse(raw);
+  if (Boolean(doc.proposalId) !== Boolean(doc.proposalRevision)) throw conflict();
   const total = calculateInvoice(doc.pricing);
   if (canonical(total) !== canonical(doc.total)) throw conflict();
   return {
@@ -77,6 +78,9 @@ function view(id: string, raw: Record<string, unknown>) {
     total,
     issuedAt: doc.issuedAt,
     revision: doc._revision,
+    ...(doc.proposalId && doc.proposalRevision
+      ? { proposalId: doc.proposalId, proposalRevision: doc.proposalRevision }
+      : {}),
   };
 }
 async function nextNumber(tx: StorageOps, site: string) {
@@ -112,8 +116,13 @@ export async function issueInvoice(
   input: unknown,
   transactionContext?: StorageOps,
   source?: { ref: string; lifecycle: "active" | "deleted" },
+  proposal?: { id: string; revision: number },
 ) {
   const data = invoiceIssueInput.parse(input);
+  if (proposal) {
+    z.strictObject({ id: z.uuid(), revision: z.int().positive() }).parse(proposal);
+    if (source || data.key !== proposal.id) throw conflict();
+  }
   let total: ReturnType<typeof calculateInvoice>;
   try {
     total = calculateInvoice(data.pricing);
@@ -123,7 +132,13 @@ export async function issueInvoice(
   const digest = new Uint8Array(
     await crypto.subtle.digest(
       "SHA-256",
-      new TextEncoder().encode(canonical({ actor, ...data, ...(source ? { source } : {}) })),
+      new TextEncoder().encode(
+        canonical({
+          ...(proposal ? { proposal } : { actor }),
+          ...data,
+          ...(source ? { source } : {}),
+        }),
+      ),
     ),
   );
   const requestHash = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -157,6 +172,7 @@ export async function issueInvoice(
       issuedAt: now,
       _revision: 1,
       ...(source ? { sourceRef: source.ref, sourceLifecycle: source.lifecycle } : {}),
+      ...(proposal ? { proposalId: proposal.id, proposalRevision: proposal.revision } : {}),
     });
     const json = z.record(z.string(), z.json()).parse(doc);
     await tx.putDocument(

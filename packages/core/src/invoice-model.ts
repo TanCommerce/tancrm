@@ -20,6 +20,8 @@ export const invoiceDocument = invoiceIssueInput.extend({
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
   sourceLifecycle: z.enum(["active", "deleted"]).optional(),
+  proposalId: z.uuid().optional(),
+  proposalRevision: z.int().positive().optional(),
   _revision: z.int().positive(),
 });
 export const invoiceCollection = privateSystemCollection({
@@ -37,6 +39,7 @@ export const invoiceCollection = privateSystemCollection({
       "issuedBy",
       "sourceRef",
       "sourceLifecycle",
+      "proposalId",
     ].map((name) => ({
       name,
       label: name,
@@ -49,6 +52,12 @@ export const invoiceCollection = privateSystemCollection({
       type: "json" as const,
       access: { read: [], write: [] },
     })),
+    {
+      name: "proposalRevision",
+      label: "Proposal revision",
+      type: "number",
+      access: { read: [], write: [] },
+    },
     { name: "issuedAt", label: "Issued at", type: "datetime", access: { read: [], write: [] } },
   ],
 });
