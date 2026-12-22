@@ -35,6 +35,18 @@ import {
 import { contactNoteCollection, noteInput, timelineInput } from "./contact-timeline-model.ts";
 import { createContactNote, getContactTimeline } from "./contact-timeline.ts";
 import {
+  attachmentBlobCollection,
+  attachmentCollection,
+  attachmentGetInput,
+  attachmentInput,
+  attachmentListInput,
+} from "./contact-attachment-model.ts";
+import {
+  getContactAttachment,
+  listContactAttachments,
+  uploadContactAttachment,
+} from "./contact-attachments.ts";
+import {
   membershipInput,
   tagCollection,
   tagInput,
@@ -319,6 +331,57 @@ export function tancrm(options: TancrmOptions) {
     tagMembershipCollection.name,
   ];
   const ops = [
+    defineOp({
+      name: "tancrmListContactAttachments",
+      method: "POST",
+      access: "content.read",
+      description: "List private contact attachment metadata.",
+      input: attachmentListInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          contactMergeCollection.name,
+          attachmentCollection.name,
+        ]);
+        return listContactAttachments(
+          await staffSite(ctx, user),
+          input.contactId,
+          input.offset,
+          input.limit,
+        );
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactAttachment",
+      method: "POST",
+      access: "content.read",
+      description: "Download a private contact attachment.",
+      input: attachmentGetInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          contactMergeCollection.name,
+          attachmentCollection.name,
+          attachmentBlobCollection.name,
+        ]);
+        return getContactAttachment(await staffSite(ctx, user), input.contactId, input.id);
+      },
+    }),
+    defineOp({
+      name: "tancrmUploadContactAttachment",
+      method: "POST",
+      access: "content.write",
+      description: "Upload a validated private contact attachment.",
+      input: attachmentInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          attachmentCollection.name,
+          attachmentBlobCollection.name,
+        ]);
+        return uploadContactAttachment(await staffSite(ctx, user), user, input);
+      },
+    }),
     defineOp({
       name: "tancrmPreviewSegment",
       method: "POST",
@@ -881,6 +944,14 @@ export function tancrm(options: TancrmOptions) {
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
+            : {}),
+          ...(collectionsAvailable(ctx, [
+            contactCollection.name,
+            contactMergeCollection.name,
+            attachmentCollection.name,
+            attachmentBlobCollection.name,
+          ])
+            ? { contactAttachmentsAvailable: true }
             : {}),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,

@@ -228,6 +228,12 @@ The staff contact detail provides a site-scoped tag vocabulary and membership ed
 
 Staff can read a contact’s chronological timeline of internal notes and linked incoming activity. Notes require current read and write grants and use an idempotency key for safe retries. Merged contact history retains its original attribution. Internal notes are private and excluded from public content exports. Company timelines and client-visible activity remain separate work.
 
+### Protected contact attachments
+
+Staff can upload PDF, PNG, JPEG and UTF-8 text files up to 2 MiB. Files are stored in private CRM collections and downloaded through a current staff grant. The application checks file signatures and names and forces downloads. Files retain their original contact attribution after a merge.
+
+Signature checks do not provide malware scanning. Hosts that require scanning should enforce it before accepting uploads. Configure the CMS JSON request limit to accommodate the base64-encoded file and request metadata. Protect raw CMS backups because they contain private file content.
+
 ### Contact segments
 
 Staff can preview and save dynamic contact segments using all or any conditions. Supported fields include name, email, status, tags, creation and last contact. Dates use ISO instants with explicit offsets. Ranges include the start and exclude the end. Missing dates have separate conditions. Last contact currently uses linked enquiries and their merged history. Archived tag references require review before a segment can run.

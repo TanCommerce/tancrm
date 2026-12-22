@@ -92,6 +92,8 @@ try {
     contactMergeAvailable: true,
     contactTagsAvailable: true,
     contactTimelineAvailable: true,
+    contactAttachmentsAvailable: true,
+
     contactSegmentsAvailable: true,
   });
   const listPrefs = await post("tancrmGetContactListPreferences", {});
@@ -329,6 +331,14 @@ try {
     noteKey: crypto.randomUUID(),
     body: "Packed internal note",
   });
+  const attachment = await post("tancrmUploadContactAttachment", {
+    contactId: defaulted.id,
+    uploadKey: crypto.randomUUID(),
+    filename: "packed.txt",
+    contentType: "text/plain",
+    data: Buffer.from("Packed private file").toString("base64"),
+  });
+
   const segmentDefinition = {
     mode: "all",
     conditions: [{ field: "email", operator: "equal", value: defaulted.email }],
@@ -354,6 +364,11 @@ try {
     (await post("tancrmGetContactTimeline", { contactId: defaulted.id })).items[0].id,
     note.id,
   );
+  assert.equal(
+    (await post("tancrmGetContactAttachment", { contactId: defaulted.id, id: attachment.id })).data,
+    Buffer.from("Packed private file").toString("base64"),
+  );
+
   assert.equal((await post("tancrmGetSegment", { id: segment.id })).name, "Packed segment");
 } finally {
   await closeStore();
