@@ -16,3 +16,5 @@ For each required outcome, record the reviewer, date, baseline revision, tested 
 The [0.1.0 candidate verification](candidates/0.1.0-verification-3.md) records the latest local artifact identities and clean-consumer verification. The [outcome worksheet](reviews/0.1.0.md) records pending independent decisions. The packages currently remain private. Changesets prepare versions and changelogs. Publication and release artifacts require an explicit release decision. Local tarballs and passing hosted checks do not establish released-package evidence.
 
 The [PostgreSQL 17 verification](evidence/postgres-17.md) records the real-server host check alongside the local PGlite evidence.
+
+The [structured review ledger](reviews/0.1.0.json) and [validation guide](reviews/README.md) support the release gate. The gate remains closed until independent outcome and release decisions are recorded.

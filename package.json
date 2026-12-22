@@ -15,8 +15,10 @@
     "test:sherif": "sherif --ignore-rule root-package-dependencies",
     "test:knip": "knip --no-progress",
     "test:publint": "publint packages/core --strict && publint packages/react --strict",
-    "test:hygiene": "pnpm run test:sherif && pnpm run test:knip && pnpm run test:parity-baseline",
-    "test:parity-baseline": "node scripts/check-parity-baseline.mjs"
+    "test:hygiene": "pnpm run test:sherif && pnpm run test:knip && pnpm run test:parity-baseline && pnpm run test:parity-review",
+    "test:parity-baseline": "node scripts/check-parity-baseline.mjs",
+    "test:parity-review": "node --test scripts/check-parity-review.test.mjs && node scripts/check-parity-review.mjs",
+    "parity:release-gate": "node scripts/check-parity-review.mjs --require-release"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
