@@ -60,6 +60,8 @@ export const access = z.object({
   contactMergeAvailable: z.boolean().optional(),
   contactTimelineAvailable: z.boolean().optional(),
   contactMailSuppressionAvailable: z.boolean().optional(),
+  contactMailAvailable: z.boolean().optional(),
+  contactMailConfigured: z.boolean().optional(),
   contactAttachmentsAvailable: z.boolean().optional(),
   workTasksAvailable: z.boolean().optional(),
   leadFormsAvailable: z.boolean().optional(),

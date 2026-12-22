@@ -1,4 +1,14 @@
 import {
+  contactMailCollection,
+  contactMailInput,
+  contactMailListInput,
+} from "./contact-mail-model.ts";
+import { scheduleContactMail, listContactMail } from "./contact-mail.ts";
+import {
+  marketingConsentCollection,
+  opaqueReferenceSchema as mailReference,
+} from "./incoming-model.ts";
+import {
   suppressionCollection,
   suppressionGetInput,
   suppressionListInput,
@@ -200,6 +210,14 @@ export interface TancrmOptions {
     ownerRef: string;
     request?: Request;
   }) => string | undefined | Promise<string | undefined>;
+  /** Resolve the configured mail transport for the current site and staff sender. */
+  resolveContactMailTransport?: (context: {
+    siteId: string;
+    userId: string;
+    kind: "transactional" | "marketing";
+    purpose: string;
+    request?: Request;
+  }) => string | undefined | Promise<string | undefined>;
   /** Resolve an active staff assignee authorized for the task target at this site. */
   resolveTaskAssigneeId?: (context: {
     userId: string;
@@ -360,6 +378,13 @@ export function tancrm(options: TancrmOptions) {
         : []),
   ];
 
+  const mailCollections = [
+    contactCollection.name,
+    contactMergeCollection.name,
+    suppressionCollection.name,
+    marketingConsentCollection.name,
+    contactMailCollection.name,
+  ];
   const suppressionCollections = [
     contactCollection.name,
     contactMergeCollection.name,
@@ -1086,6 +1111,12 @@ export function tancrm(options: TancrmOptions) {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
             : {}),
+          ...(options.resolveSiteId && collectionsAvailable(ctx, mailCollections)
+            ? {
+                contactMailAvailable: true,
+                contactMailConfigured: Boolean(options.resolveContactMailTransport),
+              }
+            : {}),
           ...(options.resolveSiteId && collectionsAvailable(ctx, suppressionCollections)
             ? { contactMailSuppressionAvailable: true }
             : {}),
@@ -1352,6 +1383,43 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const userId = await staff(ctx, "write");
         return revokePortalGrant(await staffSite(ctx, userId), input.id, userId);
+      },
+    }),
+    defineOp({
+      name: "tancrmScheduleContactMail",
+      method: "POST",
+      access: "content.write",
+      description: "Queue a private message for one contact through the configured transport.",
+      input: contactMailInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "write", mailCollections);
+        const site = await staffSite(ctx, userId);
+        let transport: string;
+        try {
+          transport = mailReference(128).parse(
+            await options.resolveContactMailTransport?.({
+              siteId: site,
+              userId,
+              kind: input.kind,
+              purpose: input.purpose,
+              request: ctx.request,
+            }),
+          );
+        } catch {
+          throw new CmsError("Contact mail transport is not configured.", "NOT_CONFIGURED");
+        }
+        return scheduleContactMail(site, userId, transport, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmListContactMail",
+      method: "POST",
+      access: "content.read",
+      description: "List private contact mail status.",
+      input: contactMailListInput,
+      async run(input, ctx) {
+        const userId = await staff(ctx, "read", mailCollections);
+        return listContactMail(await staffSite(ctx, userId), input);
       },
     }),
     defineOp({

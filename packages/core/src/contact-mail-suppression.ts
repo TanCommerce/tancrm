@@ -189,3 +189,6 @@ export async function listContactMailSuppression(
     };
   });
 }
+
+/** Caller must hold the contact, merge and suppression collection locks. */
+export const getContactMailSuppressionInTransaction = snapshot;

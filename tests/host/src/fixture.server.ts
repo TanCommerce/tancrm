@@ -32,6 +32,7 @@ defineCms(definition, {
         userId === "second" ||
         (action === "read" ? userId === "reader" : userId === "submitter"),
       resolveSiteId: () => fixtureSiteId,
+      resolveContactMailTransport: () => "fixture-mail",
       resolvePortalPrincipalId: ({
         siteId,
         principalRef,
