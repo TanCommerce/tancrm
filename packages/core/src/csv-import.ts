@@ -26,13 +26,21 @@ import {
 } from "./incoming.ts";
 import { csvSourceInput, csvRowCollection, csvSourceCollection } from "./csv-import-model.ts";
 
-export const csvRowInput = z.strictObject({
-  key: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/),
-  values: z.strictObject(contactFields).partial().required({ name: true, email: true }),
-});
+const csvIdentity = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
+export const csvRowInput = z
+  .strictObject({
+    key: csvIdentity,
+    subject: csvIdentity.optional(),
+    additionalSubjects: z.array(csvIdentity).max(4).default([]),
+    values: z.strictObject(contactFields).partial().required({ name: true, email: true }),
+  })
+  .refine((row) => {
+    const subjects = [row.subject ?? row.key, ...row.additionalSubjects];
+    return new Set(subjects).size === subjects.length;
+  }, "Source identities must be distinct.");
 
 const index = (id: string) => ({
   published: false,
@@ -156,9 +164,17 @@ export async function importCsvRow(
   input: z.input<typeof csvRowInput>,
 ) {
   z.uuid().parse(sourceId);
-  const { key, values } = csvRowInput.parse(input);
+  const { key, values, subject = key, additionalSubjects } = csvRowInput.parse(input);
+  const entries = Object.entries(values).sort(([a], [b]) => a.localeCompare(b));
+  // Preserve existing receipt digests for the original key-as-subject format.
   const digest = createHash("sha256")
-    .update(JSON.stringify(Object.entries(values).sort(([a], [b]) => a.localeCompare(b))))
+    .update(
+      JSON.stringify(
+        subject === key && !additionalSubjects.length
+          ? entries
+          : [entries, subject, [...additionalSubjects].sort()],
+      ),
+    )
     .digest("hex");
   return transaction(site, async (tx) => {
     await sourceRecord(tx, site, sourceId);
@@ -183,11 +199,11 @@ export async function importCsvRow(
       ["siteId", site],
       ["sourceId", "csv-import"],
       ["instanceId", sourceId],
-      ["subject", key],
+      ["subject", subject],
     ]);
     const active = links.filter((r) => r.doc.state === "active");
     const ambiguous = links.length > 0 && (active.length !== 1 || links.length !== 1);
-    if (!prior.length && !links.length && values.email) {
+    if (!prior.length && !links.length && !additionalSubjects.length && values.email) {
       const match = await tx.queryDocuments({
         collections: [contactCollection.name],
         includeDeleted: true,
@@ -215,7 +231,7 @@ export async function importCsvRow(
         await createIdentityLink(
           scope(site, sourceId),
           {
-            subject: key,
+            subject,
             proofType: "staff-attested-csv",
             verifierId: actor,
             verifiedAt: new Date().toISOString(),
@@ -236,6 +252,8 @@ export async function importCsvRow(
           false,
           contact.id,
           true,
+          subject,
+          additionalSubjects,
         );
       }
     }
@@ -250,6 +268,8 @@ export async function importCsvRow(
       Boolean(prior.length || ambiguous),
       undefined,
       false,
+      subject,
+      additionalSubjects,
     );
   });
 }
@@ -264,6 +284,8 @@ async function recordRow(
   quarantine: boolean,
   createdId?: string,
   created = false,
+  subject = key,
+  additionalSubjects: string[] = [],
 ) {
   const itemKey = createHash("sha256")
     .update(key + ":" + digest)
@@ -274,8 +296,8 @@ async function recordRow(
     {
       siteId: site,
       itemKey,
-      subject: key,
-      additionalSubjects: [],
+      subject,
+      additionalSubjects,
       ...(email ? { email } : {}),
       activityKind: "import-row",
       summary: "CSV contact import",
@@ -292,14 +314,24 @@ async function recordRow(
   if (incoming.length !== 1) throw conflict();
   const id = crypto.randomUUID();
   const state = result.disposition === "linked" ? "linked" : "pending";
+  let contactId = createdId;
+  if (state === "linked" && !contactId) {
+    const activity = await tx.getDocument(
+      activityCollection.name,
+      z.uuid().parse(incoming[0]!.doc.activityId),
+    );
+    if (!activity || activity.doc.siteId !== site) throw conflict();
+    contactId = z.uuid().parse(activity.doc.contactId);
+  }
   const doc = {
     siteId: site,
     sourceId,
     key,
+    subject,
     digest,
     incomingId: incoming[0]!.id,
     state,
-    ...(createdId ? { contactId: createdId } : {}),
+    ...(contactId ? { contactId } : {}),
     createdContact: created,
   };
   await put(tx, csvRowCollection.name, id, doc);
@@ -326,22 +358,37 @@ export async function resolveCsvRow(
     const contact = await tx.getDocument(contactCollection.name, contactId);
     if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site)
       throw missing();
-    const key = z.string().parse(row.doc.key);
-    const links = await rows(tx, identityLinkCollection.name, [
-      ["siteId", site],
-      ["sourceId", "csv-import"],
-      ["instanceId", sourceId],
-      ["subject", key],
-    ]);
+    const subject = z.string().parse(row.doc.subject ?? row.doc.key);
+    const incoming = await tx.getDocument(
+      incomingCollection.name,
+      z.uuid().parse(row.doc.incomingId),
+    );
     if (
-      links.length > 1 ||
-      links.some((l) => l.doc.state !== "active" || l.doc.contactId !== contactId)
+      !incoming ||
+      incoming.doc.siteId !== site ||
+      incoming.doc.sourceId !== "csv-import" ||
+      incoming.doc.instanceId !== sourceId ||
+      incoming.doc.subject !== subject
     )
-      throw conflict();
+      throw missing();
+    const additionalSubjects = z.array(csvIdentity).parse(incoming.doc.additionalSubjects ?? []);
+    for (const identity of [subject, ...additionalSubjects]) {
+      const links = await rows(tx, identityLinkCollection.name, [
+        ["siteId", site],
+        ["sourceId", "csv-import"],
+        ["instanceId", sourceId],
+        ["subject", identity],
+      ]);
+      if (
+        links.length > 1 ||
+        links.some((l) => l.doc.state !== "active" || l.doc.contactId !== contactId)
+      )
+        throw conflict();
+    }
     await createIdentityLink(
       scope(site, sourceId),
       {
-        subject: key,
+        subject,
         proofType: "staff-attested-csv",
         verifierId: actor,
         verifiedAt: new Date().toISOString(),
@@ -405,6 +452,8 @@ export const csvBatchInput = z.strictObject({
   csv: z.string(),
   mapping: csvMapping,
   keyHeader: z.string().min(1).max(160),
+  subjectHeader: z.string().min(1).max(160).optional(),
+  additionalSubjectHeaders: z.array(z.string().min(1).max(160)).max(4).default([]),
   offset: z.int().min(0).max(5000).default(0),
 });
 export async function importCsvBatch(
@@ -412,13 +461,27 @@ export async function importCsvBatch(
   actor: string,
   input: z.input<typeof csvBatchInput>,
 ) {
-  const { sourceId, csv, mapping, keyHeader, offset } = csvBatchInput.parse(input);
-  if (!mapping.email || Object.values(mapping).includes(keyHeader))
+  const { sourceId, csv, mapping, keyHeader, subjectHeader, additionalSubjectHeaders, offset } =
+    csvBatchInput.parse(input);
+  const identityHeaders = [
+    keyHeader,
+    ...(subjectHeader ? [subjectHeader] : []),
+    ...additionalSubjectHeaders,
+  ];
+  if (
+    !mapping.email ||
+    new Set(identityHeaders).size !== identityHeaders.length ||
+    identityHeaders.some((header) => Object.values(mapping).includes(header))
+  )
     throw new CmsError("Map a separate source key and email.", "BAD_REQUEST");
   const checked = await preflightSiteCsv(site, { csv, mapping });
   const [headers, ...cells] = parseCsv(csv);
-  const keyIndex = headers?.indexOf(keyHeader) ?? -1;
-  if (keyIndex < 0) throw new CmsError("Source key header not found.", "BAD_REQUEST");
+  const indexes = identityHeaders.map((header) => headers?.indexOf(header) ?? -1);
+  if (indexes.some((index) => index < 0))
+    throw new CmsError("Source identity header not found.", "BAD_REQUEST");
+  const keyIndex = indexes[0]!;
+  const subjectIndex = subjectHeader ? headers!.indexOf(subjectHeader) : keyIndex;
+  const additionalIndexes = additionalSubjectHeaders.map((header) => headers!.indexOf(header));
   const keys = cells.map((row) => (row[keyIndex] ?? "").trim());
   const counts = new Map<string, number>();
   for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -431,10 +494,17 @@ export async function importCsvBatch(
   for (let i = offset; i < Math.min(offset + 25, checked.rows.length); i++) {
     const row = checked.rows[i]!,
       key = keys[i] ?? "";
+    const subject = (cells[i]?.[subjectIndex] ?? "").trim();
+    const additionalSubjects = additionalIndexes
+      .map((index) => (cells[i]?.[index] ?? "").trim())
+      .filter(Boolean);
     if (
       row.errors.length ||
       counts.get(key) !== 1 ||
-      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(key) ||
+      !csvIdentity.safeParse(key).success ||
+      !csvIdentity.safeParse(subject).success ||
+      additionalSubjects.some((value) => !csvIdentity.safeParse(value).success) ||
+      new Set([subject, ...additionalSubjects]).size !== additionalSubjects.length + 1 ||
       !row.values.name ||
       !row.values.email
     ) {
@@ -443,6 +513,8 @@ export async function importCsvBatch(
     }
     const imported = await importCsvRow(site, actor, sourceId, {
       key,
+      subject,
+      additionalSubjects,
       values: { ...row.values, name: row.values.name, email: row.values.email },
     });
     result.push({ row: row.row, ...imported });

@@ -360,3 +360,9 @@ A configured store adapter may include cumulative `settlements` in a verified or
 Each capture supplies an opaque `externalId`, `amountMinor`, `feeMinor`, `taxMinor`, `discountMinor`, an ISO `occurredAt` and a `refunds` array. Each refund supplies its own `externalId`, `amountMinor`, `feeReturnedMinor`, `taxReversedMinor`, `discountReversedMinor` and `occurredAt`. Amounts use the order currency's minor units. The refund amounts must sum to `refundedMinor`. Captures cannot exceed the order total. Previously recorded evidence must remain present and unchanged in later events. New captures and refunds are applied once, in the same transaction as the order and invoice. Changed or missing evidence is held for review. Store lifecycle changes retain ledger history.
 
 The host owns provider verification and must supply stable references scoped to the connection. This path supports confirmed captures and refunds with complete breakdowns. Chargebacks, overpayments and provider-specific settlement reconciliation require separate host handling.
+
+## CSV source identities
+
+CSV imports use a stable row key for replay. When a source has a separate person identifier, set `subjectHeader` on `ImportCsvBatch` to its column name. Optionally supply up to four `additionalSubjectHeaders` for other identity evidence. The staff import form exposes the same fields. Each header must be distinct from the row key and mapped contact fields. Empty additional values are ignored.
+
+The registered source and its identity columns require staff verification. Additional identity evidence holds the row for review. Existing conflicting or revoked bindings prevent ordinary CSV review from linking the row. Imports never overwrite existing contact profiles. Company associations remain a separate authorized staff action.

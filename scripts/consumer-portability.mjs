@@ -110,4 +110,54 @@ export async function verifyPackedPortability({ post, requestOp, restart, setGra
       .length,
     1,
   );
+  const identities = await post("tancrmCreateCsvSource", {
+    name: "Packed identity migration",
+    evidence: "fixture:identity-attestation",
+    attest: true,
+  });
+  const identityBatch = {
+    sourceId: identities.id,
+    keyHeader: "Row",
+    subjectHeader: "Person",
+    additionalSubjectHeaders: ["Other"],
+    mapping: { name: "Name", email: "Email" },
+    csv: [
+      "Row,Person,Other,Name,Email",
+      "1,A,,Alice,csv-identity-a@consumer.example.test",
+      "2,B,,Bob,csv-identity-b@consumer.example.test",
+      "3,B,A,Conflict,csv-identity-b@consumer.example.test",
+    ].join("\n"),
+  };
+  const imported = await post("tancrmImportCsvBatch", identityBatch);
+  assert.deepEqual(
+    imported.items.map((row) => row.state),
+    ["linked", "linked", "pending"],
+  );
+  await restart();
+  const repeated = await post("tancrmImportCsvBatch", identityBatch);
+  assert.ok(repeated.items.every((row) => row.replayed));
+  const conflict = (await post("tancrmListCsvRows", { sourceId: identities.id }))[0];
+  assert.ok(conflict);
+  for (const email of [
+    "csv-identity-a@consumer.example.test",
+    "csv-identity-b@consumer.example.test",
+  ]) {
+    const contact = (await post("tancrmSearchContacts", { query: email })).items[0];
+    assert.ok(contact);
+    assert.ok(
+      (
+        await requestOp("tancrmResolveCsvRow", {
+          sourceId: identities.id,
+          rowId: conflict.id,
+          contactId: contact.id,
+          attest: true,
+        })
+      ).status >= 400,
+    );
+  }
+  assert.equal(
+    (await post("tancrmRollbackCsvSource", { sourceId: identities.id, confirm: true }))
+      .revokedLinks,
+    2,
+  );
 }

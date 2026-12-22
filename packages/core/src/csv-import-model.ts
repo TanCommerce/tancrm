@@ -34,6 +34,7 @@ export const csvRowCollection = collection("tancrm_csv_row", "CRM CSV row receip
   "siteId",
   "sourceId",
   "key",
+  "subject",
   "digest",
   "incomingId",
   "state",
