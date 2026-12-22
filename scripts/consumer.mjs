@@ -19,6 +19,8 @@ check.deregister();
 const server = await import("tancrm/server");
 assert.equal(typeof server.getCustomFieldConfiguration, "function");
 assert.equal(typeof server.saveCustomFieldConfiguration, "function");
+assert.equal(typeof server.bindLegacyContactToSite, "function");
+assert.equal(typeof server.exportPublicCmsContent, "function");
 const { tancrm } = await import("tancrm");
 const { defineCmsDefinition } = await import("@tanstack/cms-core/definition");
 const { defineCms } = await import("@tanstack/cms-core");
@@ -107,6 +109,32 @@ try {
   });
   assert.equal(clearedAddress.address2, "");
   assert.equal(clearedAddress.secondaryAddress1, "4 Market Street");
+  await post("tancrmUpdateCustomFieldSettings", {
+    objectType: "contact",
+    revision: 0,
+    fields: [
+      {
+        key: "packed_code",
+        label: "Packed code",
+        type: "text",
+        visibility: "visible",
+        state: "active",
+        position: 0,
+      },
+    ],
+  });
+  const fieldContact = await post("tancrmCreateContact", {
+    name: "Packed Fields",
+    email: "fields@consumer.example.test",
+    customFields: [{ key: "packed_code", revision: 0, value: "private packed value" }],
+  });
+  const fieldValues = await post("tancrmGetCustomFieldValues", {
+    ownerType: "contact",
+    ownerId: fieldContact.id,
+  });
+  assert.deepEqual(fieldValues.fields, [
+    { key: "packed_code", revision: 1, value: "private packed value" },
+  ]);
   const company = await post("tancrmCreateCompany", {
     name: "Packed Consumer Company",
     email: "company@consumer.example.test",
@@ -157,6 +185,10 @@ try {
   await closeStore();
   start();
   assert.deepEqual(await post("tancrmGetContact", { id: saved.id }), saved);
+  assert.deepEqual(
+    await post("tancrmGetCustomFieldValues", { ownerType: "contact", ownerId: fieldContact.id }),
+    fieldValues,
+  );
 } finally {
   await closeStore();
 }
