@@ -724,7 +724,12 @@
           "case": "deduplicates exact event replays and rejects conflicting payloads"
         }
       ],
-      "browser": [],
+      "browser": [
+        {
+          "file": "tests/browser/business-activity.spec.ts",
+          "case": "shows status and task business events once in the private timeline after reload"
+        }
+      ],
       "packed": [
         {
           "file": "scripts/consumer.mjs",

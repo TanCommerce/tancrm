@@ -55,7 +55,11 @@ export async function validateEvidenceMap(map, { ids, sourceRevision, read }) {
         if (stage === "packed") {
           if (typeof ref.marker !== "string" || !ref.marker || !source.includes(ref.marker))
             errors.push(id + " missing packed marker " + ref.marker);
-        } else if (typeof ref.case !== "string" || !testTitles(source).includes(ref.case)) {
+        } else if (
+          typeof ref.case !== "string" ||
+          !ref.case.trim() ||
+          !testTitles(source).includes(ref.case)
+        ) {
           errors.push(id + " missing test case " + ref.case);
         }
       }

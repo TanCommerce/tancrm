@@ -225,7 +225,7 @@ Released-package evidence is absent for every row. Independent decisions remain 
 ## E05
 
 - Workspace [deduplicates exact event replays and rejects conflicting payloads](../../packages/core/tests/business-activity.test.ts)
-- Host browser No mapped evidence
+- Host browser [shows status and task business events once in the private timeline after reload](../../tests/browser/business-activity.spec.ts)
 - Packed consumer [businessTimeline](../../scripts/consumer.mjs)
 
 ## E06
