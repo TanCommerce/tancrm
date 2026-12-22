@@ -37,7 +37,8 @@ const proposal = z.object({
   id: z.uuid(),
   revision: z.int().positive(),
   contactId: z.uuid(),
-  state: z.literal("draft"),
+  state: z.enum(["draft", "issued", "accepted"]),
+  number: z.string().optional(),
   title: z.string(),
   content: z.string(),
   pricing,
@@ -124,10 +125,12 @@ function DiscountControl({
 export function ProposalDrafts({
   contactId,
   canWrite,
+  canIssue,
   onDenied,
 }: {
   contactId: string;
   canWrite: boolean;
+  canIssue: boolean;
   onDenied: () => void;
 }) {
   const [items, setItems] = useState<Proposal[]>([]);
@@ -240,6 +243,24 @@ export function ProposalDrafts({
       setBusy(false);
     }
   }
+  async function issue(item: Proposal) {
+    if (!canWrite || !canIssue || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const issued = await post(
+        "IssueProposal",
+        { id: item.id, revision: item.revision },
+        proposal,
+        onDenied,
+      );
+      setItems((prior) => prior.map((p) => (p.id === issued.id ? issued : p)));
+    } catch {
+      setError("Could not confirm issuance. Retry or reload the proposal.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function nextPage() {
     if (busy) return;
     setBusy(true);
@@ -271,7 +292,9 @@ export function ProposalDrafts({
           <ul>
             {items.map((item) => (
               <li key={item.id}>
-                {item.title} · {item.total.currency} {item.total.totalMinor} minor units
+                {item.title} · {item.state}
+                {item.number ? " · " + item.number : ""} · {item.total.currency}{" "}
+                {item.total.totalMinor} minor units
                 <details>
                   <summary>View proposal</summary>
                   <p>{item.content}</p>
@@ -283,9 +306,14 @@ export function ProposalDrafts({
                     ))}
                   </ul>
                 </details>
-                {canWrite && (
+                {canWrite && item.state === "draft" && (
                   <button type="button" onClick={() => edit(item)}>
                     Edit proposal
+                  </button>
+                )}
+                {canWrite && canIssue && item.state === "draft" && (
+                  <button type="button" disabled={busy} onClick={() => void issue(item)}>
+                    Issue and queue email
                   </button>
                 )}
               </li>

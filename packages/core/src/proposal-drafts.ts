@@ -62,7 +62,7 @@ function canonical(value: unknown): string {
     );
   return JSON.stringify(value);
 }
-function view(id: string, raw: Record<string, unknown>) {
+export function proposalView(id: string, raw: Record<string, unknown>) {
   const doc = proposalDraftDocument.parse(raw);
   const total = calculateInvoice(doc.pricing);
   if (canonical(total) !== canonical(doc.total)) throw conflict();
@@ -71,6 +71,9 @@ function view(id: string, raw: Record<string, unknown>) {
     revision: doc._revision,
     contactId: doc.contactId,
     state: doc.state,
+    ...(doc.number ? { number: doc.number } : {}),
+    ...(doc.issuedAt ? { issuedAt: doc.issuedAt } : {}),
+    ...(doc.acceptedAt ? { acceptedAt: doc.acceptedAt } : {}),
     title: doc.title,
     content: doc.content,
     pricing: doc.pricing,
@@ -108,7 +111,7 @@ export async function getProposalDraft(site: string, id: string) {
     if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
     const doc = proposalDraftDocument.parse(row.doc);
     await requireContact(tx, site, doc.contactId);
-    return view(id, row.doc);
+    return proposalView(id, row.doc);
   });
 }
 export async function listProposalDrafts(
@@ -140,7 +143,7 @@ export async function listProposalDrafts(
       limit: limit + 1,
     });
     return {
-      items: rows.items.slice(0, limit).map((row) => view(row.id, row.doc)),
+      items: rows.items.slice(0, limit).map((row) => proposalView(row.id, row.doc)),
       hasMore: rows.items.length > limit,
     };
   });
@@ -174,7 +177,7 @@ export async function saveProposalDraft(site: string, actor: string, input: unkn
         const prior = proposalDraftDocument.parse(row.doc);
         if (prior.createHash !== createHash) throw conflict();
         await requireContact(tx, site, prior.contactId);
-        return view(row.id, row.doc);
+        return proposalView(row.id, row.doc);
       }
       id = crypto.randomUUID();
       await requireContact(tx, site, data.contactId);
@@ -229,6 +232,6 @@ export async function saveProposalDraft(site: string, actor: string, input: unkn
       summary: "Saved private proposal draft",
       createdAt: now,
     });
-    return view(id, doc);
+    return proposalView(id, doc);
   });
 }
