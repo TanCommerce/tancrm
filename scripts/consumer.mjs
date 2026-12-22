@@ -35,7 +35,7 @@ assert.equal(typeof server.restoreInstallationMigration, "function");
 const { tancrm } = await import("tancrm");
 const { defineCmsDefinition } = await import("@tanstack/cms-core/definition");
 const { defineCms } = await import("@tanstack/cms-core");
-const { closeStore } = await import("@tanstack/cms-core/server");
+const { closeStore, getStorage } = await import("@tanstack/cms-core/server");
 const { createPgliteStorage } = await import("@tanstack/cms-store-postgres/pglite");
 const { createCmsApiHandler } = await import("@tanstack/cms-api/http");
 
@@ -101,6 +101,59 @@ try {
     ).version,
     0,
   );
+  // Reconstruct an unbound legacy contact in the isolated host database.
+  // The normal create path supplies its valid document and revision history.
+  const legacy = await post("tancrmCreateContact", {
+    name: "Legacy upgrade fixture",
+    email: "legacy-upgrade@consumer.example.test",
+  });
+  const storage = await getStorage();
+  const legacyRecord = await storage.getDocument("tancrm_contact", legacy.id);
+  assert.ok(legacyRecord);
+  await storage.putDocument(
+    {
+      collection: "tancrm_contact",
+      id: legacy.id,
+      updatedAt: legacyRecord.updatedAt,
+      doc: { ...legacyRecord.doc, siteId: "" },
+    },
+    {
+      published: false,
+      locale: legacyRecord.locale,
+      slug: null,
+      title: legacyRecord.title,
+      publishAt: null,
+      unpublishAt: null,
+      deletedAt: null,
+    },
+  );
+  await assert.rejects(server.previewInstallationMigration([]));
+  const bindings = [{ id: legacy.id, siteId: "consumer-site", revision: legacy.revision }];
+  const upgrade = await server.previewInstallationMigration(bindings);
+  assert.equal(upgrade.count, 1);
+  const upgradeInput = { bindings, fingerprint: upgrade.fingerprint, actor: "local-test" };
+  assert.equal((await server.applyInstallationMigration(upgradeInput)).version, 1);
+  assert.equal((await server.applyInstallationMigration(upgradeInput)).replayed, true);
+  await closeStore();
+  start();
+  assert.equal(
+    (await (await getStorage()).getDocument("tancrm_contact", legacy.id)).doc.siteId,
+    "consumer-site",
+  );
+  assert.equal(
+    (
+      await server.restoreInstallationMigration({
+        fingerprint: upgrade.fingerprint,
+        actor: "local-test",
+      })
+    ).version,
+    0,
+  );
+  assert.equal(
+    (await (await getStorage()).getDocument("tancrm_contact", legacy.id)).doc.siteId,
+    "",
+  );
+
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
     csvImportAvailable: true,
