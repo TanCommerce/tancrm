@@ -91,6 +91,7 @@ try {
     customFieldsAvailable: true,
     contactMergeAvailable: true,
     contactTagsAvailable: true,
+    contactTimelineAvailable: true,
   });
   const listPrefs = await post("tancrmGetContactListPreferences", {});
   assert.equal(listPrefs.revision, 0);
@@ -322,6 +323,11 @@ try {
     label: "Renamed packed tag",
     revision: tag.revision,
   });
+  const note = await post("tancrmCreateContactNote", {
+    contactId: defaulted.id,
+    noteKey: crypto.randomUUID(),
+    body: "Packed internal note",
+  });
   await closeStore();
   start();
   assert.equal((await post("tancrmGetStatusSettings", {})).defaultStatus, "customer");
@@ -329,6 +335,10 @@ try {
   assert.equal(
     (await post("tancrmGetContactTags", { id: defaulted.id })).tags[0].label,
     "Renamed packed tag",
+  );
+  assert.equal(
+    (await post("tancrmGetContactTimeline", { contactId: defaulted.id })).items[0].id,
+    note.id,
   );
 } finally {
   await closeStore();

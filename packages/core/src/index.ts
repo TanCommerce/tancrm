@@ -28,6 +28,13 @@ import {
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
 import {
+  activityCollection,
+  identityLinkCollection,
+  portalGrantCollection,
+} from "./incoming-model.ts";
+import { contactNoteCollection, noteInput, timelineInput } from "./contact-timeline-model.ts";
+import { createContactNote, getContactTimeline } from "./contact-timeline.ts";
+import {
   membershipInput,
   tagCollection,
   tagInput,
@@ -36,7 +43,6 @@ import {
 import { getContactTags, listTags, saveContactTag, setContactTags } from "./contact-tags.ts";
 import { segmentCollection, segmentPreviewInput, segmentSaveInput } from "./contact-segment-model.ts";
 import { getSegment, listSegments, previewSegment, saveSegment, segmentDataCollections } from "./contact-segments.ts";
-import { identityLinkCollection, portalGrantCollection } from "./incoming-model.ts";
 import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
@@ -277,7 +283,6 @@ export function tancrm(options: TancrmOptions) {
         )),
     );
   }
-
   function collectionsAvailable(ctx: CmsOpContext, names: string[]) {
     const scope = ctx.session.scope?.collections;
     return Boolean(
@@ -338,6 +343,36 @@ export function tancrm(options: TancrmOptions) {
       async run(input, ctx) {
         const user = await staff(ctx, "write", segmentDataCollections);
         return saveSegment(await staffSite(ctx, user), user, input);
+      },
+    }),
+    defineOp({
+      name: "tancrmGetContactTimeline",
+      method: "POST",
+      access: "content.read",
+      description: "Read private contact notes and attributed activity.",
+      input: timelineInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "read", [
+          contactCollection.name,
+          contactNoteCollection.name,
+          activityCollection.name,
+          contactMergeCollection.name,
+        ]);
+        return getContactTimeline(await staffSite(ctx, user), input);
+      },
+    }),
+    defineOp({
+      name: "tancrmCreateContactNote",
+      method: "POST",
+      access: "content.write",
+      description: "Create an internal contact note with an idempotency key.",
+      input: noteInput,
+      async run(input, ctx) {
+        const user = await staff(ctx, "write", [
+          contactCollection.name,
+          contactNoteCollection.name,
+        ]);
+        return createContactNote(await staffSite(ctx, user), user, input);
       },
     }),
     defineOp({
@@ -827,6 +862,14 @@ export function tancrm(options: TancrmOptions) {
             : {}),
           ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
           ...(collectionsAvailable(ctx, segmentDataCollections) ? { contactSegmentsAvailable: true } : {}),
+          ...(collectionsAvailable(ctx, [
+            contactCollection.name,
+            contactNoteCollection.name,
+            activityCollection.name,
+            contactMergeCollection.name,
+          ])
+            ? { contactTimelineAvailable: true }
+            : {}),
           ...(options.allowEmailFreeContacts && options.resolveSiteId
             ? { emailFreeAllowed: true }
             : {}),
