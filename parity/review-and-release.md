@@ -1,6 +1,6 @@
 # Review and release gates
 
-The [outcome register](outcomes.md) and [native workflow packet](native-workflows.md) describe current evidence. The baseline reviewer approved comparison scope. Independent outcome and release decisions remain pending.
+The [outcome register](outcomes.md) and [native workflow packet](native-workflows.md) describe current evidence. The baseline reviewer approved comparison scope. The independent review accepted the 72 scoped outcomes and the 0.1.0 release.
 
 ## Independent review
 
@@ -13,11 +13,11 @@ The [candidate review](reviews/0.1.0.md#candidate-review) records approval of th
 3. Install the released artifacts into a clean consumer and repeat the applicable acceptance journeys, including an existing host upgrade. Record artifact identities, commands, results and exclusions.
 4. Obtain an independent release decision covering the versions, configurations, outcome decisions and limitations. Record deployment evidence separately for any deployment claim.
 
-The [0.1.0 candidate verification](candidates/0.1.0-verification-9.md) records the selected archive identities and clean-consumer verification. The [outcome worksheet](reviews/0.1.0.md) records pending independent decisions. The source packages remain private. Changesets prepare versions and changelogs. Publication requires an explicit release decision. Local tarballs and passing hosted checks do not establish released-package evidence.
+The [0.1.0 candidate verification](candidates/0.1.0-verification-9.md) records the selected archive identities and clean-consumer verification. The [outcome worksheet](reviews/0.1.0.md) records the independent decisions. The source packages remain private. Changesets prepare versions and changelogs. Publication requires an explicit release decision. Local tarballs and passing hosted checks do not establish released-package evidence.
 
 The [PostgreSQL 17 verification](evidence/postgres-17.md) records the real-server host check alongside the local PGlite evidence.
 
-The [structured review ledger](reviews/0.1.0.json) and [validation guide](reviews/README.md) support the release gate. The gate remains closed until independent outcome and release decisions are recorded.
+The [structured review ledger](reviews/0.1.0.json) and [validation guide](reviews/README.md) support the release gate. The release gate verifies the recorded scoped decisions.
 
 ## Hosted candidate archives
 
@@ -25,7 +25,7 @@ The main workflow applies Changesets in its temporary checkout, prepares publish
 
 Download the artifact from the corresponding successful main run with `gh run download <run-id> --name tancrm-candidate-<revision>`. Run `node scripts/hosted-candidate.mjs verify <directory> <revision>` from the matching checkout to verify the archive identities. Repeat the clean consumer check with `sh scripts/verify-retained-candidate.sh <directory> <cms-directory>`. Set `TANCRM_TEST_POSTGRES_URL` to include the PostgreSQL journey.
 
-These archives are build artifacts. Publication, independent release approval and deployment each require their own evidence.
+The hosted archives are build artifacts. The [public release evidence](evidence/released-0.1.0.md) and [independent decision](reviews/0.1.0.md#release-decision) establish the 0.1.0 release. Deployment remains unverified.
 
 The [first hosted candidate](evidence/hosted-candidate-3534507.md) records the successful run, archive hashes and download command.
 

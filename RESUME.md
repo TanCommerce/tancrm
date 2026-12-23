@@ -28,4 +28,8 @@ python3 specs/001-jetpack-crm-parity/audit.py "$HOME/Downloads/zero-bs-crm.6.8.7
 
 The optional React screen and [Start test host](tests/host/src/routes/contacts.tsx) cover the directory, creation and revision-aware editing parts of H01, H03 and C01–C03. Run the [browser checks](README.md#run-the-browser-checks) in addition to ready for these workflows. Keep identity isolation, full lifecycle coverage, email-free records, aliases, custom fields and merging as separate Spec Kit work. Apply the email reuse follow-up when real identity and consent records exist.
 
-The isolated reference comparison and independent inventory approval cover Jetpack CRM 6.8.7, revision 0.3. Verify the approved manifest before extending the comparison. Keep the original snapshot intact. The coverage audit checks structure only. No product parity, published package or deployment has been verified.
+The isolated reference comparison and independent inventory approval cover Jetpack CRM 6.8.7, revision 0.3. Verify the approved manifest before extending the comparison. Keep the original snapshot intact. The coverage audit checks structure only. The released parity decision and its limits are recorded below.
+
+## Released parity baseline
+
+The [0.1.0 release decision](parity/reviews/0.1.0.md) accepts the 72 documented outcomes for the tested native configurations. The [public archive verification](parity/evidence/released-0.1.0.md) records npm hashes and consumer checks against the pinned GitHub CMS build. Direct WordPress service compatibility, live provider delivery and deployment remain unverified. Run `pnpm run parity:release-gate` to validate the decision ledger.

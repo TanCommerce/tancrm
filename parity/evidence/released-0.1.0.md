@@ -13,4 +13,4 @@ TANCRM_TEST_POSTGRES_URL=<isolated-postgres-url> node scripts/verify-released-ar
 sh scripts/verify-registry-consumer.sh <cms-directory>
 ```
 
-The [outcome evidence map](outcome-map.md) identifies the tested subcases. Native source and provider identities are synthetic. Direct WordPress service compatibility, live provider delivery and production deployment remain unverified. Independent outcome and release decisions remain pending.
+The [outcome evidence map](outcome-map.md) identifies the tested subcases. Native source and provider identities are synthetic. Direct WordPress service compatibility, live provider delivery and production deployment remain unverified. The [independent review](../reviews/0.1.0.md) accepted the documented outcomes and release on 2026-12-23.

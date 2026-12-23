@@ -228,7 +228,7 @@ Mount the optional `CustomFieldSettings` screen from `@tancrm/react` in a privat
 
 Definitions support contact, company, address, quote, invoice and transaction families. Keys remain reserved after retirement. Labels, visibility and order can change independently. Choice options and auto-number settings are validated on the server. Existing auto-number counters cannot decrease or be reset by changing the field type. Settings and values use private system collections.
 
-Values can be stored for contacts, companies, addresses, quotes, invoices and transactions. The [outcome register](parity/outcomes.md) tracks C08 evidence and its pending independent decision.
+Values can be stored for contacts, companies, addresses, quotes, invoices and transactions. The [outcome register](parity/outcomes.md) tracks C08 evidence and its scoped independent decision.
 
 ### Custom field values
 
