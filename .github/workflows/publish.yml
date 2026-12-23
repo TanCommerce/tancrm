@@ -1,0 +1,50 @@
+name: Publish TanCRM
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful main CI run containing the selected candidate
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tancrm-npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Download the reviewed candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+        run: |
+          set -eu
+          case "$CANDIDATE_RUN" in *[!0-9]*|'') exit 1 ;; esac
+          revision=$(node -p "require('./parity/reviews/0.1.0.json').candidate.sourceRevision")
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN" > "$RUNNER_TEMP/run.json"
+          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/run.json")); if(r.event!=="push" || r.head_branch!=="main" || r.head_sha!==process.argv[1] || r.conclusion!=="success" || r.path!==".github/workflows/ci.yml") throw Error("Invalid candidate run");' "$revision"
+          gh run download "$CANDIDATE_RUN" --repo "$GITHUB_REPOSITORY" --name "tancrm-candidate-$revision" --dir "$RUNNER_TEMP/candidate"
+          node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" verify
+      - name: Publish verified archives to npm
+        run: node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" publish
