@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite": "^0.6.4",
     "@tancrm/react": "workspace:*",
     "@tanstack/cms-api": "0.1.0",
     "@tanstack/cms-core": "0.1.0",

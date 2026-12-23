@@ -63,7 +63,8 @@ import { defineCms } from "@tanstack/cms-core";
 import { createPgliteStorage } from "@tanstack/cms-store-postgres/pglite";
 import { tancrm } from "tancrm";
 import { definition } from "./cms.definition";
-import { getStaffUser, canAccessContacts } from "./staff.server";
+import { getStaffUser, canAccessContacts, resolveStaffSite } from "./staff.server";
+import { findConfiguredSourceState, verifyTrustedExternalSubject } from "./sources.server";
 
 export const cms = defineCms(definition, {
   blockTypes: [],
@@ -99,6 +100,7 @@ The server-only `tancrm/server` entry exports `createIncomingSourceAdapter`. A h
 
 ```ts
 import { createIncomingSourceAdapter } from "tancrm/server";
+import { verifyYourFormRequest, isConfiguredAndActive } from "./forms.server";
 
 const formAdapter = createIncomingSourceAdapter({
   sourceId: "forms",
@@ -144,6 +146,9 @@ These native workflows are covered by synthetic form, import-row and store-event
 Portal grants and consent events are private records attached to a contact ID. Email changes never move or copy them. TanCRM does not authenticate portal users or send campaigns. Staff inspection requires both CMS and CRM read grants. Staff mutations require both read and write grants. Configure `resolvePortalPrincipalId` to resolve an authorized staff selection to a stable host principal ID; do not return an email or credential.
 
 ```ts
+import { tancrm } from "tancrm";
+import { canAccessContacts, resolveStaffSite, resolveActivePortalPrincipal } from "./staff.server";
+
 tancrm({
   authorize: ({ userId, action }) => canAccessContacts(userId, action),
   resolveSiteId: ({ userId, request }) => resolveStaffSite(userId, request),
@@ -158,13 +163,16 @@ For source-recorded consent, use the server-only `recordVerifiedMarketingConsent
 
 ```ts
 import { recordVerifiedMarketingConsent } from "tancrm/server";
+import { verifyFormConsent, isConfiguredAndActive } from "./forms.server";
 
-const event = await recordVerifiedMarketingConsent(
-  request,
-  { siteId, sourceId: "forms", instanceId: "website-forms" },
-  (originalRequest, scope) => verifyFormConsent(originalRequest, scope),
-  (scope) => (isConfiguredAndActive(scope) ? "active" : "revoked"),
-);
+export async function recordConsent(request: Request, siteId: string) {
+  return recordVerifiedMarketingConsent(
+    request,
+    { siteId, sourceId: "forms", instanceId: "website-forms" },
+    (originalRequest, scope) => verifyFormConsent(originalRequest, scope),
+    (scope) => (isConfiguredAndActive(scope) ? "active" : "revoked"),
+  );
+}
 ```
 
 ## Add the optional staff screens

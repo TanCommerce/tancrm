@@ -40,12 +40,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite": "^0.6.4",
     "@tanstack/cms-api": "0.1.0",
     "@tanstack/cms-core": "0.1.0",
     "@tanstack/cms-store-postgres": "0.1.0",
     "@types/node": "^26.6.12",
-    "tsrs": "7.1.0",
     "vite-plus": "1.11.1"
   },
   "peerDependencies": {
