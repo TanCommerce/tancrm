@@ -7,6 +7,32 @@ export default defineConfig({
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
     overrides: [
+      // Existing assertions describe established index and validated record invariants.
+      {
+        files: [
+          "packages/core/src/contact-attachments.ts",
+          "packages/core/src/contact-mail-suppression.ts",
+          "packages/core/src/contact-merging.ts",
+          "packages/core/src/contact-segments.ts",
+          "packages/core/src/contact-timeline.ts",
+          "packages/core/src/crm-api.ts",
+          "packages/core/src/custom-fields.ts",
+          "packages/core/src/lead-form-model.ts",
+          "packages/core/src/portal-policy.ts",
+          "packages/core/src/private-documents.ts",
+          "packages/core/src/proposal-templates.ts",
+          "packages/core/src/reports.ts",
+          "packages/core/src/status-settings.ts",
+          "packages/core/src/store-sync.ts",
+          "packages/react/src/custom-fields/settings.tsx",
+          "packages/react/src/index.tsx",
+          "packages/react/src/pricing-editor.tsx",
+          "packages/react/src/status-settings.tsx",
+          "tests/**",
+          "packages/*/tests/**",
+        ],
+        rules: { "typescript/no-non-null-assertion": "off" },
+      },
       // Clear private state immediately when the identity or request changes before loading new data.
       {
         files: [
@@ -93,7 +119,6 @@ export default defineConfig({
     ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "typescript/no-non-null-assertion": "off",
       "typescript/no-unsafe-call": "off",
       "typescript/no-unsafe-return": "off",
       "typescript/no-unsafe-type-assertion": "off",
