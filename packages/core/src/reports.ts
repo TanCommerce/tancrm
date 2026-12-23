@@ -11,7 +11,7 @@ export const growthReportInput = z
   .strictObject({ start: z.iso.date(), end: z.iso.date() })
   .refine(({ start, end }) => {
     const span = Date.parse(end) - Date.parse(start);
-    return span > 0 && span <= 3660 * 86400000;
+    return span > 0 && span <= 3660 * 86_400_000;
   });
 export const valueReportInput = z.strictObject({
   offset: z.int().min(0).max(1_000_000).default(0),
@@ -48,7 +48,7 @@ async function siteRows(tx: StorageOps, collection: string, site: string) {
       limit: 1000,
     });
     rows.push(...page.items);
-    if (rows.length > 10000) {
+    if (rows.length > 10_000) {
       throw new CmsError("Report exceeds the supported record limit.", "CONFLICT");
     }
     if (page.items.length < 1000) {

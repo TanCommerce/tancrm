@@ -45,7 +45,7 @@ it("replays creation safely and rejects conflicting or stale changes", async () 
       content: "Scope of work",
       notes: "",
       currency: "USD",
-      valueMinor: 50000,
+      valueMinor: 50_000,
       state: "active" as const,
     },
   };

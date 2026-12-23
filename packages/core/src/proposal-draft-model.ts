@@ -3,7 +3,7 @@ import { privateSystemCollection } from "./incoming-model.ts";
 import { invoiceCalculationInput } from "./invoice-calculation.ts";
 
 const title = z.string().trim().min(1).max(200);
-const content = z.string().trim().min(1).max(12000);
+const content = z.string().trim().min(1).max(12_000);
 const templateReference = z.strictObject({ id: z.uuid(), revision: z.int().positive() });
 export const proposalDraftInput = z.union([
   z

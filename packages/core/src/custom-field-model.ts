@@ -93,7 +93,7 @@ export const customFieldValueSchema = z
     addressSlot: z.enum(["primary", "secondary"]).optional(),
     fieldKey: key,
     value: z.union([
-      z.string().refine((s) => new TextEncoder().encode(s).length <= 32768),
+      z.string().refine((s) => new TextEncoder().encode(s).length <= 32_768),
       z.int().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
       z
         .array(utf8(128))

@@ -14,7 +14,7 @@ function validate(type: CustomFieldDefinition["type"], value: unknown, options?:
 }
 it("validates each descriptive field type using the configured constraints", () => {
   expect(validate("text", "hello")).toBe("hello");
-  expect(validate("textarea", "x".repeat(32768))).toHaveLength(32768);
+  expect(validate("textarea", "x".repeat(32_768))).toHaveLength(32_768);
   expect(validate("date", "2024-02-29")).toBe("2024-02-29");
   expect(validate("tel", " +123 ")).toBe("+123");
   expect(validate("email", " A@EXAMPLE.TEST ")).toBe("a@example.test");
@@ -26,7 +26,7 @@ it("validates each descriptive field type using the configured constraints", () 
   expect(validate("checkbox", ["two"], ["one", "two"])).toEqual(["two"]);
   for (const [type, value, options] of [
     ["text", "é".repeat(2049)],
-    ["textarea", "x".repeat(32769)],
+    ["textarea", "x".repeat(32_769)],
     ["date", "2023-02-29"],
     ["tel", "x".repeat(65)],
     ["email", "invalid"],
@@ -462,7 +462,7 @@ it("keeps field values out of generic reads, events, revisions, audit and public
     expect(JSON.stringify(await storage.listAudit())).not.toContain(secret);
     expect(JSON.stringify(events)).not.toContain(secret);
     expect(
-      JSON.stringify(await storage.claimEvents?.(new Date(Date.now() + 60000).toISOString(), 100)),
+      JSON.stringify(await storage.claimEvents?.(new Date(Date.now() + 60_000).toISOString(), 100)),
     ).not.toContain(secret);
     expect(JSON.stringify(await exportPublicCmsContent([]))).not.toContain(secret);
   } finally {

@@ -42,7 +42,7 @@ test("edits private fields on proposals, invoices and receipts", async ({ page, 
   });
   const pricing = {
     currency: "USD",
-    lines: [{ label: "Design", kind: "item", quantity: "1", unitMinor: 10000, taxBps: 0 }],
+    lines: [{ label: "Design", kind: "item", quantity: "1", unitMinor: 10_000, taxBps: 0 }],
   };
   const quote = await call("SaveProposalDraft", {
     key: crypto.randomUUID(),

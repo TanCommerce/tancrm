@@ -25,8 +25,8 @@ const values = z.object({ items: z.array(value), hasMore: z.boolean() });
 const date = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 export function CRMReports({ onClose, onDenied }: { onClose: () => void; onDenied: () => void }) {
-  const [start, setStart] = useState(() => date(Date.now() - 30 * 86400000));
-  const [end, setEnd] = useState(() => date(Date.now() + 86400000));
+  const [start, setStart] = useState(() => date(Date.now() - 30 * 86_400_000));
+  const [end, setEnd] = useState(() => date(Date.now() + 86_400_000));
   const [report, setReport] = useState<z.infer<typeof growth>>();
   const [items, setItems] = useState<Array<z.infer<typeof value>>>([]);
   const [more, setMore] = useState(false);

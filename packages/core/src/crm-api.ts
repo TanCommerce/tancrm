@@ -57,7 +57,7 @@ async function json(request: Request) {
     throw new SyntaxError();
   }
   const length = request.headers.get("content-length");
-  if (length && (!/^\d+$/.test(length) || Number(length) > 32768)) {
+  if (length && (!/^\d+$/.test(length) || Number(length) > 32_768)) {
     throw new SyntaxError();
   }
   const reader = request.body.getReader(),
@@ -69,7 +69,7 @@ async function json(request: Request) {
       break;
     }
     size += part.value.byteLength;
-    if (size > 32768) {
+    if (size > 32_768) {
       await reader.cancel();
       throw new SyntaxError();
     }

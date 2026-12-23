@@ -122,7 +122,7 @@ export async function initializeProposalTemplate(site: string, actor: string) {
       content: "Project scope\nDescribe the deliverables, milestones and acceptance criteria.",
       notes: "",
       currency: "USD",
-      valueMinor: 50000,
+      valueMinor: 50_000,
       state: "active",
     });
   });

@@ -23,7 +23,7 @@ const body = z
   .string()
   .trim()
   .min(1)
-  .refine((value) => new TextEncoder().encode(value).byteLength <= 32768);
+  .refine((value) => new TextEncoder().encode(value).byteLength <= 32_768);
 export const contactMailInput = z.strictObject({
   contactId: z.uuid(),
   contactRevision: z.int().positive(),

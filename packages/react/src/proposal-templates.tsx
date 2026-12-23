@@ -170,7 +170,7 @@ export function ProposalTemplates({
             Proposal content
             <textarea
               value={draft.content}
-              maxLength={12000}
+              maxLength={12_000}
               onChange={(e) => setDraft({ ...draft, content: e.target.value })}
             />
           </label>

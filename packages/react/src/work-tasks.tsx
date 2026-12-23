@@ -467,7 +467,7 @@ function TaskReminders({
 }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Array<z.infer<typeof reminder>>>([]);
-  const [due, setDue] = useState(() => local(new Date(Date.parse(task.startsAt) - 15 * 60000)));
+  const [due, setDue] = useState(() => local(new Date(Date.parse(task.startsAt) - 15 * 60_000)));
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

@@ -30,7 +30,7 @@ export const subscriberDataCollections = [
 export const subscriberQuery = z.strictObject({
   purpose: normalizedIdentifierSchema,
   segmentId: z.uuid().optional(),
-  offset: z.int().min(0).max(10000).default(0),
+  offset: z.int().min(0).max(10_000).default(0),
   limit: z.int().min(1).max(100).default(25),
 });
 export const subscriberExport = subscriberQuery.pick({ purpose: true, segmentId: true });
@@ -88,7 +88,7 @@ async function evaluate(tx: StorageOps, site: string, input: z.output<typeof sub
       if (!page.hasMore) {
         break;
       }
-      if (members.size >= 10000) {
+      if (members.size >= 10_000) {
         throw new CmsError("Subscriber segment exceeds the supported limit.", "CONFLICT");
       }
     }
@@ -117,7 +117,7 @@ async function evaluate(tx: StorageOps, site: string, input: z.output<typeof sub
       grouped.set(event.contactId, prior);
     }
     count += page.items.length;
-    if (count > 10000) {
+    if (count > 10_000) {
       throw new CmsError("Subscriber history exceeds the supported limit.", "CONFLICT");
     }
     if (page.items.length < 1000) {

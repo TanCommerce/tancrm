@@ -270,4 +270,4 @@ it("restores the empty host snapshot after an interrupted import and store activ
     await closeStore();
     await rm(root, { recursive: true, force: true });
   }
-}, 60000);
+}, 60_000);

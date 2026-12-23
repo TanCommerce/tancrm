@@ -127,7 +127,7 @@ async function rows(tx: StorageOps, collection: string, where: Array<[string, st
       limit: 1000,
     });
     result.push(...page.items);
-    if (result.length > 10000) {
+    if (result.length > 10_000) {
       throw new CmsError("CSV source exceeds the supported limit.", "CONFLICT");
     }
     if (page.items.length < 1000) {

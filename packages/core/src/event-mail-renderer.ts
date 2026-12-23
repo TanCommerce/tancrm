@@ -59,7 +59,7 @@ export function eventMailFields(event: MailEvent): ReadonlyArray<string> {
 }
 export const eventTemplateSchema = z.strictObject({
   subject: z.string().trim().min(1).max(200),
-  body: z.string().trim().min(1).max(32768),
+  body: z.string().trim().min(1).max(32_768),
 });
 export function defaultEventMailTemplate(event: MailEvent) {
   const { subject, body } = events[mailEventSchema.parse(event)];

@@ -25,7 +25,7 @@ it("registers proposals as private system records", () => {
 
 const pricing = {
   currency: "USD",
-  lines: [{ label: "Design", kind: "item", quantity: "1.5", unitMinor: 10000, taxBps: 1000 }],
+  lines: [{ label: "Design", kind: "item", quantity: "1.5", unitMinor: 10_000, taxBps: 1000 }],
 };
 
 it("copies a selected template revision and calculates private draft totals", async () => {
@@ -51,7 +51,7 @@ it("copies a selected template revision and calculates private draft totals", as
     state: "draft",
     title: template.template.title,
     content: template.template.content,
-    total: { totalMinor: 16500 },
+    total: { totalMinor: 16_500 },
   });
   expect(await saveProposalDraft("site-a", "staff", input)).toEqual(draft);
   await saveProposalTemplate("site-a", "staff", {

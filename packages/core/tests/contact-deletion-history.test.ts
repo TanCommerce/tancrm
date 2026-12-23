@@ -209,7 +209,7 @@ it("keeps deletion and tombstone data private across generic CMS surfaces", asyn
     expect(JSON.stringify(events)).not.toContain(email);
     expect(JSON.stringify(await storage.listAudit())).not.toContain(email);
     expect(
-      JSON.stringify(await storage.claimEvents?.(new Date(Date.now() + 60000).toISOString(), 100)),
+      JSON.stringify(await storage.claimEvents?.(new Date(Date.now() + 60_000).toISOString(), 100)),
     ).not.toContain(email);
   } finally {
     unsubscribe();

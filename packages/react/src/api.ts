@@ -191,7 +191,7 @@ export async function post<T>(
     mode: "same-origin",
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(20_000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });

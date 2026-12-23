@@ -358,7 +358,7 @@ export function ProposalDrafts({
               <textarea
                 value={content}
                 required
-                maxLength={12000}
+                maxLength={12_000}
                 onChange={(e) => setContent(e.target.value)}
               />
             </label>

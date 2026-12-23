@@ -22,7 +22,7 @@ export async function fetchReleasedArchives(manifest, fetcher = fetch) {
     ) {
       throw new Error("Invalid candidate package metadata.");
     }
-    const options = () => ({ redirect: "error", signal: AbortSignal.timeout(30000) });
+    const options = () => ({ redirect: "error", signal: AbortSignal.timeout(30_000) });
     const metadataUrl =
       registry + "/" + encodeURIComponent(entry.name) + "/" + encodeURIComponent(entry.version);
     const response = await fetcher(metadataUrl, options());

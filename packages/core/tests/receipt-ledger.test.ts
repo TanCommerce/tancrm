@@ -28,7 +28,7 @@ async function setup() {
     contactId: contact.id,
     pricing: {
       currency: "USD",
-      lines: [{ label: "Design", kind: "item", quantity: "1", unitMinor: 10000, taxBps: 0 }],
+      lines: [{ label: "Design", kind: "item", quantity: "1", unitMinor: 10_000, taxBps: 0 }],
     },
   });
   const input = {
@@ -54,7 +54,7 @@ it("deduplicates receipts, counts only settlement and reconciles partial reversa
   expect(replay).toEqual(receipt);
   expect((await getInvoiceLedger("site-a", invoice.id)).balance).toMatchObject({
     appliedMinor: 0,
-    outstandingMinor: 10000,
+    outstandingMinor: 10_000,
   });
   const settled = await changeReceiptStatus("site-a", "staff", {
     id: receipt.id,
@@ -113,7 +113,7 @@ it("rejects foreign, conflicting, invalid and mixed-currency records", async () 
     changeReceiptStatus("site-a", "staff", { id: receipt.id, revision: 2, status: "settled" }),
   ).rejects.toThrow();
   await expect(getInvoiceLedger("site-b", invoice.id)).rejects.toThrow();
-  expect((await getInvoiceLedger("site-a", invoice.id)).balance.outstandingMinor).toBe(10000);
+  expect((await getInvoiceLedger("site-a", invoice.id)).balance.outstandingMinor).toBe(10_000);
 });
 it("requires both staff grants for ledger writes", async () => {
   const { input } = await setup();
@@ -140,7 +140,7 @@ it("retains fees after a full refund and prints separate currency statements", a
   });
   expect((await getInvoiceLedger("site-a", invoice.id)).balance).toMatchObject({
     appliedMinor: 0,
-    outstandingMinor: 10000,
+    outstandingMinor: 10_000,
     netMinor: -100,
   });
   const { getContactStatement } = await import("../src/receipt-ledger.ts");

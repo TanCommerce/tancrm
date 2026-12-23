@@ -343,7 +343,7 @@ const sendSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("failed"), retryable: z.boolean() }),
 ]);
 const key = (id: string) => "tancrm:contact-mail:" + id;
-const signal = () => AbortSignal.timeout(10000);
+const signal = () => AbortSignal.timeout(10_000);
 async function result<T>(fn: () => Promise<unknown>, schema: z.ZodType<T>) {
   try {
     return schema.parse(await fn());
@@ -469,7 +469,7 @@ export async function processContactMail(input: {
         attempts: doc.attempts + 1,
         updatedAt: now,
         ...(["retry", "uncertain"].includes(outcome.state ?? "")
-          ? { nextAttemptAt: new Date(Date.parse(now) + 60000).toISOString() }
+          ? { nextAttemptAt: new Date(Date.parse(now) + 60_000).toISOString() }
           : {}),
       });
     });

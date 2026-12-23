@@ -506,7 +506,7 @@ export async function listStoreOrders(site: string, id: string) {
       if (page.items.length < 100) {
         return result;
       }
-      if (result.length >= 10000) {
+      if (result.length >= 10_000) {
         throw conflict();
       }
     }

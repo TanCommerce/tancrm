@@ -334,7 +334,7 @@ export function Editor({
         id={id + "aliases"}
         value={aliases}
         readOnly={saving || stale}
-        maxLength={12750}
+        maxLength={12_750}
         onChange={(event) => setAliases(event.target.value)}
       />
       <CustomFieldControls editor={custom} disabled={saving || stale} />

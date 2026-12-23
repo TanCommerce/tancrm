@@ -73,7 +73,7 @@ export async function publishVerifiedCandidate(candidate, manifest) {
       encodeURIComponent(entry.name) +
       "/" +
       encodeURIComponent(entry.version);
-    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30000) });
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
     if (response.ok) {
       await fetchReleasedArchives({ schema: 2, packages: [entry] });
       console.log(entry.name + " already matches the selected archive.");

@@ -58,7 +58,7 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
           credentials: "same-origin",
           cache: "no-store",
           redirect: "error",
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(20_000),
         });
         if (!response.ok) {
           throw new Error("Unavailable");
@@ -91,7 +91,7 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
         credentials: "same-origin",
         redirect: "error",
         cache: "no-store",
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(20_000),
         headers: { "content-type": "application/json" },
         body: JSON.stringify(input),
       });

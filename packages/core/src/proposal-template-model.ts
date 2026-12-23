@@ -3,7 +3,7 @@ import { privateSystemCollection } from "./incoming-model.ts";
 
 export const proposalTemplate = z.strictObject({
   title: z.string().trim().min(1).max(200),
-  content: z.string().trim().min(1).max(12000),
+  content: z.string().trim().min(1).max(12_000),
   notes: z.string().trim().max(4000),
   currency: z
     .string()

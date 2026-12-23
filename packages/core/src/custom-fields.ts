@@ -104,7 +104,7 @@ export function validateCustomFieldValue(
   switch (field.type) {
     case "text":
     case "textarea":
-      if (typeof input !== "string" || !bytes(input, field.type === "text" ? 4096 : 32768)) {
+      if (typeof input !== "string" || !bytes(input, field.type === "text" ? 4096 : 32_768)) {
         break;
       }
       return input;

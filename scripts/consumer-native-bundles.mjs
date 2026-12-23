@@ -126,7 +126,7 @@ export async function verifyPackedNativeBundles({ post, requestOp, server, setGr
       donationKey: "bundle-donation",
       eventKey: "bundle-completed",
       currency: "USD",
-      amountMinor: 10000,
+      amountMinor: 10_000,
       refundedMinor: 0,
       status: "completed",
       occurredAt: "2025-01-01T00:00:00.000Z",
@@ -134,7 +134,7 @@ export async function verifyPackedNativeBundles({ post, requestOp, server, setGr
     const first = await post("tancrmRecordDonation", donation);
     assert.equal((await post("tancrmRecordDonation", donation)).id, first.id);
     assert.equal(
-      (await requestOp("tancrmRecordDonation", { ...donation, amountMinor: 20000 })).status,
+      (await requestOp("tancrmRecordDonation", { ...donation, amountMinor: 20_000 })).status,
       409,
     );
     const refund = {

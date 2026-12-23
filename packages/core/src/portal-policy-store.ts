@@ -59,7 +59,7 @@ export async function revokePortalGrantsInTransaction(
       limit: 1000,
     });
     grants.push(...page.items);
-    if (grants.length > 100000) {
+    if (grants.length > 100_000) {
       throw new CmsError("Portal grant limit exceeded.", "CONFLICT");
     }
     if (page.items.length < 1000) {

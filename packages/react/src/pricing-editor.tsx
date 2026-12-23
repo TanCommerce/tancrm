@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const discount = z.discriminatedUnion("type", [
   z.object({ type: z.literal("fixed"), minor: z.int().nonnegative() }),
-  z.object({ type: z.literal("percent"), bps: z.int().min(0).max(10000) }),
+  z.object({ type: z.literal("percent"), bps: z.int().min(0).max(10_000) }),
 ]);
 export const pricing = z.object({
   currency: z.string(),
@@ -12,13 +12,13 @@ export const pricing = z.object({
       kind: z.enum(["item", "fee"]),
       quantity: z.string(),
       unitMinor: z.int().nonnegative(),
-      taxBps: z.int().min(0).max(10000),
+      taxBps: z.int().min(0).max(10_000),
       discount: discount.optional(),
     }),
   ),
   discount: discount.optional(),
   shipping: z
-    .object({ minor: z.int().nonnegative(), taxBps: z.int().min(0).max(10000) })
+    .object({ minor: z.int().nonnegative(), taxBps: z.int().min(0).max(10_000) })
     .optional(),
 });
 export const total = z.object({
@@ -76,7 +76,7 @@ function DiscountControl({
           <input
             type="number"
             min="0"
-            max={value.type === "percent" ? 10000 : undefined}
+            max={value.type === "percent" ? 10_000 : undefined}
             step="1"
             value={value.type === "fixed" ? value.minor : value.bps}
             onChange={(event) =>

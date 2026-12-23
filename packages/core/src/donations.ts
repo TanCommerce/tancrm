@@ -214,7 +214,7 @@ export async function listDonationEvents(site: string, donationId: string) {
             .parse(r.doc),
         })),
       );
-      if (result.length > 10000) {
+      if (result.length > 10_000) {
         throw conflict();
       }
       if (page.items.length < 1000) {

@@ -144,7 +144,7 @@ export async function listTaskReminders(siteId: string, taskId: string) {
   });
 }
 const ready = new Set(["pending", "processing", "retry", "uncertain"]);
-const signal = () => AbortSignal.timeout(10000);
+const signal = () => AbortSignal.timeout(10_000);
 const lookupResult = z.discriminatedUnion("state", [
   z.object({ state: z.enum(["absent", "unknown"]) }),
   z.object({ state: z.enum(["accepted", "delivered"]), receipt: opaqueReferenceSchema(128) }),
@@ -272,7 +272,7 @@ async function dispatch(siteId: string, id: string, now: string, provider: TaskR
       ...rest,
       ...outcome,
       ...(["retry", "uncertain"].includes(outcome.state ?? "")
-        ? { nextAttemptAt: new Date(Date.parse(now) + 60000).toISOString() }
+        ? { nextAttemptAt: new Date(Date.parse(now) + 60_000).toISOString() }
         : {}),
       updatedAt: now,
     });

@@ -159,7 +159,7 @@ export function EventMailTemplates({
             Template body
             <textarea
               value={body}
-              maxLength={32768}
+              maxLength={32_768}
               disabled={!canWrite || busy}
               onChange={(event) => {
                 setBody(event.target.value);

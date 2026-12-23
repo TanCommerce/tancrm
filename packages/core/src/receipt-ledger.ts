@@ -85,7 +85,7 @@ async function rows(
       limit: 1000,
     });
     items.push(...page.items);
-    if (items.length > 10000) {
+    if (items.length > 10_000) {
       throw conflict();
     }
     if (page.items.length < 1000) {
@@ -425,7 +425,7 @@ export async function getContactStatement(site: string, contactId: string) {
         offset,
         limit: 1000,
       });
-      if (offset + result.items.length > 10000) {
+      if (offset + result.items.length > 10_000) {
         throw conflict();
       }
       for (const row of result.items) {

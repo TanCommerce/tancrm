@@ -246,7 +246,7 @@ export function ContactMail({
             Message{" "}
             <textarea
               required
-              maxLength={32768}
+              maxLength={32_768}
               value={body}
               disabled={Boolean(pending)}
               onChange={(event) => setBody(event.target.value)}
