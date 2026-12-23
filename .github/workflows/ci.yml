@@ -39,6 +39,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check, test, build and verify the packed consumers
         run: pnpm run ready
+      - name: Validate the accepted parity release gate
+        run: pnpm run parity:release-gate
       - name: Validate changeset metadata against the base
         if: github.event_name == 'pull_request'
         env:

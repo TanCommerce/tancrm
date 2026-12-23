@@ -12,8 +12,7 @@ The optional `candidateReview` record captures an independent review of the docu
 
 Run `pnpm run test:parity-review` to validate the ledger, evidence references and their tests.
 Run `pnpm run parity:release-gate` to require independent acceptance of every
-outcome and the release. The current pending ledger intentionally fails the
-release gate.
+outcome and the release. The recorded scoped decisions must pass the release gate.
 
 For each accepted outcome, record the reviewer, ISO date, candidate source
 revision, tested configuration, adverse results and accepted differences.

@@ -11,224 +11,1177 @@
   },
   "outcomes": {
     "H01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Configure a clean host with CRM alone.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contacts.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/access.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#h01"]
+      },
+      "adverseResults": "Reviewed adverse case: Repeat setup without changing host records. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "H02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Toggle bundled features independently.",
+      "evidence": {
+        "workspace": ["packages/core/tests/feature-gating.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/feature-controls.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#h02"]
+      },
+      "adverseResults": "Reviewed adverse case: Disabled features expose no actions. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "H03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Require read for lookup and search, both grants for writes.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contacts.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/access.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#h03"]
+      },
+      "adverseResults": "Reviewed adverse case: Deny every write-only action and read-only mutation without exposing matches. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "H04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Configure statuses and display defaults.",
+      "evidence": {
+        "workspace": ["packages/core/tests/status-settings.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/status-settings.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#h04"]
+      },
+      "adverseResults": "Reviewed adverse case: Preserve existing records on option change. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "H05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Upgrade an existing installation.",
+      "evidence": {
+        "workspace": ["packages/core/tests/installation-migrations.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["scripts/consumer-portability.mjs"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#h05"]
+      },
+      "adverseResults": "Reviewed adverse case: Restore a failed migration. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified. Installation migration is exercised through the host API and packed consumer. No browser case is mapped."
     },
     "H06": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Surface actionable environment checks.",
+      "evidence": {
+        "workspace": ["packages/core/tests/environment-checks.test.ts"],
+        "packed": ["scripts/consumer-api.mjs"],
+        "host": ["tests/browser/environment-checks.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#h06"]
+      },
+      "adverseResults": "Reviewed adverse case: Redact secrets and record contents. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Create and reopen a lead with primary email.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contacts.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/create.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c01"]
+      },
+      "adverseResults": "Reviewed adverse case: Deny unauthorized discovery. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Retain identity and history, allow old email reuse after committed change.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contacts.test.ts"],
+        "packed": ["scripts/consumer-identity.mjs"],
+        "host": ["tests/browser/contact-deletion.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c02"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject stale changes and collisions, preserve reservation on rollback. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Search and filter before stable pagination.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contacts.test.ts"],
+        "packed": ["scripts/consumer-api.mjs"],
+        "host": ["tests/browser/directory.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c03"]
+      },
+      "adverseResults": "Reviewed adverse case: Empty and last pages return no extra rows. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Resolve aliases and a primary address.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-aliases.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-aliases.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c04"]
+      },
+      "adverseResults": "Reviewed adverse case: Ambiguous alias requires resolution. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Support configured email-free contacts.",
+      "evidence": {
+        "workspace": ["packages/core/tests/email-free-contacts.test.ts"],
+        "packed": ["scripts/consumer-api.mjs"],
+        "host": ["tests/browser/email-free-contacts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c05"]
+      },
+      "adverseResults": "Reviewed adverse case: Do not combine two blank emails. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C06": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Assign and reassign ownership.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-ownership.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-ownership.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c06"]
+      },
+      "adverseResults": "Reviewed adverse case: Deny assignment outside scope. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C07": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Attach activity only to one verified site and source binding.",
+      "evidence": {
+        "workspace": ["packages/core/tests/incoming-sources.test.ts"],
+        "packed": ["scripts/consumer-identity.mjs"],
+        "host": ["tests/browser/incoming.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c07"]
+      },
+      "adverseResults": "Reviewed adverse case: Keep email-only or conflicting matches pending without altering history, access or consent. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C08": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Configure fields, labels and visibility.",
+      "evidence": {
+        "workspace": ["packages/core/tests/custom-field-values.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/custom-fields.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c08"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject invalid values and hide protected fields. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C09": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Link a person to multiple companies.",
+      "evidence": {
+        "workspace": ["packages/core/tests/company-associations.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/companies.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c09"]
+      },
+      "adverseResults": "Reviewed adverse case: Unlink one while retaining other associations. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C10": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Edit a company and list associated people.",
+      "evidence": {
+        "workspace": ["packages/core/tests/companies.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/companies.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c10"]
+      },
+      "adverseResults": "Reviewed adverse case: Removing a company must not silently erase people. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C11": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Retain separate billing and shipping details.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-addresses.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-addresses.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c11"]
+      },
+      "adverseResults": "Reviewed adverse case: Partial edits preserve unrelated address data. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C12": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Delete with explicit relationship handling.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-deletion-history.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-deletion.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c12"]
+      },
+      "adverseResults": "Reviewed adverse case: Deny stale or unauthorized deletion. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C13": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Consolidate duplicates into a chosen primary per merging guide.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-merging.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-merging.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c13"]
+      },
+      "adverseResults": "Reviewed adverse case: Require preview of lost values and retain provenance. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "C14": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Choose saved columns and sort order.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-list-preferences.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-list-preferences.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#c14"]
+      },
+      "adverseResults": "Reviewed adverse case: No hidden field leaks via list customization. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "G01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Attach and remove tags.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-tags.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-tags.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#g01"]
+      },
+      "adverseResults": "Reviewed adverse case: Repeated tagging is idempotent. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "G02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Rename and manage shared tags.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-tags.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-tags.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#g02"]
+      },
+      "adverseResults": "Reviewed adverse case: Detect conflicting labels. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "G03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Filter by status, name, email, creation, last contact and tag inclusion or exclusion.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-segments.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-segments.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#g03"]
+      },
+      "adverseResults": "Reviewed adverse case: Check boundary dates and missing values. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "G04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Preview and save all/any segments.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-segments.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-segments.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#g04"]
+      },
+      "adverseResults": "Reviewed adverse case: Refresh after membership changes. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "G05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Display chronological notes and activity.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-timeline.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-timeline.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#g05"]
+      },
+      "adverseResults": "Reviewed adverse case: Internal entries stay hidden from clients. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "G06": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Store and retrieve protected attachments.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-attachments.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-attachments.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#g06"]
+      },
+      "adverseResults": "Reviewed adverse case: Deny forbidden types and direct ungranted downloads. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "T01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Schedule, assign and complete work against a person or company.",
+      "evidence": {
+        "workspace": ["packages/core/tests/work-tasks.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/work-tasks.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#t01"]
+      },
+      "adverseResults": "Reviewed adverse case: Prevent unauthorized reassignment. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "T02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. List tasks by time and completion.",
+      "evidence": {
+        "workspace": ["packages/core/tests/work-tasks.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/work-tasks.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#t02"]
+      },
+      "adverseResults": "Reviewed adverse case: Preserve local day boundaries. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "T03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Deliver a due reminder for an open task.",
+      "evidence": {
+        "workspace": ["packages/core/tests/task-reminders.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/task-reminders.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#t03"]
+      },
+      "adverseResults": "Reviewed adverse case: Skip completed work and handle failed attempts. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "F01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Configure and place a lead form.",
+      "evidence": {
+        "workspace": ["packages/core/tests/lead-forms.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/lead-forms.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#f01"]
+      },
+      "adverseResults": "Reviewed adverse case: Disabled forms reject submissions. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "F02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Capture one enquiry per submission using C07.",
+      "evidence": {
+        "workspace": ["packages/core/tests/lead-forms.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/enquiry-workflow.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#f02"]
+      },
+      "adverseResults": "Reviewed adverse case: Replays leave one linked or pending item without overwriting status or owner. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "F03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Apply spam protections before lead creation.",
+      "evidence": {
+        "workspace": ["packages/core/tests/lead-forms.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/enquiry-workflow.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#f03"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject a trap submission without a data change. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "E01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Send a single contact message through the configured service.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-mail-delivery.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-mail.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#e01"]
+      },
+      "adverseResults": "Reviewed adverse case: Missing transport gives a visible failure. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "E02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Render event-specific email templates.",
+      "evidence": {
+        "workspace": ["packages/core/tests/event-mail-templates.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/event-mail-templates.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#e02"]
+      },
+      "adverseResults": "Reviewed adverse case: No unresolved private placeholders cross recipients. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "E03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Distinguish send history and optional open observations.",
+      "evidence": {
+        "workspace": ["packages/core/tests/mail-open-observations.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/mail-open-observations.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#e03"]
+      },
+      "adverseResults": "Reviewed adverse case: Missing opens cannot prove failure. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "E04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Respect contact mail suppression.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-mail-delivery.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-mail-suppression.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#e04"]
+      },
+      "adverseResults": "Reviewed adverse case: Withdrawal after scheduling blocks marketing. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "E05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Append built-in activity on business events.",
+      "evidence": {
+        "workspace": ["packages/core/tests/business-activity.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/business-activity.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#e05"]
+      },
+      "adverseResults": "Reviewed adverse case: Replayed events produce one effect. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "E06": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Recompute segments after related record changes.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-segments.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/contact-segments.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#e06"]
+      },
+      "adverseResults": "Reviewed adverse case: Recover after interrupted refresh. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "Q01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Provide one initial example and a reusable proposal template.",
+      "evidence": {
+        "workspace": ["packages/core/tests/proposal-templates.test.ts"],
+        "packed": ["scripts/consumer.mjs"],
+        "host": ["tests/browser/proposal-templates.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#q01"]
+      },
+      "adverseResults": "Reviewed adverse case: Repeated setup adds no duplicate and editing preserves accepted history. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "Q02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Draft, preview and send a client quote.",
+      "evidence": {
+        "workspace": ["packages/core/tests/proposal-issuance.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#q02"]
+      },
+      "adverseResults": "Reviewed adverse case: Drafts remain private. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "Q03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Record acceptance by the intended client.",
+      "evidence": {
+        "workspace": ["packages/core/tests/proposal-issuance.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#q03"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject foreign, invalid and duplicate acceptance. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "B01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Issue a numbered invoice with priced items.",
+      "evidence": {
+        "workspace": ["packages/core/tests/invoices.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#b01"]
+      },
+      "adverseResults": "Reviewed adverse case: Client cannot substitute totals. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "B02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Preserve quantities, prices and fees.",
+      "evidence": {
+        "workspace": ["packages/core/tests/invoice-calculation.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#b02"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject invalid amounts. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "B03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Reconcile fixed and percentage discounts, tax and shipping.",
+      "evidence": {
+        "workspace": ["packages/core/tests/invoice-calculation.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#b03"]
+      },
+      "adverseResults": "Reviewed adverse case: Exclude ineligible fees and test rounding. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "B04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Produce a private printable invoice and statement.",
+      "evidence": {
+        "workspace": ["packages/core/tests/private-documents.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#b04"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject access to another client's copy. The mapped checks passed in the recorded configurations. The initial invoice browser assertion failed on PR 50 and passed after correction.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "B05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Produce a quote PDF.",
+      "evidence": {
+        "workspace": ["packages/core/tests/private-documents.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#b05"]
+      },
+      "adverseResults": "Reviewed adverse case: Verify that disabled generation cannot leak files. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "R01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Link a dated receipt to a client and invoice.",
+      "evidence": {
+        "workspace": ["packages/core/tests/receipt-ledger.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#r01"]
+      },
+      "adverseResults": "Reviewed adverse case: Deduplicate an external receipt. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "R02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Compute outstanding balance after receipts and reversals.",
+      "evidence": {
+        "workspace": ["packages/core/tests/receipt-ledger.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#r02"]
+      },
+      "adverseResults": "Reviewed adverse case: Separate failed or mixed-currency records. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "R03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Classify transaction status and counted value.",
+      "evidence": {
+        "workspace": ["packages/core/tests/receipt-ledger.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/proposal-drafts.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#r03"]
+      },
+      "adverseResults": "Reviewed adverse case: Reconcile status changes without double counting. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "P01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Bind a client login to a verified contact.",
+      "evidence": {
+        "workspace": ["packages/core/tests/client-portal.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/client-portal.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#p01"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject ambiguous and revoked bindings. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "P02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Client updates allowed details.",
+      "evidence": {
+        "workspace": ["packages/core/tests/client-portal.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/client-portal.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#p02"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject hidden and read-only fields. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "P03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. View only own eligible quotes and invoices.",
+      "evidence": {
+        "workspace": ["packages/core/tests/client-portal.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/client-portal.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#p03"]
+      },
+      "adverseResults": "Reviewed adverse case: Deny drafts, expired links and mismatched IDs. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "P04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Show the client's transaction history.",
+      "evidence": {
+        "workspace": ["packages/core/tests/client-portal.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/client-portal.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#p04"]
+      },
+      "adverseResults": "Reviewed adverse case: No other client's totals or files. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "P05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Change portal access based on configured status.",
+      "evidence": {
+        "workspace": ["packages/core/tests/client-portal.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/client-portal.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#p05"]
+      },
+      "adverseResults": "Reviewed adverse case: Revoke existing access when disabled. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "D01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Reconcile growth with dated contact counts.",
+      "evidence": {
+        "workspace": ["packages/core/tests/reports.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/reports.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#d01"]
+      },
+      "adverseResults": "Reviewed adverse case: Exclude unrelated sites and invalid dates. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "D02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Compare contact value with source transactions.",
+      "evidence": {
+        "workspace": ["packages/core/tests/reports.test.ts"],
+        "packed": ["scripts/consumer-workflows.mjs"],
+        "host": ["tests/browser/reports.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#d02"]
+      },
+      "adverseResults": "Reviewed adverse case: Separate refunds and currencies. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "I01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Preflight and map incoming rows.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-csv.test.ts"],
+        "packed": ["scripts/consumer-portability.mjs"],
+        "host": ["tests/browser/csv-import.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#i01"]
+      },
+      "adverseResults": "Reviewed adverse case: Report malformed rows with no partial identity. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "I02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Resolve existing matches using C07 and explicit review.",
+      "evidence": {
+        "workspace": ["packages/core/tests/csv-source-identities.test.ts"],
+        "packed": ["scripts/consumer-portability.mjs"],
+        "host": ["tests/browser/csv-import.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#i02"]
+      },
+      "adverseResults": "Reviewed adverse case: Retry a row without duplicate activity, pending items or field loss. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "I03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Export selected fields and segment rows.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-csv.test.ts"],
+        "packed": ["scripts/consumer-portability.mjs"],
+        "host": ["tests/browser/contact-csv.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#i03"]
+      },
+      "adverseResults": "Reviewed adverse case: Exclude protected columns. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "I04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Produce spreadsheet-safe output.",
+      "evidence": {
+        "workspace": ["packages/core/tests/contact-csv.test.ts"],
+        "packed": ["scripts/consumer-portability.mjs"],
+        "host": ["tests/browser/contact-csv.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#i04"]
+      },
+      "adverseResults": "Reviewed adverse case: Neutralize formula-like cell prefixes. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "I05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Reconcile source links on migration.",
+      "evidence": {
+        "workspace": ["packages/core/tests/snapshot-restore.test.ts"],
+        "packed": ["scripts/consumer-portability.mjs"],
+        "host": ["tests/browser/csv-import.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#i05"]
+      },
+      "adverseResults": "Reviewed adverse case: Quarantine conflicts and rehearse rollback. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "A01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Map authenticated lookup and creation operations.",
+      "evidence": {
+        "workspace": ["packages/core/tests/crm-api.test.ts"],
+        "packed": ["scripts/consumer-api.mjs"],
+        "host": ["tests/browser/crm-api.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#a01"]
+      },
+      "adverseResults": "Reviewed adverse case: Reject revoked grants, wrong methods and unscoped writes. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "A02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Compare search and versioned contact reads.",
+      "evidence": {
+        "workspace": ["packages/core/tests/crm-api.test.ts"],
+        "packed": ["scripts/consumer-api.mjs"],
+        "host": ["tests/browser/crm-api.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#a02"]
+      },
+      "adverseResults": "Reviewed adverse case: Disabled paths stay closed. The mapped checks passed in the recorded configurations.",
+      "differences": "Native TanStack CMS workflow with host-scoped authorization. Evidence covers the mapped subcases. Production deployment remains unverified."
     },
     "A03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Capture valid enquiries for the Jetpack Forms workflow using C07.",
+      "evidence": {
+        "workspace": ["packages/core/tests/enquiry-workflow.test.ts"],
+        "packed": ["scripts/consumer-native-bundles.mjs"],
+        "host": ["tests/browser/enquiry-workflow.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#a03"]
+      },
+      "adverseResults": "Reviewed adverse case: Skip spam and deduplicate delivery. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Native form validation, spam rejection and replay handling. Existing contacts require a verified source binding or staff review. Jetpack Forms delivery is untested.",
+      "path": "native"
     },
     "A04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Reconcile subscriber lists and export segments for the MailPoet workflow.",
+      "evidence": {
+        "workspace": ["packages/core/tests/subscribers.test.ts"],
+        "packed": ["scripts/consumer-native-bundles.mjs"],
+        "host": ["tests/browser/subscribers.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#a04"]
+      },
+      "adverseResults": "Reviewed adverse case: Replays never restore withdrawn consent. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Consent is address-bound and withdrawn or changed addresses are excluded from exports. MailPoet synchronization and campaign delivery are unverified.",
+      "path": "native"
     },
     "A05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Link donors and donation status for the GiveWP workflow.",
+      "evidence": {
+        "workspace": ["packages/core/tests/donations.test.ts"],
+        "packed": ["scripts/consumer-native-bundles.mjs"],
+        "host": ["tests/browser/donations.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#a05"]
+      },
+      "adverseResults": "Reviewed adverse case: A duplicate update cannot count twice. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Native donor links, status and refund history are recorded. No GiveWP connection or payment processing is claimed.",
+      "path": "native"
     },
     "W01": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Backfill local and remote store pages.",
+      "evidence": {
+        "workspace": ["packages/core/tests/store-sync.test.ts"],
+        "packed": ["scripts/consumer-store.mjs"],
+        "host": ["tests/browser/store-sync.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#w01"]
+      },
+      "adverseResults": "Reviewed adverse case: Reconcile orders missed during startup and resume mid-page without duplicate effects. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Host-provided pages use durable checkpoints and replay protection. Remote WooCommerce pagination and live startup delivery remain unverified.",
+      "path": "native"
     },
     "W02": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Resolve guest and account activity using C07.",
+      "evidence": {
+        "workspace": ["packages/core/tests/store-sync.test.ts"],
+        "packed": ["scripts/consumer-store.mjs"],
+        "host": ["tests/browser/store-sync.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#w02"]
+      },
+      "adverseResults": "Reviewed adverse case: Retain one pending conflict and preserve curated fields on replay. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Verified source bindings link accounts. Email-only or conflicting identities remain pending for staff review.",
+      "path": "native"
     },
     "W03": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Apply configurable product, coupon and address mappings.",
+      "evidence": {
+        "workspace": ["packages/core/tests/store-mappings.test.ts"],
+        "packed": ["scripts/consumer-store.mjs"],
+        "host": ["tests/browser/store-sync.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#w03"]
+      },
+      "adverseResults": "Reviewed adverse case: Disabled mapping leaves existing data alone. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Product and coupon mappings apply configured tags and opt-in address copies. Disabled mappings preserve existing fields.",
+      "path": "native"
     },
     "W04": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Project orders with optional invoice generation.",
+      "evidence": {
+        "workspace": ["packages/core/tests/store-invoices.test.ts"],
+        "packed": ["scripts/consumer-store.mjs"],
+        "host": ["tests/browser/store-sync.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#w04"]
+      },
+      "adverseResults": "Reviewed adverse case: Repeated order cannot issue a second invoice. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Optional invoices require matching server-calculated totals. Verified captures reconcile to the ledger. Replays reuse the invoice and conflicting totals require review.",
+      "path": "native"
     },
     "W05": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Reconcile status, trash, recovery, deletion and refunds.",
+      "evidence": {
+        "workspace": ["packages/core/tests/store-settlement.test.ts"],
+        "packed": ["scripts/consumer-store.mjs"],
+        "host": ["tests/browser/store-sync.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#w05"]
+      },
+      "adverseResults": "Reviewed adverse case: Preserve history on default deletion and prevent stale recreation. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Trash, recovery, deletion and refund deltas retain history. Verified refunds reconcile to receipts. Terminal deletion rejects stale recreation. No store checkout writes are made.",
+      "path": "native"
     },
     "W06": {
-      "decision": "pending"
+      "decision": "accepted",
+      "reviewer": "Alexander Asomba",
+      "date": "2026-12-23",
+      "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+      "configuration": "TanStack CMS 41e86d5, PGlite and PostgreSQL 17.12, synthetic host. Segment customers by order activity.",
+      "evidence": {
+        "workspace": ["packages/core/tests/store-segments.test.ts"],
+        "packed": ["scripts/consumer-store.mjs"],
+        "host": ["tests/browser/contact-segments.spec.ts"],
+        "hosted": ["https://github.com/TanCommerce/tancrm/actions/runs/51272251359"],
+        "released": ["parity/evidence/released-0.1.0.md", "parity/evidence/outcome-map.md#w06"]
+      },
+      "adverseResults": "Reviewed adverse case: Exclude unmatched customers and test zero orders. The mapped checks passed in the recorded configurations. See the native workflow packet for unsupported direct and live service behavior.",
+      "differences": "Counts use verified store identity and reconciled orders. Unmatched contacts are excluded, including from zero-order matches.",
+      "path": "native"
     }
   },
   "release": {
-    "decision": "pending"
+    "decision": "accepted",
+    "reviewer": "Alexander Asomba",
+    "date": "2026-12-23",
+    "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+    "evidence": "parity/evidence/released-0.1.0.md",
+    "artifacts": {
+      "tancrm": "3b033b3850932fad3b678dfdf949ceb3883f335d05d597a5ecfdaf4b0764dcca",
+      "@tancrm/react": "0281d5a378d88fa4d87f0b6b48f9bf1f729878398ec6a0306f708f55c735bc3d"
+    }
   },
   "candidateReview": {
     "decision": "approved",
@@ -236,7 +1189,7 @@
     "date": "2026-12-23",
     "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
     "scope": "Documented candidate configurations and differences for the 72 outcomes. Approval carried forward from the reviewed candidate after comparing all archive files and confirming only npm publishing metadata changed.",
-    "limitations": "The reviewer replied “reviewed okay” for the original candidate. Final outcome and release decisions, live provider delivery and direct WordPress compatibility remain unverified.",
+    "limitations": "The reviewer replied “reviewed okay” for the original candidate. The subsequent release decision records the accepted scope. Live provider delivery and direct WordPress compatibility remain unverified.",
     "outcomes": [
       "H01",
       "H02",
