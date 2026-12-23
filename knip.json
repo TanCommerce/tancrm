@@ -16,7 +16,8 @@
       "ignoreDependencies": ["@tanstack/cms-api"]
     },
     "docs-site": {
-      "entry": ["src/main.tsx", "src/render.tsx"]
+      "entry": ["src/main.tsx", "src/render.tsx", "cloudflare.config.ts"],
+      "ignoreBinaries": ["cf"]
     },
     "tests/postgres": {},
     "tests/host": {

@@ -44,3 +44,4 @@ Thumbs.db
 /packages/starter/.tanstack/
 /packages/starter/src/routeTree.gen.ts
 /docs-site/.prerender/
+/docs-site/.cloudflare/
