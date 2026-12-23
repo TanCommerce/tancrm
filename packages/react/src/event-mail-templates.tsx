@@ -101,9 +101,9 @@ export function EventMailTemplates({
       );
       setItems((prior) => prior.map((item) => (item.event === saved.event ? saved : item)));
       setPreview(undefined);
-    } catch (cause) {
+    } catch (error_) {
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "The template changed. Reload before saving."
           : "The template could not be saved.",
       );

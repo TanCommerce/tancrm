@@ -142,11 +142,11 @@ export function WorkTasks({
       setEditing(undefined);
       setDraft({ title: "", description: "", start: "", end: "", assignee: "", clear: false });
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
-      if (cause instanceof RequestError && cause.status < 500) {
+      if (error_ instanceof RequestError && error_.status < 500) {
         setPending(undefined);
         setError("Task was rejected. Reload before editing.");
       } else {
@@ -196,8 +196,8 @@ export function WorkTasks({
             : {}),
       };
       void save(input);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Invalid task time.");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Invalid task time.");
     }
   }
   async function complete(task: Task) {
@@ -214,8 +214,8 @@ export function WorkTasks({
         onDenied,
       );
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Completion could not be confirmed. Reload tasks.");
       }
     } finally {
@@ -508,8 +508,8 @@ function TaskReminders({
         onDenied,
       );
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setError("Reminder could not be confirmed. Reload status before retrying.");

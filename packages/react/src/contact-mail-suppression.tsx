@@ -93,8 +93,8 @@ export function ContactMailSuppression({
         onDenied,
       );
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setError("The change could not be confirmed. Reload to check the current preference.");

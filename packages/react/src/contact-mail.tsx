@@ -105,14 +105,14 @@ export function ContactMail({
       setUseTemplate(false);
       setTemplateRevision(undefined);
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
-      if (cause instanceof RequestError && cause.status === 501) {
+      if (error_ instanceof RequestError && error_.status === 501) {
         setPending(undefined);
         setError("Mail service is unavailable. Contact an administrator.");
-      } else if (cause instanceof RequestError && cause.status < 500) {
+      } else if (error_ instanceof RequestError && error_.status < 500) {
         setPending(undefined);
         setError("Message was not queued. Check the contact, consent and mail configuration.");
       } else {

@@ -150,9 +150,9 @@ export function ProposalDrafts({
       setItems((prior) => [...prior.filter((p) => p.id !== saved.id), saved]);
       setEditing(false);
       setSelected(undefined);
-    } catch (cause) {
+    } catch (error_) {
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "The proposal or template changed. Reload before editing."
           : "Could not confirm the save. Retry the same draft or reload.",
       );

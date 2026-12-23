@@ -51,12 +51,12 @@ export function DeleteContact({
     try {
       await post("DeleteContact", { id: person.id, revision: person.revision }, result, onDenied);
       onDeleted();
-    } catch (failure) {
-      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setError(
-        failure instanceof RequestError && failure.reason === "STALE_REVISION"
+        error_ instanceof RequestError && error_.reason === "STALE_REVISION"
           ? "This contact changed. Reload before deleting."
           : "Deletion could not be confirmed. Reload the directory before trying again.",
       );

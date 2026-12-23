@@ -361,13 +361,13 @@ export function ContactCompanies({
       setAvailable(companies.items);
       setSelected("");
       setLoading(false);
-    } catch (cause) {
+    } catch (error_) {
       if (current !== request.current) {
         return;
       }
       setLoading(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "Company relationships changed. Reload the list before continuing."
           : "Unable to load company relationships.",
       );
@@ -399,8 +399,8 @@ export function ContactCompanies({
       await post("AssociateCompany", { contactId, companyId: selected }, association, deny);
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setBusy(false);
@@ -423,13 +423,13 @@ export function ContactCompanies({
       );
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setBusy(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "This relationship changed. Reload the list before unlinking it."
           : "Unable to unlink this company. Check the list before trying again.",
       );
@@ -566,13 +566,13 @@ export function CompanyContacts({
       setAvailable(contacts.items);
       setSelected("");
       setLoading(false);
-    } catch (cause) {
+    } catch (error_) {
       if (current !== request.current) {
         return;
       }
       setLoading(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "Company relationships changed. Reload the list before continuing."
           : "Unable to load associated people.",
       );
@@ -604,8 +604,8 @@ export function CompanyContacts({
       await post("AssociateCompany", { companyId, contactId: selected }, association, deny);
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setBusy(false);
@@ -628,13 +628,13 @@ export function CompanyContacts({
       );
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setBusy(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "This relationship changed. Reload the list before unlinking it."
           : "Unable to unlink this person. Check the list before trying again.",
       );

@@ -68,12 +68,12 @@ export function ContactTags({
       setLabel("");
       setEditing(undefined);
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "Tags changed or the label is already used. Reload before trying again."
           : "The result is uncertain. Reload tags before trying again.",
       );

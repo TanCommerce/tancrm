@@ -97,11 +97,11 @@ export function ContactAttachments({
       setPending(undefined);
       setSelected(undefined);
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
-      if (cause instanceof RequestError && cause.status < 500) {
+      if (error_ instanceof RequestError && error_.status < 500) {
         setPending(undefined);
         setError("Upload rejected. Check the file type and size.");
       } else {
@@ -150,8 +150,8 @@ export function ContactAttachments({
       link.download = result.filename;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Download failed. Reload attachments and try again.");
       }
     } finally {

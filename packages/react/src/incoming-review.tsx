@@ -124,8 +124,8 @@ export function IncomingReview({
         onDenied,
       );
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Decision could not be confirmed. Reload enquiries before retrying.");
       }
     } finally {

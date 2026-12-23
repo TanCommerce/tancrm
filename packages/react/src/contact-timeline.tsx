@@ -73,8 +73,8 @@ export function ContactTimeline({
         ...result.items.filter((item) => !prior.some((old) => old.id === item.id)),
       ]);
       setHasMore(result.hasMore);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Could not load more activity. Reload the timeline.");
       }
     } finally {
@@ -93,11 +93,11 @@ export function ContactTimeline({
       setPending(undefined);
       setBody("");
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
-      if (cause instanceof RequestError && cause.status < 500) {
+      if (error_ instanceof RequestError && error_.status < 500) {
         setPending(undefined);
         setError("The note was rejected. Reload the timeline before editing.");
         return;

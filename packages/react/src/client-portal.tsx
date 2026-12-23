@@ -104,9 +104,9 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
           setPerson(p);
         }
       })
-      .catch((cause: unknown) => {
+      .catch((error_: unknown) => {
         if (active) {
-          fail(cause);
+          fail(error_);
         }
       });
     return () => {
@@ -137,8 +137,8 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
       }
       setTab(next);
       setDraft(undefined);
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }
@@ -158,8 +158,8 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
       );
       setPerson(updated);
       setDraft(undefined);
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }
@@ -174,8 +174,8 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
         proposal,
       );
       setQuotes((prior) => prior.map((q) => (q.id === updated.id ? updated : q)));
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }
@@ -185,8 +185,8 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
     setError("");
     try {
       setHistory(await request(endpoint, { action: "transactions", id }, transactions));
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }

@@ -119,9 +119,9 @@ export function ProposalTemplates({
           onDenied,
         ),
       );
-    } catch (cause) {
+    } catch (error_) {
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "This template changed. Reload before editing."
           : "The save may be uncertain. Retry the same changes or reload.",
       );

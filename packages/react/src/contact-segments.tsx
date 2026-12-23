@@ -178,8 +178,8 @@ export function ContactSegments({
           );
       setResult(next);
       setResultOffset(offset);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Preview failed. Check the conditions and available tags.");
       }
     } finally {
@@ -210,8 +210,8 @@ export function ContactSegments({
       );
       setSelected(next);
       setError("Segment saved.");
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Save failed or is uncertain. Reload saved segments before trying again.");
       }
     } finally {

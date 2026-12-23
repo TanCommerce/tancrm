@@ -235,11 +235,11 @@ function AddressSettingsEditor({
         onDenied,
       );
       onSaved();
-    } catch (failure) {
-      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403)) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
       }
-      if (failure instanceof RequestError && failure.reason === "STALE_REVISION") {
+      if (error_ instanceof RequestError && error_.reason === "STALE_REVISION") {
         setSaving(false);
         setStale(true);
         return;
