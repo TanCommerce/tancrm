@@ -4,7 +4,7 @@ The [outcome register](outcomes.md) and [native workflow packet](native-workflow
 
 ## Independent review
 
-For each required outcome, record the reviewer, date, baseline revision, tested configuration, evidence links, adverse results and accepted differences. Record a decision of accepted, rejected or pending. For bundled workflows identify the qualifying native or direct path. Keep direct compatibility unclaimed until the named service and version have been exercised.
+The [candidate review](reviews/0.1.0.md#candidate-review) records approval of the documented comparison. For each required outcome, record the reviewer, date, baseline revision, tested configuration, evidence links, adverse results and accepted differences. Record a decision of accepted, rejected or pending. For bundled workflows identify the qualifying native or direct path. Keep direct compatibility unclaimed until the named service and version have been exercised.
 
 ## Release candidate
 

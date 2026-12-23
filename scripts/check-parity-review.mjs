@@ -32,6 +32,24 @@ export function validateReview(review, ids, { requireRelease = false } = {}) {
     fail("Candidate version and source revision are required.");
   for (const name of packages)
     if (!sha256(candidate?.artifacts?.[name])) fail("Invalid candidate artifact " + name + ".");
+  const reviewRecord = review.candidateReview;
+  if (reviewRecord !== undefined) {
+    if (
+      reviewRecord.decision !== "approved" ||
+      !text(reviewRecord.reviewer) ||
+      !date(reviewRecord.date) ||
+      reviewRecord.sourceRevision !== candidate?.sourceRevision ||
+      !text(reviewRecord.scope) ||
+      !text(reviewRecord.limitations) ||
+      !Array.isArray(reviewRecord.outcomes) ||
+      reviewRecord.outcomes.length !== ids.length ||
+      new Set(reviewRecord.outcomes).size !== ids.length ||
+      ids.some((id) => !reviewRecord.outcomes.includes(id))
+    )
+      fail(
+        "Candidate review must identify the reviewer, scope, limitations and all candidate outcomes.",
+      );
+  }
   const outcomes = review.outcomes;
   if (!outcomes || typeof outcomes !== "object" || Array.isArray(outcomes))
     return [...errors, "Invalid outcomes."];

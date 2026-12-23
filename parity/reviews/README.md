@@ -8,6 +8,8 @@ Use the [outcome evidence map](../evidence/outcome-map.md) to locate specific te
 
 The [selected candidate](../candidates/0.1.0-verification-8.md) identifies the publishable archives for this ledger. Record released evidence only after verifying the published artifacts.
 
+The optional `candidateReview` record captures an independent review of the documented candidate scope. It does not satisfy the final outcome or release gates. Update the record when the candidate revision changes.
+
 Run `pnpm run test:parity-review` to validate the ledger, evidence references and their tests.
 Run `pnpm run parity:release-gate` to require independent acceptance of every
 outcome and the release. The current pending ledger intentionally fails the
