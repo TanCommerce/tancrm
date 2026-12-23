@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom"],
+    "paths": {
+      "tancrm": ["./packages/core/src/index.ts"],
+      "tancrm/definition": ["./packages/core/src/definition.ts"],
+      "tancrm/server": ["./packages/core/src/server.ts"],
+      "@tancrm/react": ["./packages/react/src/index.tsx"],
+      "@tancrm/react/styles.css": ["./packages/react/src/styles.css"],
+      "@tanstack/cms-core": ["./.tanstack-cms/core/dist/index.d.ts"],
+      "@tanstack/cms-core/definition": ["./.tanstack-cms/core/dist/definition.d.ts"],
+      "@tanstack/cms-store-postgres/pglite": ["./.tanstack-cms/store-postgres/dist/pglite.d.ts"],
+      "@tanstack/cms-ui-react": ["./.tanstack-cms/ui-react/dist/index.d.ts"],
+      "@tanstack/cms-ui-react/primitives": ["./.tanstack-cms/ui-react/dist/primitives.d.ts"],
+      "@tanstack/cms-core/storage": ["./.tanstack-cms/core/dist/storage.d.ts"],
+      "react": ["./packages/react/node_modules/@types/react/index.d.ts"],
+      "react/jsx-runtime": ["./packages/react/node_modules/@types/react/jsx-runtime.d.ts"],
+      "react/jsx-dev-runtime": ["./packages/react/node_modules/@types/react/jsx-dev-runtime.d.ts"]
+    }
+  }
+}

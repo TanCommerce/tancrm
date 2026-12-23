@@ -8,3 +8,22 @@ overrides:
   "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
   "@tanstack/cms-ui-react": file:.tanstack-cms/ui-react
   "vite@*": npm:@voidzero-dev/vite-plus-core@8.4.4001
+
+permissions:
+  "@tanstack/react-router":
+    skills: [migrate-from-react-router, react-router, router-query]
+  "@tanstack/react-start":
+    skills: [migrate-from-nextjs, react-start]
+  "@tanstack/router-core":
+    skills: true
+  "@tanstack/virtual-file-routes":
+    skills: true
+  kiira:
+    skills:
+      [
+        authoring-and-debugging-fences,
+        ci-integration,
+        editor-vscode,
+        getting-started,
+        monorepo-and-frameworks,
+      ]

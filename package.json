@@ -15,26 +15,35 @@
     "test:sherif": "sherif --ignore-rule root-package-dependencies",
     "test:knip": "knip --no-progress",
     "test:publint": "publint packages/core --strict && publint packages/react --strict",
-    "test:hygiene": "pnpm run test:sherif && pnpm run test:knip && pnpm run test:parity-baseline && pnpm run test:parity-review && pnpm run test:docs && pnpm run test:quality-scripts",
+    "test:hygiene": "pnpm run test:sherif && pnpm run test:knip && pnpm run test:parity-baseline && pnpm run test:parity-review && pnpm run test:kiira && pnpm run test:docs && pnpm run test:quality-scripts",
     "test:parity-baseline": "node scripts/check-parity-baseline.mjs",
     "test:parity-review": "node --test scripts/check-parity-review.test.mjs && node scripts/check-parity-review.mjs && node --test scripts/check-outcome-evidence.test.mjs && node scripts/check-outcome-evidence.mjs",
     "parity:release-gate": "node scripts/check-parity-review.mjs --require-release",
     "test:docs": "node scripts/verify-links.mjs",
     "test:dts": "node scripts/scan-dangling-dts.mjs",
-    "test:quality-scripts": "node --test scripts/workspace-quality.test.mjs scripts/hosted-candidate.test.mjs scripts/verify-released-archives.test.mjs scripts/publish-selected-candidate.test.mjs scripts/publish-oidc-patch.test.mjs"
+    "test:quality-scripts": "node --test scripts/workspace-quality.test.mjs scripts/hosted-candidate.test.mjs scripts/verify-released-archives.test.mjs scripts/publish-selected-candidate.test.mjs scripts/publish-oidc-patch.test.mjs",
+    "test:kiira": "kiira check --static"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
     "@playwright/test": "1.66.0",
     "@types/node": "^26.6.12",
+    "kiira": "^0.8.0",
     "knip": "^6.57.0",
     "publint": "^0.3.25",
     "sherif": "^1.13.0",
     "tsrs": "7.1.0",
     "vite-plus": "1.11.1"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "download"
+    }
+  },
   "engines": {
     "node": "^22.18.0 || ^24.11.0 || >=26"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.30.1"
 }

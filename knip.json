@@ -8,12 +8,9 @@
       "ignoreDependencies": ["tsrs"]
     },
     "packages/core": {
-      "entry": ["tests/**/*.ts"],
-      "ignoreDependencies": ["tsrs"]
+      "entry": ["tests/**/*.ts"]
     },
-    "packages/react": {
-      "ignoreDependencies": ["tsrs"]
-    },
+    "packages/react": {},
     "tests/postgres": {},
     "tests/host": {
       "entry": ["src/routes/**/*.{ts,tsx}"]
