@@ -21,7 +21,7 @@
     "parity:release-gate": "node scripts/check-parity-review.mjs --require-release",
     "test:docs": "node scripts/verify-links.mjs",
     "test:dts": "node scripts/scan-dangling-dts.mjs",
-    "test:quality-scripts": "node --test scripts/workspace-quality.test.mjs scripts/hosted-candidate.test.mjs scripts/verify-released-archives.test.mjs scripts/publish-selected-candidate.test.mjs"
+    "test:quality-scripts": "node --test scripts/workspace-quality.test.mjs scripts/hosted-candidate.test.mjs scripts/verify-released-archives.test.mjs scripts/publish-selected-candidate.test.mjs scripts/publish-oidc-patch.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
