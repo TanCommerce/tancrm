@@ -7,6 +7,23 @@ export default defineConfig({
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
     overrides: [
+      // CMS and external verifier boundaries intentionally return unknown until schema validation.
+      {
+        files: [
+          "packages/core/src/contact-mail.ts",
+          "packages/core/src/crm-api.ts",
+          "packages/core/src/incoming-adapter.ts",
+          "packages/core/src/incoming.ts",
+          "packages/core/src/installation-migrations.ts",
+          "packages/core/src/mail-open-observations.ts",
+          "packages/core/src/store-sync.ts",
+          "packages/core/src/task-reminders.ts",
+          "packages/react/src/contact-tags.tsx",
+          "tests/**",
+          "packages/*/tests/**",
+        ],
+        rules: { "quality/no-unknown-returns": "off" },
+      },
       // Tests inspect dynamically named exports and absent private fields.
       {
         files: ["tests/**", "packages/*/tests/**"],
@@ -20,7 +37,6 @@ export default defineConfig({
     ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "quality/no-unknown-returns": "off",
       "quality/no-unsafe-dictionary-type": "off",
       "react/set-state-in-effect": "off",
       "typescript/no-non-null-assertion": "off",
