@@ -120,7 +120,7 @@ export function useCustomFieldEditor(
               revision: prior?.revision ?? 0,
               raw: Array.isArray(raw)
                 ? raw
-                : raw == null
+                : raw === null || raw === undefined
                   ? f.type === "checkbox"
                     ? []
                     : ""
