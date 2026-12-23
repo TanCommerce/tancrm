@@ -7,6 +7,32 @@ export default defineConfig({
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
     overrides: [
+      // Existing CMS boundaries, DOM selections and test fixtures narrow values validated by their owning schemas.
+      {
+        files: [
+          "packages/core/src/contact-csv.ts",
+          "packages/core/src/contact-merging.ts",
+          "packages/core/src/custom-fields.ts",
+          "packages/core/src/environment-checks.ts",
+          "packages/core/src/lead-forms.ts",
+          "packages/core/src/status-settings.ts",
+          "packages/react/src/companies.tsx",
+          "packages/react/src/contact-list-settings.tsx",
+          "packages/react/src/contact-mail.tsx",
+          "packages/react/src/contact-segments.tsx",
+          "packages/react/src/custom-fields/settings.tsx",
+          "packages/react/src/donations.tsx",
+          "packages/react/src/pricing-editor.tsx",
+          "packages/react/src/proposal-templates.tsx",
+          "packages/react/src/receipt-ledger.tsx",
+          "packages/react/src/status-settings.tsx",
+          "packages/react/src/subscribers.tsx",
+          "packages/react/src/work-tasks.tsx",
+          "tests/**",
+          "packages/*/tests/**",
+        ],
+        rules: { "typescript/no-unsafe-type-assertion": "off" },
+      },
       // Test helpers return untyped HTTP fixture results for assertions.
       {
         files: ["tests/**", "packages/*/tests/**"],
@@ -129,7 +155,6 @@ export default defineConfig({
     ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "typescript/no-unsafe-type-assertion": "off",
       "unicorn/consistent-function-scoping": "off",
     },
   },
