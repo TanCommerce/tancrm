@@ -168,6 +168,10 @@ function matches(facts: Facts, condition: SegmentDefinition["conditions"][number
       return actual >= value;
     case "range":
       return actual >= value && actual < Date.parse(condition.end);
+    case "contains":
+    case "equal":
+    case "notEqual":
+      return false;
   }
 }
 export async function previewSegment(

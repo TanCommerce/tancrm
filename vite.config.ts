@@ -21,7 +21,6 @@ export default defineConfig({
       "typescript/no-unsafe-call": "off",
       "typescript/no-unsafe-return": "off",
       "typescript/no-unsafe-type-assertion": "off",
-      "typescript/switch-exhaustiveness-check": "off",
       "unicorn/consistent-function-scoping": "off",
       "unicorn/prefer-structured-clone": "off",
     },
