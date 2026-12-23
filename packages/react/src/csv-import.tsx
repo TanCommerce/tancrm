@@ -238,7 +238,9 @@ export function CsvImport({
             <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
             I verified stable source keys
           </label>
-          <button disabled={!attest}>Register source</button>
+          <button type="submit" disabled={!attest}>
+            Register source
+          </button>
         </fieldset>
       </form>
       <label>
@@ -276,7 +278,9 @@ export function CsvImport({
               />
             </label>
           ))}
-          <button disabled={!csv}>Import mapped CSV</button>
+          <button type="submit" disabled={!csv}>
+            Import mapped CSV
+          </button>
         </fieldset>
       </form>
       {active && waiting.length > 0 && (
@@ -327,7 +331,9 @@ export function CsvImport({
               />
               I verified this source identity belongs to this contact
             </label>
-            <button disabled={!confirm}>Link reviewed identity</button>
+            <button type="submit" disabled={!confirm}>
+              Link reviewed identity
+            </button>
           </fieldset>
         </form>
       )}
@@ -337,7 +343,9 @@ export function CsvImport({
             Search contacts
             <input required value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
-          <button disabled={busy}>Find contact</button>
+          <button type="submit" disabled={busy}>
+            Find contact
+          </button>
         </form>
       )}
       {active && (
@@ -352,7 +360,9 @@ export function CsvImport({
               />
               Confirm source revocation
             </label>
-            <button disabled={!rollbackConfirm}>Disable source and revoke links</button>
+            <button type="submit" disabled={!rollbackConfirm}>
+              Disable source and revoke links
+            </button>
           </fieldset>
         </form>
       )}

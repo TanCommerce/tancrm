@@ -148,7 +148,9 @@ export function Donations({
           Find donor
           <input required value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <button disabled={busy || !!pending}>Search donors</button>
+        <button type="submit" disabled={busy || !!pending}>
+          Search donors
+        </button>
       </form>
       <label>
         Donor
@@ -169,7 +171,7 @@ export function Donations({
           ))}
         </select>
       </label>
-      <button disabled={busy || !contactId} onClick={() => void load()}>
+      <button type="button" disabled={busy || !contactId} onClick={() => void load()}>
         List donations
       </button>
       {records && (
@@ -178,14 +180,14 @@ export function Donations({
             <li key={d.id}>
               {d.donationKey} · {d.currency} {d.amountMinor} minor units · {d.status} · refunded{" "}
               {d.refundedMinor}
-              <button disabled={busy} onClick={() => void showHistory(d.id)}>
+              <button type="button" disabled={busy} onClick={() => void showHistory(d.id)}>
                 Status history
               </button>
             </li>
           ))}
           {records.hasMore && (
             <li>
-              <button disabled={busy} onClick={() => void load(records.items.length)}>
+              <button type="button" disabled={busy} onClick={() => void load(records.items.length)}>
                 More donations
               </button>
             </li>
@@ -254,16 +256,22 @@ export function Donations({
                 ))}
               </select>
             </label>
-            <button>Record donation event</button>
+            <button type="submit">Record donation event</button>
           </fieldset>
         </form>
       )}
       {pending && (
-        <button disabled={busy} onClick={() => void record({ preventDefault() {} } as FormEvent)}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void record({ preventDefault() {} } as FormEvent)}
+        >
           Retry event
         </button>
       )}
-      <button onClick={onClose}>Back to contacts</button>
+      <button type="button" onClick={onClose}>
+        Back to contacts
+      </button>
     </section>
   );
 }

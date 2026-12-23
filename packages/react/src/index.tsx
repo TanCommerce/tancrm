@@ -441,7 +441,7 @@ export function ContactDirectory() {
         </h1>
         {view.kind === "list" && view.canWrite ? (
           <>
-            <button ref={action} className="tc-primary" onClick={() => edit()}>
+            <button type="button" ref={action} className="tc-primary" onClick={() => edit()}>
               Add contact
             </button>
             {view.preferences ? (
@@ -612,7 +612,12 @@ export function ContactDirectory() {
         ) : null}
         {view.kind === "detail" && view.canWrite ? (
           <>
-            <button ref={action} className="tc-primary" onClick={() => edit(view.person)}>
+            <button
+              type="button"
+              ref={action}
+              className="tc-primary"
+              onClick={() => edit(view.person)}
+            >
               Edit contact
             </button>
             {view.contactMergeAvailable ? (
@@ -1043,12 +1048,18 @@ export function ContactDirectory() {
             <nav aria-label="Contact pages">
               <span role="status">Page {filter.offset / limit + 1}</span>
               {filter.offset > 0 ? (
-                <button onClick={() => void load({ ...filter, offset: filter.offset - limit })}>
+                <button
+                  type="button"
+                  onClick={() => void load({ ...filter, offset: filter.offset - limit })}
+                >
                   Previous
                 </button>
               ) : null}
               {view.hasMore && filter.offset < 1_000_000 ? (
-                <button onClick={() => void load({ ...filter, offset: filter.offset + limit })}>
+                <button
+                  type="button"
+                  onClick={() => void load({ ...filter, offset: filter.offset + limit })}
+                >
                   Next
                 </button>
               ) : null}

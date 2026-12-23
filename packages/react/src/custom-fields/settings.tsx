@@ -289,10 +289,10 @@ export function CustomFieldSettings() {
           ))}
           {canWrite && (
             <div className="tc-tools">
-              <button disabled={state === "saving"} onClick={add}>
+              <button type="button" disabled={state === "saving"} onClick={add}>
                 Add field
               </button>
-              <button disabled={state === "saving"} onClick={() => void save()}>
+              <button type="button" disabled={state === "saving"} onClick={() => void save()}>
                 Save field settings
               </button>
             </div>
@@ -300,6 +300,7 @@ export function CustomFieldSettings() {
         </>
       )}
       <button
+        type="button"
         onClick={() => {
           setMessage("");
           setReload((n) => n + 1);

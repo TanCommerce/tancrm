@@ -177,7 +177,9 @@ export function IncomingReview({
                   Find contact
                   <input value={query} onChange={(e) => setQuery(e.target.value)} maxLength={160} />
                 </label>
-                <button disabled={busy || !query.trim()}>Find</button>
+                <button type="submit" disabled={busy || !query.trim()}>
+                  Find
+                </button>
               </form>
               <ul>
                 {contacts.map((contact) => (

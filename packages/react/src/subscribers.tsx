@@ -180,10 +180,10 @@ export function Subscribers({
           ))}
         </select>
       </label>
-      <button disabled={busy || !purpose} onClick={() => void load()}>
+      <button type="button" disabled={busy || !purpose} onClick={() => void load()}>
         List subscribers
       </button>
-      <button disabled={busy || !purpose} onClick={() => void download()}>
+      <button type="button" disabled={busy || !purpose} onClick={() => void download()}>
         Export subscribers
       </button>
       {page && (
@@ -197,7 +197,7 @@ export function Subscribers({
             ))}
           </ul>
           {page.hasMore && (
-            <button disabled={busy} onClick={() => void load(page.items.length)}>
+            <button type="button" disabled={busy} onClick={() => void load(page.items.length)}>
               More subscribers
             </button>
           )}
@@ -210,7 +210,9 @@ export function Subscribers({
               Find contact
               <input required value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <button disabled={busy || !!pending}>Search contacts</button>
+            <button type="submit" disabled={busy || !!pending}>
+              Search contacts
+            </button>
           </form>
           <form onSubmit={(e) => void record(e)}>
             <fieldset disabled={busy || !!pending}>
@@ -253,11 +255,14 @@ export function Subscribers({
                 />
                 I verified this consent evidence
               </label>
-              <button disabled={!attest || !contactId}>Record consent</button>
+              <button type="submit" disabled={!attest || !contactId}>
+                Record consent
+              </button>
             </fieldset>
           </form>
           {pending && (
             <button
+              type="button"
               disabled={busy}
               onClick={() => void record({ preventDefault() {} } as FormEvent)}
             >
@@ -266,7 +271,9 @@ export function Subscribers({
           )}
         </>
       )}
-      <button onClick={onClose}>Back to contacts</button>
+      <button type="button" onClick={onClose}>
+        Back to contacts
+      </button>
     </section>
   );
 }
