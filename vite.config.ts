@@ -6,9 +6,15 @@ export default defineConfig({
     env: cloudflare.env,
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
+    overrides: [
+      // These tests inspect whole module exports.
+      {
+        files: ["tests/**", "packages/*/tests/**"],
+        rules: { "import/no-namespace": "off" },
+      },
+    ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "import/no-namespace": "off",
       "quality/no-reflect-get": "off",
       "quality/no-unknown-returns": "off",
       "quality/no-unsafe-dictionary-type": "off",
