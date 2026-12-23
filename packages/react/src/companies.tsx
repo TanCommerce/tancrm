@@ -1196,7 +1196,6 @@ function CompanyBusinessActivity({
       active = false;
     };
     // The schema is constant in shape and the caller supplies a stable denial handler.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId, onDenied, reload]);
   async function loadMore() {
     if (busy) return;

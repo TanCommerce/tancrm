@@ -3,6 +3,9 @@ packages:
   - tests/host
   - docs-site
 
+minimumReleaseAgeExclude:
+  - "@cloudflare/oxlint-config@0.4.0"
+
 overrides:
   "@tanstack/cms-core": file:.tanstack-cms/core
   "@tanstack/cms-api": file:.tanstack-cms/api
@@ -11,6 +14,8 @@ overrides:
   "vite@*": npm:@voidzero-dev/vite-plus-core@8.4.4001
 
 permissions:
+  "@cloudflare/oxlint-config":
+    skills: [migrate-oxlint-config]
   "@tanstack/react-router":
     skills: [migrate-from-react-router, react-router, router-query]
   "@tanstack/react-start":
