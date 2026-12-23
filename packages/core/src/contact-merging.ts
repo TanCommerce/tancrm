@@ -9,11 +9,8 @@ import { contactView, assertNoContactWebhook } from "./contacts.ts";
 import { deleteContactInTransaction } from "./contact-deletion.ts";
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { applyMergedTags, mergeTagSnapshot } from "./contact-tags.ts";
-import {
-  contactMergeCollection,
-  confirmMergeInput,
-  mergePairInput,
-} from "./contact-merge-model.ts";
+import type { confirmMergeInput, mergePairInput } from "./contact-merge-model.ts";
+import { contactMergeCollection } from "./contact-merge-model.ts";
 import {
   companyCollection,
   companyAssociationCollection,

@@ -1,6 +1,6 @@
 import { CmsError } from "@tanstack/cms-core";
 import type { StorageOps } from "@tanstack/cms-core/storage";
-import { z } from "zod";
+import type { z } from "zod";
 import { portalGrantCollection, portalGrantSchema } from "./incoming-model.ts";
 import { portalPolicyCollection, portalPolicyInput } from "./portal-policy-model.ts";
 

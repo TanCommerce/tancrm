@@ -1,4 +1,5 @@
 import { CmsError } from "@tanstack/cms-core";
+import type { StorageOps } from "@tanstack/cms-core/storage";
 import { getStorage } from "@tanstack/cms-core/server";
 import { contactCollection } from "./definition.ts";
 import { portalGrantCollection } from "./incoming-model.ts";
@@ -9,9 +10,7 @@ import {
   revokePortalGrantsInTransaction,
 } from "./portal-policy-store.ts";
 
-async function transaction<T>(
-  fn: (tx: import("@tanstack/cms-core/storage").StorageOps) => Promise<T>,
-) {
+async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(

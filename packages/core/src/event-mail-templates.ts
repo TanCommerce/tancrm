@@ -1,7 +1,7 @@
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
-import { z } from "zod";
+import type { z } from "zod";
 import {
   defaultEventMailTemplate,
   eventMailFields,
