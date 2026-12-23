@@ -927,7 +927,7 @@ export async function acceptIncoming(
       .sort()) {
       await tx.lockCollection(collection);
     }
-    let sourceActive = false;
+    let sourceActive: boolean;
     try {
       sourceActive = await isSourceActive(source, tx);
     } catch {

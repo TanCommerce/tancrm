@@ -9,7 +9,6 @@ export default defineConfig({
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
       "@nkzw/no-instanceof": "off",
-      "no-useless-assignment": "off",
       "import/no-namespace": "off",
       "quality/no-array-filter-map": "off",
       "quality/no-chained-type-assertions": "off",
