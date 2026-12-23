@@ -31,7 +31,8 @@ function archiveFiles(path) {
 }
 
 export function compareVersionOnly(before, after) {
-  assert.deepEqual([...after.keys()].sort(), [...before.keys()].sort());
+  const compareKeys = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  assert.deepEqual([...after.keys()].sort(compareKeys), [...before.keys()].sort(compareKeys));
   assert.ok(before.has("package/package.json"));
   for (const [name, bytes] of before) {
     if (name === "package/package.json") {
