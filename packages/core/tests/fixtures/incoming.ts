@@ -154,10 +154,7 @@ export async function setupIncomingFixture() {
   await seedLink("subject-b", contactB.id);
   await seedLink("subject-revoked", contactA.id, "revoked");
 
-  const module = (await import("../../src/server.ts")) as unknown as {
-    createIncomingSourceAdapter?: AdapterFactory;
-  };
-  const factory = module.createIncomingSourceAdapter;
+  const factory: AdapterFactory = (await import("../../src/server.ts")).createIncomingSourceAdapter;
 
   function createAdapter(overrides: Partial<SourceOptions> = {}) {
     if (!factory) {

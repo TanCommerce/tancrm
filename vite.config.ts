@@ -9,7 +9,6 @@ export default defineConfig({
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
       "import/no-namespace": "off",
-      "quality/no-chained-type-assertions": "off",
       "quality/no-reflect-get": "off",
       "quality/no-unknown-returns": "off",
       "quality/no-unsafe-dictionary-type": "off",
