@@ -7,6 +7,28 @@ export default defineConfig({
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
     overrides: [
+      // Clear private state immediately when the identity or request changes before loading new data.
+      {
+        files: [
+          "packages/react/src/companies.tsx",
+          "packages/react/src/contact-attachments.tsx",
+          "packages/react/src/contact-mail-suppression.tsx",
+          "packages/react/src/contact-segments.tsx",
+          "packages/react/src/contact-tags.tsx",
+          "packages/react/src/contact-timeline.tsx",
+          "packages/react/src/csv-import.tsx",
+          "packages/react/src/custom-fields/editor.tsx",
+          "packages/react/src/custom-fields/settings.tsx",
+          "packages/react/src/feature-controls.tsx",
+          "packages/react/src/incoming-review.tsx",
+          "packages/react/src/invoices.tsx",
+          "packages/react/src/lead-forms.tsx",
+          "packages/react/src/proposal-drafts.tsx",
+          "packages/react/src/status-settings.tsx",
+          "packages/react/src/work-tasks.tsx",
+        ],
+        rules: { "react/set-state-in-effect": "off" },
+      },
       // CMS documents and untrusted payloads use unknown values until validated by their schemas.
       {
         files: [
@@ -71,7 +93,6 @@ export default defineConfig({
     ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "react/set-state-in-effect": "off",
       "typescript/no-non-null-assertion": "off",
       "typescript/no-unsafe-call": "off",
       "typescript/no-unsafe-return": "off",
