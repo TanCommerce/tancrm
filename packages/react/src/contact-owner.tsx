@@ -18,7 +18,9 @@ export function ContactOwner({
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
   async function assign(ref: string | null) {
-    if (busy || stale) return;
+    if (busy || stale) {
+      return;
+    }
     setBusy(true);
     try {
       await post(
@@ -29,16 +31,23 @@ export function ContactOwner({
       );
       onReload();
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
-      if (error instanceof RequestError && error.status === 409) setStale(true);
-      else onUncertain();
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
+      if (error instanceof RequestError && error.status === 409) {
+        setStale(true);
+      } else {
+        onUncertain();
+      }
     } finally {
       setBusy(false);
     }
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (ownerRef.trim()) void assign(ownerRef.trim());
+    if (ownerRef.trim()) {
+      void assign(ownerRef.trim());
+    }
   }
   return (
     <section aria-label="Contact ownership">

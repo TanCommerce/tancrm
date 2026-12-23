@@ -43,10 +43,14 @@ export function CsvImport({
     let current = true;
     void post("ListCsvSources", {}, sources, onDenied)
       .then((v) => {
-        if (current) setAll(v);
+        if (current) {
+          setAll(v);
+        }
       })
       .catch(() => {
-        if (current) setMessage("Could not load CSV sources.");
+        if (current) {
+          setMessage("Could not load CSV sources.");
+        }
       });
     return () => {
       current = false;
@@ -59,21 +63,28 @@ export function CsvImport({
     setContactId("");
     setConfirm(false);
     setRollbackConfirm(false);
-    if (sourceId)
+    if (sourceId) {
       void post("ListCsvRows", { sourceId }, pending, onDenied)
         .then((v) => {
-          if (current) setWaiting(v);
+          if (current) {
+            setWaiting(v);
+          }
         })
         .catch(() => {
-          if (current) setMessage("Could not load pending rows.");
+          if (current) {
+            setMessage("Could not load pending rows.");
+          }
         });
+    }
     return () => {
       current = false;
     };
   }, [sourceId, onDenied]);
   async function create(e: FormEvent) {
     e.preventDefault();
-    if (busy || !attest) return;
+    if (busy || !attest) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -97,7 +108,9 @@ export function CsvImport({
   }
   async function run(e: FormEvent) {
     e.preventDefault();
-    if (busy || !active) return;
+    if (busy || !active) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     let offset: number | null = 0,
@@ -124,9 +137,13 @@ export function CsvImport({
           onDenied,
         );
         for (const item of result.items) {
-          if (item.state === "linked") linked++;
-          else if (item.state === "pending") held++;
-          else invalid++;
+          if (item.state === "linked") {
+            linked++;
+          } else if (item.state === "pending") {
+            held++;
+          } else {
+            invalid++;
+          }
         }
         offset = result.nextOffset;
       } while (offset !== null);
@@ -140,7 +157,9 @@ export function CsvImport({
   }
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setContactId("");
     setConfirm(false);
@@ -154,7 +173,9 @@ export function CsvImport({
   }
   async function resolve(e: FormEvent) {
     e.preventDefault();
-    if (busy || !active || !rowId || !contactId || !confirm) return;
+    if (busy || !active || !rowId || !contactId || !confirm) {
+      return;
+    }
     setBusy(true);
     try {
       await post(
@@ -176,7 +197,9 @@ export function CsvImport({
   }
   async function undo(e: FormEvent) {
     e.preventDefault();
-    if (busy || !active || !rollbackConfirm) return;
+    if (busy || !active || !rollbackConfirm) {
+      return;
+    }
     setBusy(true);
     try {
       const r = await post("RollbackCsvSource", { sourceId, confirm: true }, rollback, onDenied);

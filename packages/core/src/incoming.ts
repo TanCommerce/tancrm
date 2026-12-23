@@ -66,7 +66,9 @@ function privateIndex(id: string): DocumentIndex {
 }
 
 function canonicalValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalValue);
+  if (Array.isArray(value)) {
+    return value.map(canonicalValue);
+  }
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value)
@@ -211,7 +213,9 @@ export async function getIncoming(siteId: string, id: string): Promise<IncomingD
   const storage = await getStorage();
   assertStorage(storage);
   const record = await storage.getDocument(incomingCollection.name, id);
-  if (!record || record.doc.siteId !== siteId) throw notFound();
+  if (!record || record.doc.siteId !== siteId) {
+    throw notFound();
+  }
   return incomingDetail(incomingRecord(record.id, record.doc));
 }
 
@@ -248,7 +252,9 @@ export async function resolveIncoming(
     }
 
     const record = await tx.getDocument(incomingCollection.name, input.id);
-    if (!record || record.doc.siteId !== siteId) throw notFound();
+    if (!record || record.doc.siteId !== siteId) {
+      throw notFound();
+    }
     const item = incomingRecord(record.id, record.doc);
     const source: SourceContext = sourceContextSchema.parse({
       siteId: item.siteId,
@@ -256,7 +262,9 @@ export async function resolveIncoming(
       instanceId: item.instanceId,
       state: "active",
     });
-    if (!(await isSourceActive(source, tx))) throw forbiddenReview();
+    if (!(await isSourceActive(source, tx))) {
+      throw forbiddenReview();
+    }
 
     const links = await findLinks(tx, source, [item.subject, ...item.additionalSubjects]);
     for (const subject of [item.subject, ...item.additionalSubjects]) {
@@ -272,8 +280,9 @@ export async function resolveIncoming(
           !linkedContact ||
           linkedContact.deletedAt ||
           (linkedContact.doc.siteId && linkedContact.doc.siteId !== siteId)
-        )
+        ) {
           throw forbiddenReview();
+        }
       }
     }
 
@@ -283,7 +292,9 @@ export async function resolveIncoming(
         item.reviewDecision.action === input.action &&
         item.reviewDecision.contactId === input.contactId &&
         item.reviewDecision.reason === reason;
-      if (sameDecision) return incomingDetail(item);
+      if (sameDecision) {
+        return incomingDetail(item);
+      }
       throw new CmsError("Incoming item already has a different review decision.", "CONFLICT");
     }
     if (item.disposition !== "pending") {
@@ -305,16 +316,18 @@ export async function resolveIncoming(
       return incomingDetail(updated);
     }
 
-    if (!input.contactId)
+    if (!input.contactId) {
       throw new CmsError("A contact is required for this decision.", "VALIDATION_FAILED");
+    }
     const contact = await tx.getDocument(contactCollection.name, input.contactId);
     if (
       !contact ||
       contact.deletedAt ||
       (source.sourceId === "native-form" && contact.doc.siteId !== siteId) ||
       (contact.doc.siteId && contact.doc.siteId !== siteId)
-    )
+    ) {
       throw new CmsError("Contact not found.", "NOT_FOUND");
+    }
     const activityId = crypto.randomUUID();
     const updated = incomingSchema.parse({
       ...item,
@@ -363,14 +376,17 @@ export async function createIdentityLink(
     for (const collection of [contactCollection.name, identityLinkCollection.name].sort()) {
       await tx.lockCollection(collection);
     }
-    if (!(await isSourceActive(source))) throw forbiddenReview();
+    if (!(await isSourceActive(source))) {
+      throw forbiddenReview();
+    }
     const contact = await tx.getDocument(contactCollection.name, contactId);
     if (
       !contact ||
       contact.deletedAt ||
       (contact.doc.siteId && contact.doc.siteId !== source.siteId)
-    )
+    ) {
       throw new CmsError("Contact not found.", "NOT_FOUND");
+    }
 
     const links = await findLinks(tx, source, [proof.subject]);
     const active = (links.get(proof.subject) ?? []).filter((link) => link.state === "active");
@@ -434,9 +450,13 @@ export async function revokeIdentityLink(
       await tx.lockCollection(collection);
     }
     const record = await tx.getDocument(identityLinkCollection.name, id);
-    if (!record || record.doc.siteId !== siteId) throw notFound();
+    if (!record || record.doc.siteId !== siteId) {
+      throw notFound();
+    }
     const existing = identityLinkRecord(record.id, record.doc);
-    if (existing.state === "revoked") return existing;
+    if (existing.state === "revoked") {
+      return existing;
+    }
     const revokedAt = new Date().toISOString();
     const revoked = identityLinkSchema.parse({
       ...existing,
@@ -465,8 +485,9 @@ function marketingConsentRecord(id: string, doc: Record<string, unknown>): Marke
 
 async function requireActiveContact(tx: StorageOps, siteId: string, contactId: string) {
   const contact = await tx.getDocument(contactCollection.name, contactId);
-  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId)) {
     throw crmRecordNotFound();
+  }
 }
 
 export async function listPortalGrants(
@@ -476,8 +497,9 @@ export async function listPortalGrants(
   const storage = await getStorage();
   assertStorage(storage);
   const contact = await storage.getDocument(contactCollection.name, options.contactId);
-  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId)) {
     throw crmRecordNotFound();
+  }
   const result = await storage.queryDocuments({
     collections: [portalGrantCollection.name],
     where: [
@@ -527,7 +549,9 @@ export async function createPortalGrant(
     if (active.length > 1) {
       throw new CmsError("Portal grant state is conflicting.", "CONFLICT");
     }
-    if (active[0]?.contactId === contactId) return active[0];
+    if (active[0]?.contactId === contactId) {
+      return active[0];
+    }
     if (active[0]) {
       throw new CmsError("Portal principal is already assigned.", "CONFLICT");
     }
@@ -542,7 +566,9 @@ export async function createPortalGrant(
       createdAt,
       createdBy: actor,
     });
-    if (!parsed.success) throw new CmsError("Portal principal could not be verified.", "FORBIDDEN");
+    if (!parsed.success) {
+      throw new CmsError("Portal principal could not be verified.", "FORBIDDEN");
+    }
     const { id, ...doc } = parsed.data;
     await putRecord(tx, portalGrantCollection.name, id, doc, createdAt);
     return parsed.data;
@@ -567,10 +593,14 @@ export async function revokePortalGrant(
       await tx.lockCollection(collection);
     }
     const stored = await tx.getDocument(portalGrantCollection.name, id);
-    if (!stored || stored.doc.siteId !== siteId) throw crmRecordNotFound();
+    if (!stored || stored.doc.siteId !== siteId) {
+      throw crmRecordNotFound();
+    }
     const grant = portalGrantRecord(stored.id, stored.doc);
     await requireActiveContact(tx, siteId, grant.contactId);
-    if (grant.state === "revoked") return grant;
+    if (grant.state === "revoked") {
+      return grant;
+    }
     const revokedAt = new Date().toISOString();
     const revoked = portalGrantSchema.parse({
       ...grant,
@@ -602,8 +632,9 @@ export async function listMarketingConsentEvents(
   const storage = await getStorage();
   assertStorage(storage);
   const contact = await storage.getDocument(contactCollection.name, options.contactId);
-  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId))
+  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== siteId)) {
     throw crmRecordNotFound();
+  }
   const result = await storage.queryDocuments({
     collections: [marketingConsentCollection.name],
     where: [
@@ -671,8 +702,9 @@ export async function recordMarketingConsent(
 
     if (email && input.decision === "granted") {
       const contact = await tx.getDocument(contactCollection.name, input.contactId);
-      if (contact?.doc.email !== consentEmail.parse(email))
+      if (contact?.doc.email !== consentEmail.parse(email)) {
         throw new CmsError("Consent address changed.", "CONFLICT");
+      }
     }
     const recordedAt = new Date().toISOString();
     const parsed = marketingConsentEventSchema.safeParse({
@@ -684,7 +716,9 @@ export async function recordMarketingConsent(
       sourceId: "staff",
       actorId: actor,
     });
-    if (!parsed.success) throw new CmsError("Consent event is invalid.", "BAD_REQUEST");
+    if (!parsed.success) {
+      throw new CmsError("Consent event is invalid.", "BAD_REQUEST");
+    }
     const { id, ...doc } = parsed.data;
     await putRecord(tx, marketingConsentCollection.name, id, doc, recordedAt);
     return parsed.data;
@@ -722,8 +756,9 @@ export async function recordSourceMarketingConsent(
       throw new CmsError("Incoming source request could not be verified.", "FORBIDDEN");
     }
     const contactId = active[0]?.contactId;
-    if (!contactId)
+    if (!contactId) {
       throw new CmsError("Incoming source request could not be verified.", "FORBIDDEN");
+    }
     await requireActiveContact(tx, source.siteId, contactId);
 
     const addressHash = input.email
@@ -770,7 +805,9 @@ export async function recordSourceMarketingConsent(
       evidenceRef: input.evidenceRef,
       ...(addressHash ? { addressHash } : {}),
     });
-    if (!parsed.success) throw new CmsError("Consent event is invalid.", "BAD_REQUEST");
+    if (!parsed.success) {
+      throw new CmsError("Consent event is invalid.", "BAD_REQUEST");
+    }
     const { id, ...doc } = parsed.data;
     await putRecord(tx, marketingConsentCollection.name, id, doc, recordedAt);
     return parsed.data;
@@ -804,12 +841,18 @@ export async function classifyIncoming(
     (link) => link.state === "active",
   );
 
-  if (activeForPrimary.length > 1) return { reason: "ambiguous" };
+  if (activeForPrimary.length > 1) {
+    return { reason: "ambiguous" };
+  }
   const primary = activeForPrimary[0];
   if (!primary) {
     const hasRevoked = (links.get(envelope.subject) ?? []).some((link) => link.state === "revoked");
-    if (hasRevoked) return { reason: "revoked" };
-    if ((envelope.additionalSubjects?.length ?? 0) > 0) return { reason: "ambiguous" };
+    if (hasRevoked) {
+      return { reason: "revoked" };
+    }
+    if ((envelope.additionalSubjects?.length ?? 0) > 0) {
+      return { reason: "ambiguous" };
+    }
     if (envelope.email && (await findEmailMatches(tx, envelope.email)).items.length > 0) {
       return { reason: "email-only" };
     }
@@ -818,8 +861,13 @@ export async function classifyIncoming(
 
   const contactId = primary.contactId;
   const contact = await tx.getDocument(contactCollection.name, contactId);
-  if (!contact || contact.deletedAt || (contact.doc.siteId && contact.doc.siteId !== source.siteId))
+  if (
+    !contact ||
+    contact.deletedAt ||
+    (contact.doc.siteId && contact.doc.siteId !== source.siteId)
+  ) {
     return { reason: "revoked" };
+  }
 
   if ((envelope.additionalSubjects?.length ?? 0) > 0) {
     const additional = (envelope.additionalSubjects ?? []).flatMap((subject) =>
@@ -833,7 +881,9 @@ export async function classifyIncoming(
 
   if (envelope.email) {
     const matches = (await findEmailMatches(tx, envelope.email)).items;
-    if (matches.some((row) => row.id !== contactId)) return { reason: "contradictory" };
+    if (matches.some((row) => row.id !== contactId)) {
+      return { reason: "contradictory" };
+    }
   }
   return { contactId, reason: "verified" };
 }

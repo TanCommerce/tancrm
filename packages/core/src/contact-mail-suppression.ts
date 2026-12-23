@@ -25,20 +25,23 @@ const index = (id: string) => ({
 });
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Mail preferences require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Mail preference locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       contactMergeCollection.name,
       suppressionCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -62,13 +65,16 @@ async function rows(
       offset,
     });
     items.push(...page.items);
-    if (page.items.length < 1000) return items;
+    if (page.items.length < 1000) {
+      return items;
+    }
   }
 }
 async function snapshot(tx: StorageOps, site: string, contactId: string) {
   const contact = await tx.getDocument(contactCollection.name, contactId);
-  if (!contact || contact.deletedAt || contact.doc.siteId !== site)
+  if (!contact || contact.deletedAt || contact.doc.siteId !== site) {
     throw new CmsError("Contact not found.", "NOT_FOUND");
+  }
   const ids = new Set([contactId]);
   const queue = [contactId];
   const latest = new Map<string, { id: string; event: z.output<typeof suppressionEvent> }>();
@@ -78,14 +84,22 @@ async function snapshot(tx: StorageOps, site: string, contactId: string) {
     for (const row of events) {
       const event = suppressionEvent.parse(row.doc);
       const prior = latest.get(id);
-      if (prior?.event.revision === event.revision) throw conflict();
-      if (!prior || event.revision > prior.event.revision) latest.set(id, { id: row.id, event });
+      if (prior?.event.revision === event.revision) {
+        throw conflict();
+      }
+      if (!prior || event.revision > prior.event.revision) {
+        latest.set(id, { id: row.id, event });
+      }
     }
     for (const link of await rows(tx, contactMergeCollection.name, site, "primaryId", id)) {
       const source = z.uuid().parse(link.doc.secondaryId);
-      if (ids.has(source) || ids.size >= 1000) throw conflict();
+      if (ids.has(source) || ids.size >= 1000) {
+        throw conflict();
+      }
       const record = await tx.getDocument(contactCollection.name, source);
-      if (!record || record.doc.siteId !== site) throw conflict();
+      if (!record || record.doc.siteId !== site) {
+        throw conflict();
+      }
       ids.add(source);
       queue.push(source);
     }
@@ -129,7 +143,9 @@ export async function setContactMailSuppression(
   return transaction(async (tx) => {
     const current = await snapshot(tx, site, data.contactId);
     const existing = await rows(tx, suppressionCollection.name, site, "eventKey", data.eventKey);
-    if (existing.length > 1) throw conflict();
+    if (existing.length > 1) {
+      throw conflict();
+    }
     if (existing[0]) {
       const prior = suppressionEvent.parse(existing[0].doc);
       if (
@@ -140,8 +156,9 @@ export async function setContactMailSuppression(
         prior.requestVersion !== data.version ||
         JSON.stringify(prior.reviewedInherited) !==
           JSON.stringify([...data.reviewedInherited].sort())
-      )
+      ) {
         throw conflict();
+      }
       return current;
     }
     const reviewed = [...data.reviewedInherited].sort();
@@ -149,8 +166,9 @@ export async function setContactMailSuppression(
       current.version !== data.version ||
       current.suppressed === data.suppressed ||
       JSON.stringify(reviewed) !== JSON.stringify(data.suppressed ? [] : current.inherited)
-    )
+    ) {
       throw conflict();
+    }
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     const doc = suppressionEvent.parse({

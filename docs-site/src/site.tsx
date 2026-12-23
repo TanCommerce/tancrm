@@ -109,8 +109,9 @@ function ContactScreenshot() {
             event.shiftKey ||
             event.altKey ||
             !dialog.current?.showModal
-          )
+          ) {
             return;
+          }
           event.preventDefault();
           dialog.current.showModal();
         }}
@@ -128,7 +129,9 @@ function ContactScreenshot() {
         ref={dialog}
         aria-label="Contact directory screenshot"
         onClick={(event) => {
-          if (event.target === event.currentTarget) dialog.current?.close();
+          if (event.target === event.currentTarget) {
+            dialog.current?.close();
+          }
         }}
       >
         <button type="button" onClick={() => dialog.current?.close()}>

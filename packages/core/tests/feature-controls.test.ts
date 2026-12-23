@@ -34,7 +34,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(op: string, input: object, site = "site-a", user = "writer") {
   const origin = "https://host.example.test";

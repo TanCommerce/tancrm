@@ -51,13 +51,16 @@ const privateIndex = (title: string): DocumentIndex => ({
 const canonical = (bindings: Bindings) => [...bindings].sort((a, b) => a.id.localeCompare(b.id));
 async function digest(value: unknown) {
   const stable = (item: unknown): unknown => {
-    if (Array.isArray(item)) return item.map(stable);
-    if (item && typeof item === "object")
+    if (Array.isArray(item)) {
+      return item.map(stable);
+    }
+    if (item && typeof item === "object") {
       return Object.fromEntries(
         Object.entries(item)
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([key, val]) => [key, stable(val)]),
       );
+    }
     return item;
   };
   const hash = await crypto.subtle.digest(
@@ -68,15 +71,19 @@ async function digest(value: unknown) {
 }
 async function transact<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Installation migrations require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Migration locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [contactCollection.name, collection].sort()) await tx.lockCollection(name);
+    }
+    for (const name of [contactCollection.name, collection].sort()) {
+      await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -88,12 +95,16 @@ async function marker(tx: StorageOps) {
 }
 async function journal(tx: StorageOps, fingerprint: string) {
   const record = await tx.getDocument(collection, "migration-" + fingerprint);
-  if (!record) throw new CmsError("Migration journal unavailable.", "NOT_FOUND");
+  if (!record) {
+    throw new CmsError("Migration journal unavailable.", "NOT_FOUND");
+  }
   return journalSchema.parse(record.doc.payload);
 }
 async function prepare(tx: StorageOps, bindings: Bindings) {
   const version = await marker(tx);
-  if (version.version !== 0) throw new CmsError("Installation is already upgraded.", "CONFLICT");
+  if (version.version !== 0) {
+    throw new CmsError("Installation is already upgraded.", "CONFLICT");
+  }
   const unbound: IndexedDocumentRecord[] = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
@@ -103,14 +114,18 @@ async function prepare(tx: StorageOps, bindings: Bindings) {
       limit: 1000,
     });
     for (const row of page.items) {
-      if (row.doc.siteId === undefined || row.doc.siteId === null || row.doc.siteId === "")
+      if (row.doc.siteId === undefined || row.doc.siteId === null || row.doc.siteId === "") {
         unbound.push(row);
+      }
     }
-    if (page.items.length < 1000) break;
+    if (page.items.length < 1000) {
+      break;
+    }
   }
   const sorted = canonical(bindings);
-  if (sorted.length !== unbound.length)
+  if (sorted.length !== unbound.length) {
     throw new CmsError("Provide ownership for every unbound contact.", "CONFLICT");
+  }
   const byId = new Map(unbound.map((row) => [row.id, row]));
   const records = sorted.map((binding) => {
     const row = byId.get(binding.id);
@@ -122,14 +137,16 @@ async function prepare(tx: StorageOps, bindings: Bindings) {
       row.slug ||
       row.publishAt ||
       row.unpublishAt
-    )
+    ) {
       throw new CmsError("A legacy contact changed or is unavailable.", "CONFLICT");
+    }
     contactView(row.id, row.doc);
     return row;
   });
   for (const row of records) {
-    if ((await tx.maxRevision(contactCollection.name, row.id)) !== row.doc._revision)
+    if ((await tx.maxRevision(contactCollection.name, row.id)) !== row.doc._revision) {
       throw new CmsError("Legacy contact revision history is inconsistent.", "CONFLICT");
+    }
   }
   const fingerprint = await digest([
     version.generation,
@@ -157,16 +174,19 @@ export async function applyInstallationMigration(input: {
   return transact(async (tx) => {
     const current = await marker(tx);
     if (current.version === 1) {
-      if (current.fingerprint !== fingerprint)
+      if (current.fingerprint !== fingerprint) {
         throw new CmsError("A different migration is installed.", "CONFLICT");
+      }
       const prior = await journal(tx, fingerprint);
-      if (JSON.stringify(canonical(prior.bindings)) !== JSON.stringify(canonical(bindings)))
+      if (JSON.stringify(canonical(prior.bindings)) !== JSON.stringify(canonical(bindings))) {
         throw new CmsError("Migration ownership changed.", "CONFLICT");
+      }
       return { version: 1, count: prior.entries.length, replayed: true };
     }
     const plan = await prepare(tx, bindings);
-    if (plan.fingerprint !== fingerprint)
+    if (plan.fingerprint !== fingerprint) {
       throw new CmsError("Migration preview changed.", "CONFLICT");
+    }
     const now = new Date().toISOString();
     const entries: Entry[] = [];
     for (let i = 0; i < plan.records.length; i++) {
@@ -250,13 +270,16 @@ export async function restoreInstallationMigration(input: { fingerprint: string;
   assertNoContactWebhook();
   return transact(async (tx) => {
     const current = await marker(tx);
-    if (current.fingerprint !== fingerprint)
+    if (current.fingerprint !== fingerprint) {
       throw new CmsError("Migration version changed.", "CONFLICT");
+    }
     const prior = await journal(tx, fingerprint);
-    if (current.version === 0 && prior.state === "restored")
+    if (current.version === 0 && prior.state === "restored") {
       return { version: 0, count: prior.entries.length, replayed: true };
-    if (current.version !== 1 || prior.state !== "applied")
+    }
+    if (current.version !== 1 || prior.state !== "applied") {
       throw new CmsError("Migration cannot be restored.", "CONFLICT");
+    }
     for (const entry of prior.entries) {
       const row = await tx.getDocument(contactCollection.name, entry.id);
       if (
@@ -266,8 +289,9 @@ export async function restoreInstallationMigration(input: { fingerprint: string;
         row.doc._revision !== entry.appliedRevision ||
         (await tx.maxRevision(contactCollection.name, entry.id)) !== entry.appliedRevision ||
         (await digest(row.doc)) !== entry.appliedDigest
-      )
+      ) {
         throw new CmsError("A migrated contact changed. Restore was stopped.", "CONFLICT");
+      }
     }
     const now = new Date().toISOString();
     for (const entry of prior.entries) {
@@ -297,7 +321,9 @@ export async function restoreInstallationMigration(input: { fingerprint: string;
       });
     }
     const journalRecord = await tx.getDocument(collection, "migration-" + fingerprint);
-    if (!journalRecord) throw new CmsError("Migration journal unavailable.", "NOT_FOUND");
+    if (!journalRecord) {
+      throw new CmsError("Migration journal unavailable.", "NOT_FOUND");
+    }
     await tx.putDocument(
       {
         collection,

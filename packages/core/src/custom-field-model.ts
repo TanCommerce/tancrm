@@ -112,7 +112,9 @@ export const customFieldValueSchema = z
       value.objectType === "address"
         ? ["contact", "company"].includes(value.ownerType) && value.addressSlot !== undefined
         : value.ownerType === value.objectType && value.addressSlot === undefined;
-    if (!valid) ctx.addIssue({ code: "custom", message: "Field family and owner must agree." });
+    if (!valid) {
+      ctx.addIssue({ code: "custom", message: "Field family and owner must agree." });
+    }
   });
 export type CustomFieldDefinition = z.output<typeof customFieldDefinitionSchema>;
 export type CustomFieldConfiguration = z.output<typeof customFieldConfigurationSchema>;

@@ -19,25 +19,29 @@ export async function setContactOwner(
 ) {
   assertNoContactWebhook();
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Contact ownership requires writable atomic CMS Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError(
         "Contact ownership requires collection locking.",
         "STORAGE_CAPABILITY_MISSING",
       );
+    }
     await tx.lockCollection(contactCollection.name);
     const record = await tx.getDocument(contactCollection.name, input.id);
-    if (!record || record.deletedAt || record.doc.siteId !== siteId)
+    if (!record || record.deletedAt || record.doc.siteId !== siteId) {
       throw new CmsError("Contact not found.", "NOT_FOUND");
-    if (record.doc._revision !== input.revision)
+    }
+    if (record.doc._revision !== input.revision) {
       throw new CmsError("Contact changed. Reload before assigning.", "CONFLICT", {
         reason: "STALE_REVISION",
       });
+    }
     let ownerId = "";
     if (input.ownerRef !== null) {
       try {

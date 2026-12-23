@@ -10,9 +10,13 @@ function run({ request }: { request: Request }) {
     siteId: fixtureSiteId,
     verifyKey: (r) => {
       const token = r.headers.get("authorization");
-      if (!secret || !token?.startsWith("Bearer " + secret + ".")) return undefined;
+      if (!secret || !token?.startsWith("Bearer " + secret + ".")) {
+        return undefined;
+      }
       const keyId = token.slice(("Bearer " + secret + ".").length);
-      if (!["writer", "reader", "revoked"].includes(keyId)) return undefined;
+      if (!["writer", "reader", "revoked"].includes(keyId)) {
+        return undefined;
+      }
       return {
         keyId,
         siteId: fixtureSiteId,

@@ -67,14 +67,26 @@ export function defaultEventMailTemplate(event: MailEvent) {
 }
 function substitute(template: string, fields: readonly string[], context?: Record<string, string>) {
   const result = template.replace(/\{\{([a-z][a-z0-9.]*)\}\}/g, (_match, field: string) => {
-    if (!fields.includes(field)) throw new Error("Placeholder is unavailable for this event.");
-    if (!context) return "value";
+    if (!fields.includes(field)) {
+      throw new Error("Placeholder is unavailable for this event.");
+    }
+    if (!context) {
+      return "value";
+    }
     const value = context[field];
-    if (typeof value !== "string" || !value.length || value.includes("{{") || value.includes("}}"))
+    if (
+      typeof value !== "string" ||
+      !value.length ||
+      value.includes("{{") ||
+      value.includes("}}")
+    ) {
       throw new Error("A required placeholder value is unavailable.");
+    }
     return value;
   });
-  if (result.includes("{{") || result.includes("}}")) throw new Error("Malformed placeholder.");
+  if (result.includes("{{") || result.includes("}}")) {
+    throw new Error("Malformed placeholder.");
+  }
   return result;
 }
 export function validateEventMailTemplate(event: MailEvent, input: unknown) {
@@ -84,8 +96,9 @@ export function validateEventMailTemplate(event: MailEvent, input: unknown) {
     type === "contact-message" &&
     (!template.body.includes("{{message.content}}") ||
       template.subject.includes("{{message.content}}"))
-  )
+  ) {
     throw new Error("Contact message content belongs in the body.");
+  }
   const fields: readonly string[] = events[type].fields;
   contactMailInput.pick({ subject: true, body: true }).parse({
     subject: substitute(template.subject, fields),
@@ -98,8 +111,9 @@ export function renderEventMail(event: MailEvent, input: unknown, values: Record
   const template = validateEventMailTemplate(type, input);
   const fields: readonly string[] = events[type].fields;
   for (const [field, value] of Object.entries(values)) {
-    if (!fields.includes(field) || typeof value !== "string")
+    if (!fields.includes(field) || typeof value !== "string") {
       throw new Error("Unexpected event context.");
+    }
   }
   return contactMailInput.pick({ subject: true, body: true }).parse({
     subject: substitute(template.subject, fields, values),

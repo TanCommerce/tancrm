@@ -55,8 +55,9 @@ export function EnvironmentChecks({
         if (
           active &&
           !(error instanceof RequestError && (error.status === 401 || error.status === 403))
-        )
+        ) {
           setState("error");
+        }
       });
     return () => {
       active = false;

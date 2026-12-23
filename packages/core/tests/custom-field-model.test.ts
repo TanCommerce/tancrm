@@ -71,8 +71,9 @@ it("validates configurations and preserves bounded, unique definitions", () => {
     { updatedAt: "yesterday" },
     { updatedBy: "é".repeat(65) },
     { extra: true },
-  ])
+  ]) {
     expect(schema.safeParse({ ...configuration, ...patch }).success).toBe(false);
+  }
 });
 
 it("validates field definitions and type-specific settings", () => {
@@ -92,8 +93,9 @@ it("validates field definitions and type-specific settings", () => {
     { type: "autonumber", autoNumber: { prefix: "", nextNumber: 0, suffix: "" } },
     { type: "autonumber", autoNumber: { prefix: "", nextNumber: 1, suffix: "x".repeat(65) } },
     { unexpected: true },
-  ])
+  ]) {
     expect(schema.safeParse({ ...field, ...patch }).success).toBe(false);
+  }
   expect(schema.safeParse({ ...field, type: "select", options: ["a", "b"] }).success).toBe(true);
   expect(
     schema.safeParse({
@@ -124,8 +126,9 @@ it("validates private values and enforces owner and address relationships", () =
     { extra: true },
     { objectType: "company", ownerType: "contact", addressSlot: undefined },
     { objectType: "contact", ownerType: "contact", addressSlot: "primary" },
-  ])
+  ]) {
     expect(schema.safeParse({ ...value, ...patch }).success).toBe(false);
+  }
   expect(
     schema.safeParse({
       ...value,

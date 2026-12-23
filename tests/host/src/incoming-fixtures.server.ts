@@ -1,7 +1,9 @@
 import { createIncomingSourceAdapter } from "tancrm/server";
 
 const secret = process.env.TANCRM_TEST_SESSION;
-if (!secret) throw new Error("Start this disposable host through the browser test runner.");
+if (!secret) {
+  throw new Error("Start this disposable host through the browser test runner.");
+}
 
 export const fixtureSiteId = "tancrm-test-host";
 
@@ -39,7 +41,9 @@ export const sourceAdapters = Object.freeze(
           ) {
             throw new Error("Invalid local fixture signature.");
           }
-          if (!itemKey) throw new Error("Missing local fixture item key.");
+          if (!itemKey) {
+            throw new Error("Missing local fixture item key.");
+          }
           return {
             itemKey,
             subject: request.headers.get("x-tancrm-test-subject") ?? "unbound-host-person",
@@ -58,10 +62,14 @@ let initialized = false;
 
 /** Seed through configured server adapters when the disposable host boots. */
 export async function initializeIncomingFixtures() {
-  if (initialized) return;
+  if (initialized) {
+    return;
+  }
   for (const definition of sourceDefinitions) {
     const adapter = sourceAdapters[definition.sourceId];
-    if (!adapter) throw new Error(`Missing ${definition.sourceId} adapter fixture.`);
+    if (!adapter) {
+      throw new Error(`Missing ${definition.sourceId} adapter fixture.`);
+    }
     const request = new Request(
       `https://host.example.test/internal-fixtures/${definition.sourceId}`,
       {

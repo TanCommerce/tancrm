@@ -129,13 +129,17 @@ export function ContactSegments({
       post("GetStatusSettings", {}, statusSettings, onDenied),
     ])
       .then(([saved, vocabulary, settings]) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setSegments(saved);
         setTags(vocabulary.filter((t) => t.state === "active"));
         setStatuses(settings.statuses);
       })
       .catch(() => {
-        if (active) setError("Could not load segment settings.");
+        if (active) {
+          setError("Could not load segment settings.");
+        }
       });
     return () => {
       active = false;
@@ -153,7 +157,9 @@ export function ContactSegments({
     setError("");
   }
   async function runPreview(offset = 0, savedId?: string) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     setResult(undefined);
@@ -173,14 +179,17 @@ export function ContactSegments({
       setResult(next);
       setResultOffset(offset);
     } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
         setError("Preview failed. Check the conditions and available tags.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function save() {
-    if (busy || !name.trim()) return;
+    if (busy || !name.trim()) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -202,8 +211,9 @@ export function ContactSegments({
       setSelected(next);
       setError("Segment saved.");
     } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
         setError("Save failed or is uncertain. Reload saved segments before trying again.");
+      }
     } finally {
       setBusy(false);
     }

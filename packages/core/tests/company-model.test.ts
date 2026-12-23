@@ -75,7 +75,9 @@ it("registers company and association as private CMS system collections", () => 
 it("validates all company profile fields without accepting unmodeled data", () => {
   const record = schema("companyRecordSchema");
   expect(record).toBeDefined();
-  if (!record) return;
+  if (!record) {
+    return;
+  }
 
   expect(record.safeParse(company).success).toBe(true);
   expect(record.safeParse({ ...company, email: undefined }).success).toBe(true);
@@ -91,7 +93,9 @@ it("validates all company profile fields without accepting unmodeled data", () =
 it("requires company removal time and actor together", () => {
   const record = schema("companyRecordSchema");
   expect(record).toBeDefined();
-  if (!record) return;
+  if (!record) {
+    return;
+  }
 
   const deleted = {
     ...company,
@@ -106,7 +110,9 @@ it("requires company removal time and actor together", () => {
 it("validates active and removed relationship attribution", () => {
   const record = schema("companyAssociationSchema");
   expect(record).toBeDefined();
-  if (!record) return;
+  if (!record) {
+    return;
+  }
 
   expect(record.safeParse(association).success).toBe(true);
   expect(record.safeParse({ ...association, contactId: "not-a-uuid" }).success).toBe(false);
@@ -128,7 +134,9 @@ it("bounds company search and relationship pagination inputs", () => {
   const page = schema("relationshipPageInput");
   expect(search).toBeDefined();
   expect(page).toBeDefined();
-  if (!search || !page) return;
+  if (!search || !page) {
+    return;
+  }
 
   expect(search.safeParse({}).success).toBe(true);
   expect(

@@ -156,6 +156,8 @@ export async function verifyPackedNativeBundles({ post, requestOp, server, setGr
     assert.ok((await requestOp("tancrmListDonations", { contactId: donor.id })).status >= 400);
   } finally {
     setGrants(["read", "write"]);
-    for (const key of ["jetpackforms", "mailpoet", "givewp"]) await feature(key, previous(key));
+    for (const key of ["jetpackforms", "mailpoet", "givewp"]) {
+      await feature(key, previous(key));
+    }
   }
 }

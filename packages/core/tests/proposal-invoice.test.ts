@@ -38,7 +38,9 @@ async function setup(accepted = true) {
     content: "Work",
     pricing,
   });
-  if (!accepted) return { contact, proposal: draft };
+  if (!accepted) {
+    return { contact, proposal: draft };
+  }
   const issued = await issueProposal("site-a", "staff", "mail", {
     id: draft.id,
     revision: draft.revision,

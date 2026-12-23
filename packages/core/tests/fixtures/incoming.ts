@@ -160,7 +160,9 @@ export async function setupIncomingFixture() {
   const factory = module.createIncomingSourceAdapter;
 
   function createAdapter(overrides: Partial<SourceOptions> = {}) {
-    if (!factory) throw new Error("createIncomingSourceAdapter is not exported yet.");
+    if (!factory) {
+      throw new Error("createIncomingSourceAdapter is not exported yet.");
+    }
     const adapterSourceId = overrides.sourceId ?? sourceId;
     return factory({
       sourceId,

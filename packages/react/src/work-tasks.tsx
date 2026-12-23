@@ -38,8 +38,9 @@ function local(date: Date) {
 }
 function instant(value: string) {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime()) || local(date) !== value)
+  if (!Number.isFinite(date.getTime()) || local(date) !== value) {
     throw new Error("Choose a valid local time.");
+  }
   return date.toISOString();
 }
 function bounds(date: string) {
@@ -82,7 +83,7 @@ export function WorkTasks({
     setItems([]);
     setHasMore(false);
     setError("");
-    if (date)
+    if (date) {
       post(
         "ListWorkTasks",
         { ...bounds(date), target, state, offset: 0, limit: 25 },
@@ -96,8 +97,11 @@ export function WorkTasks({
           }
         })
         .catch(() => {
-          if (active) setError("Could not load tasks.");
+          if (active) {
+            setError("Could not load tasks.");
+          }
         });
+    }
     return () => {
       active = false;
     };
@@ -126,7 +130,9 @@ export function WorkTasks({
     );
   }
   async function save(input: Record<string, unknown>) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -136,7 +142,9 @@ export function WorkTasks({
       setDraft({ title: "", description: "", start: "", end: "", assignee: "", clear: false });
       setReload((n) => n + 1);
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       if (cause instanceof RequestError && cause.status < 500) {
         setPending(undefined);
         setError("Task was rejected. Reload before editing.");
@@ -150,7 +158,9 @@ export function WorkTasks({
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || pending) return;
+    if (busy || pending) {
+      return;
+    }
     try {
       const start =
         editing && draft.start === local(new Date(editing.startsAt))
@@ -160,7 +170,9 @@ export function WorkTasks({
         editing && draft.end === local(new Date(editing.endsAt))
           ? editing.endsAt
           : instant(draft.end);
-      if (start >= end) throw new Error("End must be after start.");
+      if (start >= end) {
+        throw new Error("End must be after start.");
+      }
       const input = {
         ...(editing
           ? { id: editing.id, revision: editing.revision }
@@ -188,7 +200,9 @@ export function WorkTasks({
     }
   }
   async function complete(task: Task) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -200,14 +214,17 @@ export function WorkTasks({
       );
       setReload((n) => n + 1);
     } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
         setError("Completion could not be confirmed. Reload tasks.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function more() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const p = await post(
@@ -454,16 +471,22 @@ function TaskReminders({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     let active = true;
     setItems([]);
     setError("");
     post("ListTaskReminders", { taskId: task.id }, reminders, onDenied)
       .then((result) => {
-        if (active) setItems(result.items);
+        if (active) {
+          setItems(result.items);
+        }
       })
       .catch(() => {
-        if (active) setError("Could not load reminder status.");
+        if (active) {
+          setError("Could not load reminder status.");
+        }
       });
     return () => {
       active = false;
@@ -471,7 +494,9 @@ function TaskReminders({
   }, [open, task.id, reload, onDenied]);
   async function schedule(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -483,7 +508,9 @@ function TaskReminders({
       );
       setReload((n) => n + 1);
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       setError("Reminder could not be confirmed. Reload status before retrying.");
     } finally {
       setBusy(false);

@@ -35,8 +35,12 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request?.headers.get("x-test-staff");
-        if (id === "writer") return { id, role: "admin" };
-        if (!id) return null;
+        if (id === "writer") {
+          return { id, role: "admin" };
+        }
+        if (!id) {
+          return null;
+        }
         const matrix = id.match(/^matrix-([01])([01])-([01])([01])$/);
         return matrix ? { id, role: `cms${matrix[1]}${matrix[2]}` } : null;
       },
@@ -44,7 +48,9 @@ beforeAll(async () => {
     plugins: [
       tancrm({
         authorize: ({ userId, action }) => {
-          if (userId === "writer") return true;
+          if (userId === "writer") {
+            return true;
+          }
           const matrix = userId.match(/^matrix-([01])([01])-([01])([01])$/);
           return matrix?.[action === "read" ? 3 : 4] === "1";
         },
@@ -54,7 +60,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dataDir) await rm(dataDir, { recursive: true, force: true });
+  if (dataDir) {
+    await rm(dataDir, { recursive: true, force: true });
+  }
 });
 
 function call(name: string, input: object, user = "writer") {

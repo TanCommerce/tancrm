@@ -73,7 +73,9 @@ export function Editor({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current) {
+      return;
+    }
     const aliasList = aliases
       .split(/\n/)
       .map((value) => value.trim().toLowerCase())
@@ -144,7 +146,9 @@ export function Editor({
           );
       onSaved(saved);
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       if (error instanceof RequestError && error.status === 400) {
         busy.current = false;
         setSaving(false);

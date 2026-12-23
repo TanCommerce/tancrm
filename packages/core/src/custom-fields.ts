@@ -61,16 +61,20 @@ const index = (id: string) => ({
   deletedAt: null,
 });
 function assertStorage(storage: Awaited<ReturnType<typeof getStorage>>) {
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Custom fields require writable atomic CMS Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
 }
 export async function lockCustomCollections(tx: StorageOps, names: string[]) {
-  if (!tx.lockCollection)
+  if (!tx.lockCollection) {
     throw new CmsError("Custom fields require collection locking.", "STORAGE_CAPABILITY_MISSING");
-  for (const name of [...new Set(names)].sort()) await tx.lockCollection(name);
+  }
+  for (const name of [...new Set(names)].sort()) {
+    await tx.lockCollection(name);
+  }
 }
 function view(doc: Record<string, unknown>) {
   const parsed = customFieldConfigurationSchema.parse({
@@ -98,17 +102,23 @@ export function validateCustomFieldValue(
   switch (field.type) {
     case "text":
     case "textarea":
-      if (typeof input !== "string" || !bytes(input, field.type === "text" ? 4096 : 32768)) break;
+      if (typeof input !== "string" || !bytes(input, field.type === "text" ? 4096 : 32768)) {
+        break;
+      }
       return input;
     case "tel":
-      if (typeof input !== "string" || !bytes(input.trim(), 64)) break;
+      if (typeof input !== "string" || !bytes(input.trim(), 64)) {
+        break;
+      }
       return input.trim();
     case "email": {
       const parsed = z
         .email()
         .max(254)
         .safeParse(typeof input === "string" ? input.trim().toLowerCase() : input);
-      if (parsed.success) return parsed.data;
+      if (parsed.success) {
+        return parsed.data;
+      }
       break;
     }
     case "date":
@@ -117,23 +127,29 @@ export function validateCustomFieldValue(
         /^\d{4}-\d{2}-\d{2}$/.test(input) &&
         !Number.isNaN(Date.parse(input)) &&
         new Date(input).toISOString().slice(0, 10) === input
-      )
+      ) {
         return input;
+      }
       break;
     case "select":
     case "radio":
-      if (typeof input === "string" && field.options?.includes(input)) return input;
+      if (typeof input === "string" && field.options?.includes(input)) {
+        return input;
+      }
       break;
     case "checkbox":
       if (
         Array.isArray(input) &&
         new Set(input).size === input.length &&
         input.every((v) => typeof v === "string" && field.options?.includes(v))
-      )
+      ) {
         return input as string[];
+      }
       break;
     case "numberint":
-      if (typeof input === "number" && Number.isSafeInteger(input)) return input;
+      if (typeof input === "number" && Number.isSafeInteger(input)) {
+        return input;
+      }
       break;
     case "price":
     case "numberfloat":
@@ -141,11 +157,14 @@ export function validateCustomFieldValue(
         typeof input === "string" &&
         /^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$/.test(input) &&
         input.replace(/[^0-9]/g, "").length <= 24
-      )
+      ) {
         return input;
+      }
       break;
     case "autonumber":
-      if (typeof input === "string" && /^[A-Za-z0-9_-]{1,144}$/.test(input)) return input;
+      if (typeof input === "string" && /^[A-Za-z0-9_-]{1,144}$/.test(input)) {
+        return input;
+      }
       break;
   }
   throw new CmsError("Invalid custom field value.", "BAD_REQUEST");
@@ -163,26 +182,30 @@ export async function saveCustomFieldConfiguration(
     const id = idFor(siteId, input.objectType);
     const current = await tx.getDocument(configs, id);
     const prior = current && !current.deletedAt ? view(current.doc) : { fields: [], revision: 0 };
-    if (prior.revision !== input.revision)
+    if (prior.revision !== input.revision) {
       throw new CmsError("Custom field settings changed. Reload before saving.", "CONFLICT", {
         reason: "STALE_REVISION",
       });
+    }
     const fields = [...input.fields];
     for (const old of prior.fields) {
       const replacement = fields.find((f) => f.key === old.key);
-      if (!replacement) fields.push({ ...old, state: "retired" });
-      else if (old.autoNumber && !replacement.autoNumber)
+      if (!replacement) {
+        fields.push({ ...old, state: "retired" });
+      } else if (old.autoNumber && !replacement.autoNumber) {
         throw new CmsError("An auto-number field cannot change type.", "BAD_REQUEST");
-      else if (
+      } else if (
         old.autoNumber &&
         replacement.autoNumber &&
         replacement.autoNumber.nextNumber < old.autoNumber.nextNumber
-      )
+      ) {
         throw new CmsError("Auto-number cannot decrease.", "BAD_REQUEST");
+      }
     }
     for (const f of fields) {
-      if (reserved.has(f.key.toLowerCase()))
+      if (reserved.has(f.key.toLowerCase())) {
         throw new CmsError("Protected field key.", "BAD_REQUEST");
+      }
     }
     const now = new Date().toISOString();
     const parsed = customFieldConfigurationSchema.safeParse({
@@ -193,7 +216,9 @@ export async function saveCustomFieldConfiguration(
       updatedAt: now,
       updatedBy: actor,
     });
-    if (!parsed.success) throw new CmsError("Invalid custom field configuration.", "BAD_REQUEST");
+    if (!parsed.success) {
+      throw new CmsError("Invalid custom field configuration.", "BAD_REQUEST");
+    }
     let offset = 0;
     for (;;) {
       const page = await tx.queryDocuments({
@@ -209,13 +234,24 @@ export async function saveCustomFieldConfiguration(
         const { _revision, _updatedAt: _stamp, published: _published, ...data } = row.doc;
         const saved = customFieldValueSchema.parse(data);
         const field = fields.find((f) => f.key === saved.fieldKey);
-        if (!field) throw new CmsError("Custom field value has no definition.", "CONFLICT");
+        if (!field) {
+          throw new CmsError("Custom field value has no definition.", "CONFLICT");
+        }
         const previous = prior.fields.find((f) => f.key === saved.fieldKey);
-        if (field.type === "autonumber" && previous?.type !== "autonumber" && saved.value !== null)
+        if (
+          field.type === "autonumber" &&
+          previous?.type !== "autonumber" &&
+          saved.value !== null
+        ) {
           throw new CmsError("Existing values cannot become auto numbers.", "CONFLICT");
-        if (saved.value !== null) validateCustomFieldValue(field, saved.value);
+        }
+        if (saved.value !== null) {
+          validateCustomFieldValue(field, saved.value);
+        }
       }
-      if (page.items.length < 100) break;
+      if (page.items.length < 100) {
+        break;
+      }
       offset += page.items.length;
     }
     const { revision, ...doc } = parsed.data;
@@ -288,8 +324,9 @@ function conflict() {
   });
 }
 async function requireOwner(tx: StorageOps, site: string, type: OwnerType, id: string) {
-  if (type === "quote" || type === "invoice" || type === "transaction")
+  if (type === "quote" || type === "invoice" || type === "transaction") {
     await assertFeatureEnabled(site, ownerFeatures[type], tx);
+  }
   const row = await tx.getDocument(ownerCollection(type), id);
   if (
     !row ||
@@ -297,8 +334,9 @@ async function requireOwner(tx: StorageOps, site: string, type: OwnerType, id: s
     row.doc.deletedAt ||
     row.doc.siteId !== site ||
     (type === "invoice" && row.doc.sourceLifecycle === "deleted")
-  )
+  ) {
     throw new CmsError("CRM record not found.", "NOT_FOUND");
+  }
   return row;
 }
 
@@ -337,7 +375,9 @@ export async function getCustomFieldValues(
         ...(saved.addressSlot ? { addressSlot: saved.addressSlot } : {}),
       });
     }
-    if (page.items.length < 100) break;
+    if (page.items.length < 100) {
+      break;
+    }
     offset += page.items.length;
   }
   fields.sort(
@@ -364,32 +404,43 @@ export async function applyCustomFieldValues(
   for (const change of changes) {
     const family: CustomFieldObjectType = change.addressSlot ? "address" : type;
     const identity = JSON.stringify([change.addressSlot ?? null, change.key]);
-    if (seen.has(identity)) throw new CmsError("Duplicate custom field.", "BAD_REQUEST");
+    if (seen.has(identity)) {
+      throw new CmsError("Duplicate custom field.", "BAD_REQUEST");
+    }
     seen.add(identity);
     let config = configCache.get(family);
     if (!config) {
       const configId = idFor(site, family);
       const record = await tx.getDocument(configs, configId);
-      if (!record || record.deletedAt)
+      if (!record || record.deletedAt) {
         throw new CmsError("Custom field is unavailable.", "BAD_REQUEST");
+      }
       const parsed = view(record.doc);
       config = { id: configId, fields: parsed.fields, revision: parsed.revision, changed: false };
       configCache.set(family, config);
     }
     const field = config.fields.find((f) => f.key === change.key && f.state === "active");
-    if (!field) throw new CmsError("Custom field is unavailable.", "BAD_REQUEST");
+    if (!field) {
+      throw new CmsError("Custom field is unavailable.", "BAD_REQUEST");
+    }
     const key = valueId(site, type, id, change.addressSlot, change.key);
     const existing = await tx.getDocument(values, key);
     const prior = existing && !existing.deletedAt ? valueView(existing.doc) : undefined;
-    if ((prior?.revision ?? 0) !== change.revision) throw conflict();
+    if ((prior?.revision ?? 0) !== change.revision) {
+      throw conflict();
+    }
     let value: CustomFieldValue["value"];
     if (field.type === "autonumber") {
-      if (change.value !== undefined)
+      if (change.value !== undefined) {
         throw new CmsError("Auto-number values are assigned by the server.", "BAD_REQUEST");
-      if (prior) continue;
+      }
+      if (prior) {
+        continue;
+      }
       const settings = field.autoNumber!;
-      if (settings.nextNumber >= Number.MAX_SAFE_INTEGER)
+      if (settings.nextNumber >= Number.MAX_SAFE_INTEGER) {
         throw new CmsError("Auto-number range exhausted.", "CONFLICT");
+      }
       value = settings.prefix + settings.nextNumber + settings.suffix;
       const collision = await tx.queryDocuments({
         collections: [values],
@@ -401,8 +452,9 @@ export async function applyCustomFieldValues(
         ],
         limit: 1,
       });
-      if (collision.items.length)
+      if (collision.items.length) {
         throw new CmsError("Auto-number already exists. Advance the counter.", "CONFLICT");
+      }
       settings.nextNumber++;
       config.changed = true;
     } else {
@@ -426,9 +478,13 @@ export async function applyCustomFieldValues(
     await tx.putDocument({ collection: values, id: key, doc, updatedAt: now }, index(key));
   }
   for (const config of configCache.values()) {
-    if (!config.changed) continue;
+    if (!config.changed) {
+      continue;
+    }
     const current = await tx.getDocument(configs, config.id);
-    if (!current) throw conflict();
+    if (!current) {
+      throw conflict();
+    }
     const doc = {
       ...current.doc,
       fields: config.fields,
@@ -458,8 +514,9 @@ export async function updateCustomFieldValues(
     input.ownerType === "transaction"
   ) {
     const type = input.ownerType;
-    if (input.fields.some((field) => field.addressSlot))
+    if (input.fields.some((field) => field.addressSlot)) {
       throw new CmsError("Address fields require a contact or company.", "BAD_REQUEST");
+    }
     await storage.transaction(async (tx) => {
       await lockCustomCollections(tx, [
         collection,
@@ -468,7 +525,9 @@ export async function updateCustomFieldValues(
         featureControlsCollection.name,
       ]);
       const owner = await requireOwner(tx, site, type, input.ownerId);
-      if (ownerRevision(type, owner.doc) !== input.ownerRevision) throw conflict();
+      if (ownerRevision(type, owner.doc) !== input.ownerRevision) {
+        throw conflict();
+      }
       await applyCustomFieldValues(tx, site, actor, type, input.ownerId, input.fields);
     });
     return getCustomFieldValues(site, { ownerType: type, ownerId: input.ownerId });
@@ -476,7 +535,9 @@ export async function updateCustomFieldValues(
   return storage.transaction(async (tx) => {
     await lockCustomCollections(tx, [collection, configs, values]);
     const owner = await requireOwner(tx, site, input.ownerType, input.ownerId);
-    if (ownerRevision(input.ownerType, owner.doc) !== input.ownerRevision) throw conflict();
+    if (ownerRevision(input.ownerType, owner.doc) !== input.ownerRevision) {
+      throw conflict();
+    }
     const edit = { id: input.ownerId, revision: input.ownerRevision };
     if (input.ownerType === "contact") {
       const { getContact, saveContact } = await import("./contacts.ts");

@@ -83,15 +83,18 @@ export function contactView(id: string, doc: Record<string, unknown>) {
     id,
     revision: doc._revision,
   });
-  if (!result.aliases?.length) delete result.aliases;
+  if (!result.aliases?.length) {
+    delete result.aliases;
+  }
   return result;
 }
 const view = contactView;
 
 export async function getContact(id: string, siteId?: string) {
   const record = await (await getStorage()).getDocument(collection, id);
-  if (!record || record.deletedAt || (record.doc.siteId && record.doc.siteId !== siteId))
+  if (!record || record.deletedAt || (record.doc.siteId && record.doc.siteId !== siteId)) {
     throw new CmsError("Contact not found.", "NOT_FOUND");
+  }
   return view(record.id, record.doc);
 }
 
@@ -107,8 +110,9 @@ export async function searchContacts(
   { query, status, sort, offset, limit }: z.output<typeof searchInput>,
   siteId?: string,
 ) {
-  if (status && !(await getStatusSettings(siteId)).statuses.some((s) => s.key === status))
+  if (status && !(await getStatusSettings(siteId)).statuses.some((s) => s.key === status)) {
     throw new CmsError("Unknown contact status.", "BAD_REQUEST");
+  }
   const where: WhereClause[] = [];
   where.push({
     or: [
@@ -117,8 +121,10 @@ export async function searchContacts(
       { field: "siteId", op: "exists", value: false },
     ],
   });
-  if (status) where.push({ field: "status", value: status, scalar: true });
-  if (query)
+  if (status) {
+    where.push({ field: "status", value: status, scalar: true });
+  }
+  if (query) {
     where.push({
       or: [
         { field: "name", op: "contains", value: query },
@@ -126,6 +132,7 @@ export async function searchContacts(
         { field: "aliasSearch", op: "contains", value: query },
       ],
     });
+  }
   const storage = await getStorage();
   const { items } = await storage.queryDocuments({
     collections: [collection],
@@ -147,8 +154,9 @@ export function assertNoContactWebhook() {
       (!hook.events ||
         hook.events.some((event) => event === "document.created" || event === "document.updated")),
   );
-  if (unsafeHook)
+  if (unsafeHook) {
     throw new CmsError("Exclude CRM contacts from CMS webhooks before saving.", "NOT_CONFIGURED");
+  }
 }
 
 /** Trusted host migration. The host must establish the correct site for each legacy ID. */
@@ -161,23 +169,28 @@ export async function bindLegacyContactToSite(
   z.uuid().parse(id);
   z.int().positive().parse(revision);
   z.string().trim().min(1).max(128).parse(actor);
-  if (!siteId || siteId !== siteId.trim() || new TextEncoder().encode(siteId).length > 255)
+  if (!siteId || siteId !== siteId.trim() || new TextEncoder().encode(siteId).length > 255) {
     throw new CmsError("Invalid CRM site.", "BAD_REQUEST");
+  }
   assertNoContactWebhook();
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Contact writes require writable atomic CMS Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
     await lockCustomCollections(tx, [collection]);
     const current = await tx.getDocument(collection, id);
-    if (!current || current.deletedAt) throw new CmsError("Contact not found.", "NOT_FOUND");
-    if (current.doc.siteId || current.doc._revision !== revision)
+    if (!current || current.deletedAt) {
+      throw new CmsError("Contact not found.", "NOT_FOUND");
+    }
+    if (current.doc.siteId || current.doc._revision !== revision) {
       throw new CmsError("Contact is already bound or changed.", "CONFLICT", {
         reason: "STALE_REVISION",
       });
+    }
     const { id: _id, revision: _revision, ...details } = view(id, current.doc);
     const doc = await commitDocument(
       collection,
@@ -217,14 +230,16 @@ export async function saveContact(
     );
   }
   const save = async (tx: StorageOps) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError(
         "Contact writes require collection locking.",
         "STORAGE_CAPABILITY_MISSING",
       );
+    }
     // Serialize the identity check with the commit, even if a host skipped a unique index.
-    if (customFields && !siteId)
+    if (customFields && !siteId) {
       throw new CmsError("A CRM site is required for custom fields.", "NOT_CONFIGURED");
+    }
     await lockCustomCollections(tx, [
       collection,
       businessActivityCollection.name,
@@ -239,19 +254,24 @@ export async function saveContact(
     let current: Awaited<ReturnType<typeof tx.getDocument>> = null;
     if (edit) {
       current = await tx.getDocument(collection, id);
-      if (!current || current.deletedAt || (current.doc.siteId && current.doc.siteId !== siteId))
+      if (!current || current.deletedAt || (current.doc.siteId && current.doc.siteId !== siteId)) {
         throw new CmsError("Contact not found.", "NOT_FOUND");
-      if (current.doc._revision !== edit.revision)
+      }
+      if (current.doc._revision !== edit.revision) {
         throw new CmsError("Contact changed. Reload before saving.", "CONFLICT", {
           reason: "STALE_REVISION",
         });
+      }
     }
-    if ((customFields || aliases !== undefined) && edit && current?.doc.siteId !== siteId)
+    if ((customFields || aliases !== undefined) && edit && current?.doc.siteId !== siteId) {
       throw new CmsError("Contact not found.", "NOT_FOUND");
-    if (!details.email && (!current || Boolean(current.doc.email)) && !allowEmailFree)
+    }
+    if (!details.email && (!current || Boolean(current.doc.email)) && !allowEmailFree) {
       throw new CmsError("A primary email is required.", "VALIDATION_FAILED");
-    if (!details.email && (!siteId || (current && current.doc.siteId !== siteId)))
+    }
+    if (!details.email && (!siteId || (current && current.doc.siteId !== siteId))) {
       throw new CmsError("Bind the contact to a CRM site before removing its email.", "NOT_FOUND");
+    }
     const settings = await getStatusSettings(siteId, tx);
     const status =
       details.status ??
@@ -259,8 +279,9 @@ export async function saveContact(
     if (
       status !== current?.doc.status &&
       !settings.statuses.some((s) => s.key === status && s.active)
-    )
+    ) {
       throw new CmsError("Choose an active contact status.", "BAD_REQUEST");
+    }
     const nextDetails: Details = { ...details, status };
     if (edit && current) {
       for (const field of addressFieldNames) {
@@ -275,8 +296,9 @@ export async function saveContact(
         : Array.isArray(current?.doc.aliases)
           ? contactAliases.parse(current.doc.aliases)
           : [];
-    if (nextAliases?.includes(details.email))
+    if (nextAliases?.includes(details.email)) {
       throw new CmsError("Primary email and aliases must be distinct.", "VALIDATION_FAILED");
+    }
     const addresses = [details.email, ...(nextAliases ?? [])].filter(Boolean);
     const matches = addresses.length
       ? await tx.queryDocuments({
@@ -294,12 +316,14 @@ export async function saveContact(
           limit: 1,
         })
       : { items: [] };
-    if (matches.items.length)
+    if (matches.items.length) {
       throw new CmsError("A contact already uses this email.", "CONFLICT", {
         reason: "EMAIL_IN_USE",
       });
-    if (customFields && siteId)
+    }
+    if (customFields && siteId) {
       await applyCustomFieldValues(tx, siteId, actor, "contact", id, customFields);
+    }
     const doc = await commitDocument(
       collection,
       id,
@@ -334,8 +358,9 @@ export async function saveContact(
       edit &&
       current?.doc.status !== status &&
       !(await statusAllowed(tx, siteId, status))
-    )
+    ) {
       await revokePortalGrantsInTransaction(tx, siteId, actor, (contactId) => contactId === id);
+    }
     if (siteId && (!edit || current?.doc.status !== status)) {
       await appendBusinessActivity(tx, {
         siteId,

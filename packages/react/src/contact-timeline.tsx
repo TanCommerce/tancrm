@@ -46,7 +46,9 @@ export function ContactTimeline({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load the timeline.");
+        if (active) {
+          setError("Could not load the timeline.");
+        }
       });
     return () => {
       active = false;
@@ -54,7 +56,9 @@ export function ContactTimeline({
   }, [contactId, reload, onDenied]);
 
   async function more() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const result = await post(
@@ -69,14 +73,17 @@ export function ContactTimeline({
       ]);
       setHasMore(result.hasMore);
     } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403))) {
         setError("Could not load more activity. Reload the timeline.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function save(input: { contactId: string; noteKey: string; body: string }) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setPending(input);
     setError("");
@@ -86,7 +93,9 @@ export function ContactTimeline({
       setBody("");
       setReload((n) => n + 1);
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       if (cause instanceof RequestError && cause.status < 500) {
         setPending(undefined);
         setError("The note was rejected. Reload the timeline before editing.");
@@ -99,8 +108,9 @@ export function ContactTimeline({
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (body.trim() && !pending)
+    if (body.trim() && !pending) {
       void save({ contactId, noteKey: crypto.randomUUID(), body: body.trim() });
+    }
   }
   return (
     <section aria-label="Contact timeline">

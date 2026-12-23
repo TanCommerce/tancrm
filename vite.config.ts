@@ -9,7 +9,6 @@ export default defineConfig({
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
       "@nkzw/no-instanceof": "off",
-      curly: "off",
       eqeqeq: "off",
       "no-regex-spaces": "off",
       "no-useless-assignment": "off",

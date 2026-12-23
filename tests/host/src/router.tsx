@@ -3,7 +3,9 @@ import { createRouter } from "@tanstack/react-router";
 import { definition } from "./definition.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
-if (!import.meta.env.SSR) defineCms(definition, { blockTypes: [] });
+if (!import.meta.env.SSR) {
+  defineCms(definition, { blockTypes: [] });
+}
 export function getRouter() {
   return createRouter({ routeTree });
 }

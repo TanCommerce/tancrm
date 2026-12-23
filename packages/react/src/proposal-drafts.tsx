@@ -80,7 +80,9 @@ export function ProposalDrafts({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load proposals.");
+        if (active) {
+          setError("Could not load proposals.");
+        }
       });
     return () => {
       active = false;
@@ -103,7 +105,9 @@ export function ProposalDrafts({
     setPreview(undefined);
   }
   async function showPreview() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -117,7 +121,9 @@ export function ProposalDrafts({
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || busy) return;
+    if (!canWrite || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     const chosen = available.find((t) => t.id === templateId);
@@ -153,7 +159,9 @@ export function ProposalDrafts({
     }
   }
   async function pdf(item: Proposal) {
-    if (!canPdf || busy) return;
+    if (!canPdf || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -174,7 +182,9 @@ export function ProposalDrafts({
     }
   }
   async function issue(item: Proposal) {
-    if (!canWrite || !canIssue || busy) return;
+    if (!canWrite || !canIssue || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -192,7 +202,9 @@ export function ProposalDrafts({
     }
   }
   async function issueInvoice(item: Proposal) {
-    if (!canWrite || !canInvoice || busy) return;
+    if (!canWrite || !canInvoice || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -202,7 +214,9 @@ export function ProposalDrafts({
         z.object({ id: z.uuid(), number: z.string().regex(/^I-[1-9]\d*$/), proposalId: z.uuid() }),
         onDenied,
       );
-      if (invoice.proposalId !== item.id) throw new Error("Invoice link does not match.");
+      if (invoice.proposalId !== item.id) {
+        throw new Error("Invoice link does not match.");
+      }
       setInvoices((prior) => ({ ...prior, [item.id]: invoice.number }));
     } catch {
       setError("Could not confirm the linked invoice. Retry or reload the proposal.");
@@ -211,7 +225,9 @@ export function ProposalDrafts({
     }
   }
   async function nextPage() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {

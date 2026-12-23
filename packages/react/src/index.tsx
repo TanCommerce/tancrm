@@ -209,7 +209,9 @@ function AddressSettingsEditor({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current) {
+      return;
+    }
     const normalizedLabel = label.trim();
     if (!normalizedLabel || normalizedLabel.length > 80) {
       setError("Enter a label of 1 to 80 characters.");
@@ -231,8 +233,9 @@ function AddressSettingsEditor({
       );
       onSaved();
     } catch (failure) {
-      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403))
+      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403)) {
         return;
+      }
       if (failure instanceof RequestError && failure.reason === "STALE_REVISION") {
         setSaving(false);
         setStale(true);
@@ -319,12 +322,16 @@ export function ContactDirectory() {
     setView({ kind: id ? "opening" : "loading" });
     try {
       const permission = await post("ContactAccess", {}, access, deny);
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       const preferences =
         !id && permission.contactListAvailable
           ? await post("GetContactListPreferences", {}, contactListPreferences, deny)
           : undefined;
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       const [data, settings] = await Promise.all([
         id
           ? post("GetContact", { id }, contact, deny)
@@ -336,7 +343,9 @@ export function ContactDirectory() {
             ),
         post("GetContactAddressSettings", {}, contactAddressSettings, deny),
       ]);
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       if ("items" in data) {
         if (next.offset && !data.items.length) {
           return void load({ ...next, offset: next.offset - limit });
@@ -346,9 +355,14 @@ export function ContactDirectory() {
         setView({ kind: "detail", person: data, ...permission, settings });
       }
     } catch (error) {
-      if (request !== version.current) return;
-      if (id && error instanceof RequestError && error.status === 404) setView({ kind: "missing" });
-      else setView({ kind: "error", id });
+      if (request !== version.current) {
+        return;
+      }
+      if (id && error instanceof RequestError && error.status === 404) {
+        setView({ kind: "missing" });
+      } else {
+        setView({ kind: "error", id });
+      }
     }
   }
   useEffect(() => {
@@ -371,12 +385,15 @@ export function ContactDirectory() {
       view.kind === "missing" ||
       view.kind === "denied" ||
       view.kind === "uncertain"
-    )
+    ) {
       heading.current?.focus();
+    }
   }, [view.kind]);
 
   function edit(person?: Contact) {
-    if (view.kind !== "list" && view.kind !== "detail") return;
+    if (view.kind !== "list" && view.kind !== "detail") {
+      return;
+    }
     setView({
       kind: "editor",
       person,
@@ -623,13 +640,19 @@ export function ContactDirectory() {
           onReload={() => void load(filter, view.person?.id)}
           onDenied={deny}
           onSaved={(person) => {
-            if (view.request === version.current) void load(filter, person.id);
+            if (view.request === version.current) {
+              void load(filter, person.id);
+            }
           }}
           onMissing={() => {
-            if (view.request === version.current) setView({ kind: "missing" });
+            if (view.request === version.current) {
+              setView({ kind: "missing" });
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}
@@ -708,10 +731,14 @@ export function ContactDirectory() {
           onReload={() => void load(filter)}
           onDenied={deny}
           onSaved={() => {
-            if (view.request === version.current) void load({ ...filter, offset: 0 });
+            if (view.request === version.current) {
+              void load({ ...filter, offset: 0 });
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}
@@ -725,10 +752,14 @@ export function ContactDirectory() {
           onReload={() => void load(filter)}
           onDenied={deny}
           onSaved={() => {
-            if (view.request === version.current) void load(filter);
+            if (view.request === version.current) {
+              void load(filter);
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}

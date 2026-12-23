@@ -28,8 +28,9 @@ export function DeleteContact({
   const restore = useRef(false);
   const pending = useRef(false);
   useEffect(() => {
-    if (confirm) cancel.current?.focus();
-    else if (restore.current) {
+    if (confirm) {
+      cancel.current?.focus();
+    } else if (restore.current) {
       restore.current = false;
       trigger.current?.focus();
     }
@@ -41,15 +42,18 @@ export function DeleteContact({
     setError("");
   }
   async function remove() {
-    if (pending.current) return;
+    if (pending.current) {
+      return;
+    }
     pending.current = true;
     setBusy(true);
     try {
       await post("DeleteContact", { id: person.id, revision: person.revision }, result, onDenied);
       onDeleted();
     } catch (failure) {
-      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403))
+      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403)) {
         return;
+      }
       setError(
         failure instanceof RequestError && failure.reason === "STALE_REVISION"
           ? "This contact changed. Reload before deleting."
@@ -68,7 +72,9 @@ export function DeleteContact({
       aria-labelledby="tc-delete-title"
       aria-describedby="tc-delete-description"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !busy) close();
+        if (event.key === "Escape" && !busy) {
+          close();
+        }
         if (event.key === "Tab" && !event.shiftKey && document.activeElement === submit.current) {
           event.preventDefault();
           cancel.current?.focus();

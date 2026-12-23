@@ -11,16 +11,18 @@ export function localOrigin(value) {
     url.pathname !== "/" ||
     url.search ||
     url.hash
-  )
+  ) {
     throw new Error("Use an HTTP loopback origin without credentials or a path.");
+  }
   return url.origin;
 }
 
 async function main() {
   const origin = localOrigin(process.argv[2] ?? "http://127.0.0.1:5173");
   const ready = await fetch(origin + "/api/demo-ready", { redirect: "error" });
-  if (!ready.ok || (await ready.json()).service !== "tancrm-local-demo")
+  if (!ready.ok || (await ready.json()).service !== "tancrm-local-demo") {
     throw new Error("Start the local TanCRM development server first.");
+  }
   for (const contact of [
     { name: "Sam Example", email: "sam@example.test", status: "lead" },
     { name: "Jamie Sample", email: "jamie@example.test", status: "customer" },
@@ -34,9 +36,13 @@ async function main() {
     });
     if (response.status === 409) {
       const conflict = await response.json();
-      if (conflict.error?.details?.reason === "EMAIL_IN_USE") continue;
+      if (conflict.error?.details?.reason === "EMAIL_IN_USE") {
+        continue;
+      }
     }
-    if (!response.ok) throw new Error("Demo contact creation failed with HTTP " + response.status);
+    if (!response.ok) {
+      throw new Error("Demo contact creation failed with HTTP " + response.status);
+    }
   }
   console.log("Demo contacts are ready.");
 }

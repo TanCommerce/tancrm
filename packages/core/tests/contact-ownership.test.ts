@@ -27,7 +27,7 @@ beforeAll(async () => {
       getUser: ({ request }) => {
         const id = request.headers.get("x-user");
         const matrix = id?.match(/^matrix-([01])([01])-([01])([01])$/);
-        if (matrix && id)
+        if (matrix && id) {
           return {
             id,
             role:
@@ -39,6 +39,7 @@ beforeAll(async () => {
                   ? "noRead"
                   : "none",
           };
+        }
         return id
           ? { id, role: id === "reader" ? "reader" : id === "no-read" ? "noRead" : "admin" }
           : null;
@@ -52,7 +53,9 @@ beforeAll(async () => {
         },
         resolveSiteId: ({ request }) => request?.headers.get("x-site") ?? "site-a",
         resolveContactOwnerId: ({ siteId, ownerRef }) => {
-          if (ownerRef === "failure") throw new Error("secret resolver error");
+          if (ownerRef === "failure") {
+            throw new Error("secret resolver error");
+          }
           return siteId === "site-a" && ["staff-a", "staff-b"].includes(ownerRef)
             ? "host:" + ownerRef
             : undefined;
@@ -63,7 +66,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(op: string, data: object, user = "writer", site = "site-a") {
   const origin = "https://host.example.test";
@@ -127,8 +132,9 @@ it("denies ineligible targets, resolver failures, missing grants and stale or cr
     await call("CreateContact", { name: "Protected", email: "protected-owner@example.test" })
   ).body.result;
   const input = { id: contact.id, revision: contact.revision, ownerRef: "staff-a" };
-  for (const user of ["reader", "no-read", "denied"])
+  for (const user of ["reader", "no-read", "denied"]) {
     expect((await call("SetContactOwner", input, user)).status).toBe(403);
+  }
   for (const ownerRef of ["outside", "failure"]) {
     const denied = await call("SetContactOwner", { ...input, ownerRef });
     expect(denied.status).toBe(403);
@@ -148,15 +154,20 @@ it("requires all current grants and permits only one concurrent assignment", asy
     await call("CreateContact", { name: "Matrix", email: "matrix-owner@example.test" })
   ).body.result;
   const input = { id: contact.id, revision: contact.revision, ownerRef: "staff-a" };
-  for (const cr of [0, 1])
-    for (const cw of [0, 1])
-      for (const rr of [0, 1])
+  for (const cr of [0, 1]) {
+    for (const cw of [0, 1]) {
+      for (const rr of [0, 1]) {
         for (const rw of [0, 1]) {
-          if (cr && cw && rr && rw) continue;
+          if (cr && cw && rr && rw) {
+            continue;
+          }
           const denied = await call("SetContactOwner", input, `matrix-${cr}${cw}-${rr}${rw}`);
           expect(denied.status).toBe(403);
           expect(JSON.stringify(denied.body)).not.toContain("matrix-owner@example.test");
         }
+      }
+    }
+  }
   const results = await Promise.all([
     call("SetContactOwner", input),
     call("SetContactOwner", { ...input, ownerRef: "staff-b" }),

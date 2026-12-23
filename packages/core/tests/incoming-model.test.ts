@@ -79,7 +79,9 @@ it("requires attributed grant state and evidence-backed consent decisions", () =
     | undefined;
   expect(portalGrantSchema).toBeDefined();
   expect(consentSchema).toBeDefined();
-  if (!portalGrantSchema || !consentSchema) return;
+  if (!portalGrantSchema || !consentSchema) {
+    return;
+  }
 
   const portalGrant = {
     id: "00000000-0000-4000-8000-000000000001",
@@ -139,7 +141,9 @@ it("rejects email addresses as source identity subjects", () => {
     | undefined;
   expect(envelopeSchema).toBeDefined();
   expect(proofSchema).toBeDefined();
-  if (!envelopeSchema || !proofSchema) return;
+  if (!envelopeSchema || !proofSchema) {
+    return;
+  }
 
   expect(
     envelopeSchema.safeParse({

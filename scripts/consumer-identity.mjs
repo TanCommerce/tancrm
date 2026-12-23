@@ -49,8 +49,9 @@ export async function verifyPackedIdentity({ post, requestOp, server, restart, s
     instanceId: "fixture-instance",
     getSourceState: ({ siteId }) => (siteId === "consumer-site" ? "active" : "revoked"),
     verifyRequest: async (request) => {
-      if (request.headers.get("x-fixture-source") !== "accepted")
+      if (request.headers.get("x-fixture-source") !== "accepted") {
         throw new Error("Unverified source");
+      }
       return { ...(await request.json()), siteId: "consumer-site" };
     },
   });

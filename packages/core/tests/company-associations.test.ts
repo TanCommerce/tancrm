@@ -71,9 +71,13 @@ function setup() {
     auth: {
       getUser: ({ request }) => {
         const id = request?.headers.get("x-test-staff");
-        if (!id) return null;
+        if (!id) {
+          return null;
+        }
         const matrix = /^matrix-(none|read|write|both)-(none|read|write|both)$/.exec(id);
-        if (matrix) return { id, role: roles[matrix[1] as keyof typeof roles] };
+        if (matrix) {
+          return { id, role: roles[matrix[1] as keyof typeof roles] };
+        }
         if (id === "all-scopes") {
           return {
             user: { id, role: "admin" },
@@ -100,7 +104,9 @@ function setup() {
             scope: { collections: [contactCollection.name] },
           };
         }
-        if (["writer", "reader", "staff"].includes(id)) return { id, role: "admin" };
+        if (["writer", "reader", "staff"].includes(id)) {
+          return { id, role: "admin" };
+        }
         return null;
       },
     },
@@ -126,7 +132,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dataDir) await rm(dataDir, { recursive: true, force: true });
+  if (dataDir) {
+    await rm(dataDir, { recursive: true, force: true });
+  }
 });
 
 function call(name: string, input: object, user = "writer", site = "site-one") {
@@ -317,7 +325,9 @@ it("rejects unsupported storage before making an association write", async () =>
   const storage = await getStorage();
   const before = await associationState();
   const descriptor = Object.getOwnPropertyDescriptor(storage, "transactionMode");
-  if (!descriptor) throw new Error("Fixture needs an explicit transaction mode.");
+  if (!descriptor) {
+    throw new Error("Fixture needs an explicit transaction mode.");
+  }
   try {
     Object.defineProperty(storage, "transactionMode", { value: "batch", configurable: true });
     expect((await associate(person.id, company.id)).status).toBe(501);
@@ -503,7 +513,9 @@ it("rejects company removal on unsupported storage without changing company or r
   });
   const beforeLinks = await associationState();
   const descriptor = Object.getOwnPropertyDescriptor(storage, "transactionMode");
-  if (!descriptor) throw new Error("Fixture needs an explicit transaction mode.");
+  if (!descriptor) {
+    throw new Error("Fixture needs an explicit transaction mode.");
+  }
   try {
     Object.defineProperty(storage, "transactionMode", { value: "batch", configurable: true });
     expect(
@@ -549,7 +561,9 @@ for (const cms of levels) {
       expect(read.status).toBe(canRead ? 200 : 403);
       const write = await associate(person.id, company.id, user);
       expect(write.status).toBe(canWrite ? 200 : 403);
-      if (!canWrite) expect(await associationState()).toEqual(before);
+      if (!canWrite) {
+        expect(await associationState()).toEqual(before);
+      }
     });
   }
 }

@@ -44,8 +44,9 @@ const transactions = z.object({
 });
 async function request<T>(endpoint: string, data: unknown, schema: z.ZodType<T>): Promise<T> {
   const url = new URL(endpoint, window.location.origin);
-  if (url.origin !== window.location.origin)
+  if (url.origin !== window.location.origin) {
     throw new Error("Portal endpoint must be same origin.");
+  }
   const response = await fetch(url, {
     method: "POST",
     credentials: "same-origin",
@@ -54,7 +55,9 @@ async function request<T>(endpoint: string, data: unknown, schema: z.ZodType<T>)
     headers: { "content-type": "application/json" },
     body: JSON.stringify(data),
   });
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) {
+    throw new Error(String(response.status));
+  }
   return schema.parse(await response.json());
 }
 const editable = ["name", "address1", "address2", "city", "county", "postcode", "country"] as const;
@@ -88,16 +91,22 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
       setInvoices([]);
       setHistory(undefined);
       setDenied(true);
-    } else setError("The request could not be completed. Reload and try again.");
+    } else {
+      setError("The request could not be completed. Reload and try again.");
+    }
   }
   useEffect(() => {
     let active = true;
     request(endpoint, { action: "profile" }, profile)
       .then((p) => {
-        if (active) setPerson(p);
+        if (active) {
+          setPerson(p);
+        }
       })
       .catch((cause: unknown) => {
-        if (active) fail(cause);
+        if (active) {
+          fail(cause);
+        }
       });
     return () => {
       active = false;
@@ -135,7 +144,9 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!person || !draft || busy) return;
+    if (!person || !draft || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -179,8 +190,12 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
       setBusy(false);
     }
   }
-  if (denied) return <p role="alert">Portal access is unavailable.</p>;
-  if (!person) return <p role={error ? "alert" : "status"}>{error || "Loading portal…"}</p>;
+  if (denied) {
+    return <p role="alert">Portal access is unavailable.</p>;
+  }
+  if (!person) {
+    return <p role={error ? "alert" : "status"}>{error || "Loading portal…"}</p>;
+  }
   return (
     <section aria-label="Client portal">
       <h1>Client portal</h1>

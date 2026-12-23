@@ -56,7 +56,9 @@ export function ContactMailSuppression({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load mail preferences.");
+        if (active) {
+          setError("Could not load mail preferences.");
+        }
       });
     return () => {
       active = false;
@@ -70,8 +72,9 @@ export function ContactMailSuppression({
       busy ||
       !evidence.trim() ||
       (state.suppressed && state.inherited.length && !reviewed)
-    )
+    ) {
       return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -90,7 +93,9 @@ export function ContactMailSuppression({
       );
       setReload((n) => n + 1);
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       setError("The change could not be confirmed. Reload to check the current preference.");
       setState(undefined);
     } finally {
@@ -98,7 +103,9 @@ export function ContactMailSuppression({
     }
   }
   async function more() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const page = await post(

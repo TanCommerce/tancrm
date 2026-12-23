@@ -18,7 +18,9 @@ test("uploads, retries and downloads a private attachment", async ({ page, conte
       const response = await route.fetch();
       expect(response.status()).toBe(200);
       await route.abort();
-    } else await route.continue();
+    } else {
+      await route.continue();
+    }
   });
   await section.getByLabel("Attachment file").setInputFiles({
     name: "private.txt",
@@ -38,7 +40,9 @@ test("uploads, retries and downloads a private attachment", async ({ page, conte
   expect(download.suggestedFilename()).toBe("private.txt");
   const stream = await download.createReadStream();
   const chunks: Buffer[] = [];
-  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  for await (const chunk of stream) {
+    chunks.push(Buffer.from(chunk));
+  }
   expect(Buffer.concat(chunks).toString()).toBe("Private attachment " + token);
 });
 

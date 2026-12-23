@@ -55,7 +55,9 @@ export function Donations({
   const [message, setMessage] = useState("");
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setContactId("");
     setRecords(undefined);
@@ -69,7 +71,9 @@ export function Donations({
     }
   }
   async function load(offset = 0) {
-    if (busy || !contactId) return;
+    if (busy || !contactId) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -85,7 +89,9 @@ export function Donations({
   }
   async function record(e: FormEvent) {
     e.preventDefault();
-    if (busy || !contactId) return;
+    if (busy || !contactId) {
+      return;
+    }
     const payload = pending ?? {
       contactId,
       donationKey: key,
@@ -112,13 +118,17 @@ export function Donations({
       if (error instanceof RequestError && error.status >= 400 && error.status < 500) {
         setPending(undefined);
         setMessage("The event was rejected. Check the donor, amount and status.");
-      } else setMessage("Could not confirm the event. Retry the same event.");
+      } else {
+        setMessage("Could not confirm the event. Retry the same event.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function showHistory(id: string) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       setEvents(await post("ListDonationEvents", { donationId: id }, history, onDenied));

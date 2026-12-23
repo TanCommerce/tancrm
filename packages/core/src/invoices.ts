@@ -26,8 +26,10 @@ const index = (id: string) => ({
   deletedAt: null,
 });
 function canonical(value: unknown): string {
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
-  if (value && typeof value === "object")
+  if (Array.isArray(value)) {
+    return "[" + value.map(canonical).join(",") + "]";
+  }
+  if (value && typeof value === "object") {
     return (
       "{" +
       Object.entries(value)
@@ -36,39 +38,49 @@ function canonical(value: unknown): string {
         .join(",") +
       "}"
     );
+  }
   return JSON.stringify(value);
 }
 async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Invoices require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Invoice locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       invoiceCollection.name,
       invoiceSequenceCollection.name,
       businessActivityCollection.name,
       featureControlsCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     await assertFeatureEnabled(site, "invbuilder", tx);
     return fn(tx);
   });
 }
 async function activeContact(tx: StorageOps, site: string, id: string) {
   const row = await tx.getDocument(contactCollection.name, id);
-  if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
 }
 function view(id: string, raw: Record<string, unknown>) {
   const doc = invoiceDocument.parse(raw);
-  if (Boolean(doc.proposalId) !== Boolean(doc.proposalRevision)) throw conflict();
+  if (Boolean(doc.proposalId) !== Boolean(doc.proposalRevision)) {
+    throw conflict();
+  }
   const total = calculateInvoice(doc.pricing);
-  if (canonical(total) !== canonical(doc.total)) throw conflict();
+  if (canonical(total) !== canonical(doc.total)) {
+    throw conflict();
+  }
   return {
     id,
     contactId: doc.contactId,
@@ -89,7 +101,9 @@ async function nextNumber(tx: StorageOps, site: string) {
     where: [{ field: "siteId", value: site, scalar: true }],
     limit: 2,
   });
-  if (result.items.length > 1) throw conflict();
+  if (result.items.length > 1) {
+    throw conflict();
+  }
   const row = result.items[0];
   const last = row
     ? z
@@ -121,7 +135,9 @@ export async function issueInvoice(
   const data = invoiceIssueInput.parse(input);
   if (proposal) {
     z.strictObject({ id: z.uuid(), revision: z.int().positive() }).parse(proposal);
-    if (source || data.key !== proposal.id) throw conflict();
+    if (source || data.key !== proposal.id) {
+      throw conflict();
+    }
   }
   let total: ReturnType<typeof calculateInvoice>;
   try {
@@ -143,7 +159,9 @@ export async function issueInvoice(
   );
   const requestHash = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
   const execute = async (tx: StorageOps) => {
-    if (transactionContext) await assertFeatureEnabled(site, "invbuilder", tx);
+    if (transactionContext) {
+      await assertFeatureEnabled(site, "invbuilder", tx);
+    }
     await activeContact(tx, site, data.contactId);
     const existing = await tx.queryDocuments({
       collections: [invoiceCollection.name],
@@ -153,10 +171,14 @@ export async function issueInvoice(
       ],
       limit: 2,
     });
-    if (existing.items.length > 1) throw conflict();
+    if (existing.items.length > 1) {
+      throw conflict();
+    }
     if (existing.items[0]) {
       const row = existing.items[0];
-      if (invoiceDocument.parse(row.doc).requestHash !== requestHash) throw conflict();
+      if (invoiceDocument.parse(row.doc).requestHash !== requestHash) {
+        throw conflict();
+      }
       return view(row.id, row.doc);
     }
     const id = crypto.randomUUID();
@@ -206,7 +228,9 @@ export async function getInvoice(site: string, id: string) {
   z.uuid().parse(id);
   return transaction(site, async (tx) => {
     const row = await tx.getDocument(invoiceCollection.name, id);
-    if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+    if (!row || row.deletedAt || row.doc.siteId !== site) {
+      throw missing();
+    }
     const doc = invoiceDocument.parse(row.doc);
     await activeContact(tx, site, doc.contactId);
     return view(id, doc);
@@ -251,7 +275,9 @@ export async function listInvoices(
 export async function readInvoiceInTransaction(tx: StorageOps, site: string, id: string) {
   await assertFeatureEnabled(site, "invbuilder", tx);
   const row = await tx.getDocument(invoiceCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
   const doc = invoiceDocument.parse(row.doc);
   await activeContact(tx, site, doc.contactId);
   return view(id, doc);
@@ -267,10 +293,16 @@ export async function setStoreInvoiceLifecycle(
   actor: string,
 ) {
   const row = await tx.getDocument(invoiceCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
   const current = invoiceDocument.parse(row.doc);
-  if (current.sourceRef !== sourceRef || !current.sourceLifecycle) throw conflict();
-  if (current.sourceLifecycle === lifecycle) return;
+  if (current.sourceRef !== sourceRef || !current.sourceLifecycle) {
+    throw conflict();
+  }
+  if (current.sourceLifecycle === lifecycle) {
+    return;
+  }
   await assertFeatureEnabled(site, "invbuilder", tx);
   const now = new Date().toISOString();
   const doc = { ...current, sourceLifecycle: lifecycle, _revision: current._revision + 1 };

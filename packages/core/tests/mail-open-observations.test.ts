@@ -58,7 +58,9 @@ it("records verified opens separately from acceptance and safely handles replay"
   const verifier = {
     authorize: async () => true,
     verify: async (req: Request) => {
-      if (req.headers.get("x-signature") !== "valid") throw new Error("invalid signature");
+      if (req.headers.get("x-signature") !== "valid") {
+        throw new Error("invalid signature");
+      }
       return event;
     },
   };

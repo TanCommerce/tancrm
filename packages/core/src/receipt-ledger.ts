@@ -39,14 +39,16 @@ async function hash(value: unknown) {
 }
 async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Receipt ledgers require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Receipt locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       invoiceCollection.name,
@@ -54,8 +56,9 @@ async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) 
       reversalCollection.name,
       businessActivityCollection.name,
       featureControlsCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     await assertFeatureEnabled(site, "transactions", tx);
     return fn(tx);
   });
@@ -82,8 +85,12 @@ async function rows(
       limit: 1000,
     });
     items.push(...page.items);
-    if (items.length > 10000) throw conflict();
-    if (page.items.length < 1000) return items;
+    if (items.length > 10000) {
+      throw conflict();
+    }
+    if (page.items.length < 1000) {
+      return items;
+    }
   }
 }
 async function byReference(
@@ -97,7 +104,9 @@ async function byReference(
     field: "source",
     value: source,
   });
-  if (result.length > 1) throw conflict();
+  if (result.length > 1) {
+    throw conflict();
+  }
   return result[0];
 }
 function receiptView(id: string, raw: Record<string, unknown>) {
@@ -135,11 +144,14 @@ function reversalView(id: string, raw: Record<string, unknown>) {
 }
 async function receiptAt(tx: StorageOps, site: string, id: string) {
   const row = await tx.getDocument(receiptCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
   const doc = receiptDocument.parse(row.doc);
   const invoice = await readInvoiceInTransaction(tx, site, doc.invoiceId);
-  if (invoice.contactId !== doc.contactId || invoice.total.currency !== doc.currency)
+  if (invoice.contactId !== doc.contactId || invoice.total.currency !== doc.currency) {
     throw conflict();
+  }
   return doc;
 }
 async function saveReceipt(
@@ -174,7 +186,9 @@ export async function recordReceipt(
   const execute = async (tx: StorageOps) => {
     await assertFeatureEnabled(site, "transactions", tx);
     const invoice = await readInvoiceInTransaction(tx, site, data.invoiceId);
-    if (invoice.state !== "issued" || invoice.total.currency !== data.currency) throw conflict();
+    if (invoice.state !== "issued" || invoice.total.currency !== data.currency) {
+      throw conflict();
+    }
     const existing = await byReference(
       tx,
       receiptCollection.name,
@@ -184,7 +198,9 @@ export async function recordReceipt(
     );
     if (existing) {
       const prior = receiptDocument.parse(existing.doc);
-      if (prior.requestHash !== requestHash) throw conflict();
+      if (prior.requestHash !== requestHash) {
+        throw conflict();
+      }
       return receiptView(existing.id, existing.doc);
     }
     const id = crypto.randomUUID();
@@ -222,10 +238,16 @@ export async function changeReceiptStatus(site: string, actor: string, input: un
       prior.revision === data.revision + 1 &&
       prior.status === data.status &&
       prior.updatedBy === actor
-    )
+    ) {
       return receiptView(data.id, prior);
-    if (prior.revision !== data.revision || prior.status !== "pending" || data.status === "pending")
+    }
+    if (
+      prior.revision !== data.revision ||
+      prior.status !== "pending" ||
+      data.status === "pending"
+    ) {
       throw conflict();
+    }
     const now = new Date().toISOString();
     const doc = receiptDocument.parse({
       ...prior,
@@ -266,14 +288,17 @@ export async function recordReversal(
       data.externalId,
     );
     if (existing) {
-      if (reversalDocument.parse(existing.doc).requestHash !== requestHash) throw conflict();
+      if (reversalDocument.parse(existing.doc).requestHash !== requestHash) {
+        throw conflict();
+      }
       return reversalView(existing.id, existing.doc);
     }
     if (
       receipt.status !== "settled" ||
       Date.parse(data.occurredAt) < Date.parse(receipt.occurredAt)
-    )
+    ) {
       throw conflict();
+    }
     const prior = (await rows(tx, reversalCollection.name, site, "receiptId", data.receiptId)).map(
       (r) => reversalDocument.parse(r.doc),
     );
@@ -284,7 +309,9 @@ export async function recordReversal(
       ["discountReversedMinor", receipt.discountMinor],
     ] as const) {
       const sum = prior.reduce((n, r) => n + BigInt(r[field]), BigInt(data[field]));
-      if (sum > BigInt(original)) throw conflict();
+      if (sum > BigInt(original)) {
+        throw conflict();
+      }
     }
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -315,7 +342,9 @@ export async function recordReversal(
   return transactionContext ? execute(transactionContext) : transaction(site, execute);
 }
 function safe(value: bigint) {
-  if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) throw conflict();
+  if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw conflict();
+  }
   return Number(value);
 }
 export async function ledgerInTransaction(tx: StorageOps, site: string, invoiceId: string) {
@@ -332,7 +361,9 @@ export async function ledgerInTransaction(tx: StorageOps, site: string, invoiceI
     tax = 0n,
     discount = 0n;
   for (const r of receipts) {
-    if (r.currency !== invoice.total.currency) throw conflict();
+    if (r.currency !== invoice.total.currency) {
+      throw conflict();
+    }
     if (r.status === "settled") {
       gross += BigInt(r.amountMinor);
       fee += BigInt(r.feeMinor);
@@ -343,7 +374,9 @@ export async function ledgerInTransaction(tx: StorageOps, site: string, invoiceI
   const settledIds = new Set(receipts.filter((r) => r.status === "settled").map((r) => r.id));
   let reversed = 0n;
   for (const r of reversals) {
-    if (!settledIds.has(r.receiptId)) throw conflict();
+    if (!settledIds.has(r.receiptId)) {
+      throw conflict();
+    }
     reversed += BigInt(r.amountMinor);
     fee -= BigInt(r.feeReturnedMinor);
     tax -= BigInt(r.taxReversedMinor);
@@ -377,8 +410,9 @@ export async function getContactStatement(site: string, contactId: string) {
   z.uuid().parse(contactId);
   return transaction(site, async (tx) => {
     const contact = await tx.getDocument(contactCollection.name, contactId);
-    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site)
+    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site) {
       throw missing();
+    }
     const items = [];
     for (let offset = 0; ; offset += 1000) {
       const result = await tx.queryDocuments({
@@ -391,7 +425,9 @@ export async function getContactStatement(site: string, contactId: string) {
         offset,
         limit: 1000,
       });
-      if (offset + result.items.length > 10000) throw conflict();
+      if (offset + result.items.length > 10000) {
+        throw conflict();
+      }
       for (const row of result.items) {
         const ledger = await ledgerInTransaction(tx, site, row.id);
         items.push({
@@ -401,7 +437,9 @@ export async function getContactStatement(site: string, contactId: string) {
           balance: ledger.balance,
         });
       }
-      if (result.items.length < 1000) break;
+      if (result.items.length < 1000) {
+        break;
+      }
     }
     return { contactId, items };
   });

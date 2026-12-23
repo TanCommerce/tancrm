@@ -141,7 +141,7 @@ it("rejects stale or archived template references and denied writes", async () =
     revision: template.revision,
     template: { ...template.template, state: "archived" },
   });
-  for (const revision of [template.revision, archived.revision])
+  for (const revision of [template.revision, archived.revision]) {
     await expect(
       saveProposalDraft("site-a", "staff", {
         key: crypto.randomUUID(),
@@ -150,6 +150,7 @@ it("rejects stale or archived template references and denied writes", async () =
         pricing,
       }),
     ).rejects.toThrow();
+  }
   fixture.grants.delete("write");
   try {
     expect(

@@ -39,8 +39,9 @@ export async function verifyPostgresWorkflows(pool) {
             if (
               scope.siteId !== "consumer-site" ||
               request.headers.get("x-fixture-proof") !== "verified-subject-a"
-            )
+            ) {
               throw new Error("Unverified fixture");
+            }
             return {
               subject: "verified-subject-a",
               proofType: "fixture-proof",

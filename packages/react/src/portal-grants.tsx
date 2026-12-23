@@ -34,7 +34,9 @@ export function ContactPortalGrants({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load portal grants.");
+        if (active) {
+          setError("Could not load portal grants.");
+        }
       });
     return () => {
       active = false;
@@ -42,7 +44,9 @@ export function ContactPortalGrants({
   }, [contactId, onDenied, refresh]);
   async function create(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || busy) return;
+    if (!canWrite || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -56,7 +60,9 @@ export function ContactPortalGrants({
     }
   }
   async function revoke(id: string) {
-    if (!canWrite || busy) return;
+    if (!canWrite || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -69,7 +75,9 @@ export function ContactPortalGrants({
     }
   }
   async function next() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const p = await post("ListPortalGrants", { contactId, offset: items.length }, page, onDenied);

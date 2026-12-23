@@ -40,12 +40,16 @@ export function ContactTags({
       post("GetContactTags", { id: contactId }, membership, onDenied),
     ])
       .then(([tags, current]) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setData({ tags, membership: current });
         setSelected(current.tags.map((item) => item.id));
       })
       .catch(() => {
-        if (active) setError("Could not load tags. Try again.");
+        if (active) {
+          setError("Could not load tags. Try again.");
+        }
       });
     return () => {
       active = false;
@@ -53,7 +57,9 @@ export function ContactTags({
   }, [contactId, reload, onDenied]);
 
   async function change(action: () => Promise<unknown>) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -62,7 +68,9 @@ export function ContactTags({
       setEditing(undefined);
       setReload((n) => n + 1);
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       setError(
         cause instanceof RequestError && cause.status === 409
           ? "Tags changed or the label is already used. Reload before trying again."
@@ -75,7 +83,9 @@ export function ContactTags({
   function saveLabel(event: FormEvent) {
     event.preventDefault();
     const current = data?.tags.find((item) => item.id === editing);
-    if (!label.trim()) return;
+    if (!label.trim()) {
+      return;
+    }
     void change(() =>
       post(
         "SaveContactTag",
@@ -171,7 +181,7 @@ export function ContactTags({
                       type="button"
                       onClick={() => {
                         const current = activeTags.find((item) => item.id === editing);
-                        if (current)
+                        if (current) {
                           void change(() =>
                             post(
                               "SaveContactTag",
@@ -185,6 +195,7 @@ export function ContactTags({
                               onDenied,
                             ),
                           );
+                        }
                       }}
                     >
                       Archive tag

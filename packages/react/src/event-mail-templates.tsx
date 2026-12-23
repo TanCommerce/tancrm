@@ -41,19 +41,27 @@ export function EventMailTemplates({
     let active = true;
     post("ListEventMailTemplates", {}, eventMailTemplatesPage, onDenied)
       .then((page) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setItems(page.items);
-        if (page.items[0]) select(page.items[0]);
+        if (page.items[0]) {
+          select(page.items[0]);
+        }
       })
       .catch(() => {
-        if (active) setError("Could not load mail templates.");
+        if (active) {
+          setError("Could not load mail templates.");
+        }
       });
     return () => {
       active = false;
     };
   }, [reload, onDenied]);
   async function showPreview() {
-    if (!current || busy) return;
+    if (!current || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -74,7 +82,9 @@ export function EventMailTemplates({
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!current || busy || !canWrite) return;
+    if (!current || busy || !canWrite) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -115,7 +125,9 @@ export function EventMailTemplates({
               disabled={busy}
               onChange={(event) => {
                 const item = items.find((value) => value.event === event.target.value);
-                if (item) select(item);
+                if (item) {
+                  select(item);
+                }
               }}
             >
               {items.map((item) => (

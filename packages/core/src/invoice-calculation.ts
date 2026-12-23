@@ -47,8 +47,9 @@ function rounded(numerator: bigint, denominator: bigint) {
   return (numerator + denominator / 2n) / denominator;
 }
 function safe(value: bigint) {
-  if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER))
+  if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new RangeError("Invoice amount exceeds the supported range.");
+  }
   return Number(value);
 }
 function discountAmount(base: bigint, choice: z.output<typeof discount> | undefined) {
@@ -57,7 +58,9 @@ function discountAmount(base: bigint, choice: z.output<typeof discount> | undefi
     : choice.type === "fixed"
       ? BigInt(choice.minor)
       : rounded(base * BigInt(choice.bps), 10_000n);
-  if (amount > base) throw new RangeError("Discount exceeds the eligible amount.");
+  if (amount > base) {
+    throw new RangeError("Discount exceeds the eligible amount.");
+  }
   return amount;
 }
 
@@ -80,7 +83,9 @@ export function calculateInvoice(input: unknown) {
   for (const allocation of [...allocations].sort((a, b) =>
     a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1,
   )) {
-    if (!remaining) break;
+    if (!remaining) {
+      break;
+    }
     allocation.amount += 1n;
     remaining -= 1n;
   }

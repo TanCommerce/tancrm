@@ -46,13 +46,14 @@ it("segments verified store customers and counts without including unmatched con
   for (const [subject, contactId] of [
     ["a", a.id],
     ["b", b.id],
-  ])
+  ]) {
     await bindStoreIdentity(site, "staff", c.id, {
       subject,
       contactId,
       evidence: "proof-" + subject,
       attest: true,
     });
+  }
   const adapter = createStoreSyncAdapter({
     siteId: site,
     connectionId: c.id,

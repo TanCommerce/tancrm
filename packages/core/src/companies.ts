@@ -119,7 +119,9 @@ async function lockCollections(tx: StorageOps, names: string[]) {
   if (!tx.lockCollection) {
     throw new CmsError("Company writes require collection locking.", "STORAGE_CAPABILITY_MISSING");
   }
-  for (const name of [...new Set(names)].sort()) await tx.lockCollection(name);
+  for (const name of [...new Set(names)].sort()) {
+    await tx.lockCollection(name);
+  }
 }
 
 async function putCompany(
@@ -140,7 +142,9 @@ export async function getCompany(siteId: string, id: string) {
   const storage = await getStorage();
   assertStorage(storage);
   const record = await storage.getDocument(companies, id);
-  if (!record || record.doc.siteId !== siteId || record.doc.deletedAt) throw recordNotFound();
+  if (!record || record.doc.siteId !== siteId || record.doc.deletedAt) {
+    throw recordNotFound();
+  }
   return companyView(record.id, record.doc);
 }
 
@@ -151,7 +155,9 @@ export async function searchCompanies(siteId: string, input: CompanySearch) {
     { field: "siteId", value: siteId, scalar: true },
     { field: "deletedAt", op: "exists", value: false },
   ];
-  if (input.status) where.push({ field: "status", value: input.status, scalar: true });
+  if (input.status) {
+    where.push({ field: "status", value: input.status, scalar: true });
+  }
   if (input.query) {
     where.push({
       or: [
@@ -231,7 +237,7 @@ export async function saveCompany(
       updatedBy: actor,
     });
     await putCompany(tx, id, doc, edit ? edit.revision + 1 : 1, now);
-    if (!edit)
+    if (!edit) {
       await appendBusinessActivity(tx, {
         siteId,
         target: { type: "company", id },
@@ -241,7 +247,10 @@ export async function saveCompany(
         actor,
         occurredAt: now,
       });
-    if (customFields) await applyCustomFieldValues(tx, siteId, actor, "company", id, customFields);
+    }
+    if (customFields) {
+      await applyCustomFieldValues(tx, siteId, actor, "company", id, customFields);
+    }
     return companyView(id, { ...doc, _revision: edit ? edit.revision + 1 : 1 });
   });
 }
@@ -267,8 +276,9 @@ export async function listCompanyBusinessActivity(
   return storage.transaction(async (tx) => {
     await lockCollections(tx, [companies, businessActivityCollection.name]);
     const company = await tx.getDocument(companies, companyId);
-    if (!company || company.deletedAt || company.doc.siteId !== site || company.doc.deletedAt)
+    if (!company || company.deletedAt || company.doc.siteId !== site || company.doc.deletedAt) {
       throw recordNotFound();
+    }
     const events: ReturnType<typeof businessActivityView>[] = [];
     for (let start = 0; ; start += 1000) {
       const rows = await tx.queryDocuments({
@@ -283,7 +293,9 @@ export async function listCompanyBusinessActivity(
         limit: 1000,
       });
       events.push(...rows.items.map((row) => businessActivityView(row.id, row.doc)));
-      if (rows.items.length < 1000) break;
+      if (rows.items.length < 1000) {
+        break;
+      }
     }
     events.sort(
       (a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || a.id.localeCompare(b.id),
@@ -328,14 +340,17 @@ async function putAssociation(
 
 async function requireActiveContact(tx: StorageOps, siteId: string, id: string) {
   const record = await tx.getDocument(contacts, id);
-  if (!record || record.deletedAt || (record.doc.siteId && record.doc.siteId !== siteId))
+  if (!record || record.deletedAt || (record.doc.siteId && record.doc.siteId !== siteId)) {
     throw new CmsError("CRM record not found.", "NOT_FOUND");
+  }
   return record;
 }
 
 async function requireActiveCompany(tx: StorageOps, siteId: string, id: string) {
   const record = await tx.getDocument(companies, id);
-  if (!record || record.doc.siteId !== siteId || record.doc.deletedAt) throw recordNotFound();
+  if (!record || record.doc.siteId !== siteId || record.doc.deletedAt) {
+    throw recordNotFound();
+  }
   return record;
 }
 
@@ -365,7 +380,9 @@ export async function associateCompany(
     if (existing.items.length > 1) {
       throw new CmsError("Company relationship state is conflicting.", "CONFLICT");
     }
-    if (existing.items[0]) return associationRecord(existing.items[0].id, existing.items[0].doc);
+    if (existing.items[0]) {
+      return associationRecord(existing.items[0].id, existing.items[0].doc);
+    }
     const record = companyAssociationDocumentSchema.parse({
       siteId,
       contactId: input.contactId,
@@ -389,15 +406,18 @@ export async function unlinkCompany(
   return storage.transaction(async (tx) => {
     await lockCollections(tx, [companies, associations, contacts]);
     const stored = await tx.getDocument(associations, input.id);
-    if (!stored || stored.doc.siteId !== siteId)
+    if (!stored || stored.doc.siteId !== siteId) {
       throw new CmsError("CRM record not found.", "NOT_FOUND");
+    }
     const current = associationRecord(stored.id, stored.doc);
     if (current.revision !== input.revision) {
       throw new CmsError("Company relationship changed. Reload before saving.", "CONFLICT", {
         reason: "STALE_REVISION",
       });
     }
-    if (current.state === "removed") return current;
+    if (current.state === "removed") {
+      return current;
+    }
     await requireActiveContact(tx, siteId, current.contactId);
     await requireActiveCompany(tx, siteId, current.companyId);
     const { id: _id, revision: _revision, ...currentDoc } = current;
@@ -456,8 +476,9 @@ export async function listCompanyContacts(
     page.records.map(async (row) => {
       const relationship = associationView(row.id, row.doc);
       const person = await storage.getDocument(contacts, relationship.contactId);
-      if (!person || person.deletedAt || (person.doc.siteId && person.doc.siteId !== siteId))
+      if (!person || person.deletedAt || (person.doc.siteId && person.doc.siteId !== siteId)) {
         throw new CmsError("CRM record not found.", "NOT_FOUND");
+      }
       return {
         associationId: row.id,
         associationRevision: relationship.revision,
@@ -476,8 +497,9 @@ export async function listContactCompanies(
   const storage = await getStorage();
   assertStorage(storage);
   const person = await storage.getDocument(contacts, input.contactId);
-  if (!person || person.deletedAt || (person.doc.siteId && person.doc.siteId !== siteId))
+  if (!person || person.deletedAt || (person.doc.siteId && person.doc.siteId !== siteId)) {
     throw new CmsError("CRM record not found.", "NOT_FOUND");
+  }
   const page = await activeRelationships(siteId, input, {
     field: "contactId",
     id: input.contactId,
@@ -486,8 +508,9 @@ export async function listContactCompanies(
     page.records.map(async (row) => {
       const relationship = associationView(row.id, row.doc);
       const storedCompany = await storage.getDocument(companies, relationship.companyId);
-      if (!storedCompany || storedCompany.doc.siteId !== siteId || storedCompany.doc.deletedAt)
+      if (!storedCompany || storedCompany.doc.siteId !== siteId || storedCompany.doc.deletedAt) {
         throw recordNotFound();
+      }
       return {
         associationId: row.id,
         associationRevision: relationship.revision,
@@ -512,7 +535,9 @@ export async function removeCompany(
   return storage.transaction(async (tx) => {
     await lockCollections(tx, [companies, associations, contacts]);
     const stored = await tx.getDocument(companies, input.id);
-    if (!stored || stored.doc.siteId !== siteId || stored.doc.deletedAt) throw recordNotFound();
+    if (!stored || stored.doc.siteId !== siteId || stored.doc.deletedAt) {
+      throw recordNotFound();
+    }
     const current = companyView(stored.id, stored.doc);
     if (current.revision !== input.revision) {
       throw new CmsError("Company changed. Reload before removing it.", "CONFLICT", {
@@ -562,11 +587,12 @@ export async function removeCompany(
         existing.state !== "active" ||
         existing.siteId !== siteId ||
         existing.companyId !== current.id
-      )
+      ) {
         throw new CmsError(
           "Company relationship state changed. Reload before removing.",
           "CONFLICT",
         );
+      }
       await requireActiveContact(tx, siteId, existing.contactId);
       const { id: _id, revision: _revision, ...currentDoc } = existing;
       const removed = companyAssociationDocumentSchema.parse({

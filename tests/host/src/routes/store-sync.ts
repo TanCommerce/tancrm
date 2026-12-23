@@ -4,8 +4,9 @@ import { fixtureSiteId } from "../incoming-fixtures.server.ts";
 
 function run({ request, params }: { request: Request; params: { connectionId: string } }) {
   const verify = async (original: Request) => {
-    if (original.headers.get("authorization") !== "Bearer " + process.env.TANCRM_TEST_SESSION)
+    if (original.headers.get("authorization") !== "Bearer " + process.env.TANCRM_TEST_SESSION) {
       throw new Error("Invalid fixture credential.");
+    }
     return original.json();
   };
   const adapter = createStoreSyncAdapter({

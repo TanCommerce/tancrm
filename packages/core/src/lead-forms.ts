@@ -26,16 +26,19 @@ const index = (id: string) => ({
 const missing = () => new CmsError("Form not found.", "NOT_FOUND");
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Forms require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Form locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [collection, featureControlsCollection.name].sort())
+    }
+    for (const name of [collection, featureControlsCollection.name].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -52,13 +55,17 @@ function view(id: string, doc: Record<string, unknown>) {
   return { id, revision: _revision, ...fields };
 }
 export async function nativeFormExists(site: string, id: string, tx?: StorageOps) {
-  if (!z.uuid().safeParse(id).success) return false;
+  if (!z.uuid().safeParse(id).success) {
+    return false;
+  }
   const row = await (tx ?? (await getStorage())).getDocument(collection, id);
   return Boolean(row && !row.deletedAt && row.doc.siteId === site);
 }
 async function formAt(tx: StorageOps, site: string, id: string) {
   const row = await tx.getDocument(collection, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
   return { row, doc: leadFormDocument.parse(row.doc) };
 }
 export async function saveLeadForm(site: string, actor: string, input: unknown) {
@@ -67,7 +74,9 @@ export async function saveLeadForm(site: string, actor: string, input: unknown) 
   return transaction(async (tx) => {
     await assertFeatureEnabled(site, "forms", tx);
     const row = await tx.getDocument(collection, data.id);
-    if (row && (row.deletedAt || row.doc.siteId !== site)) throw missing();
+    if (row && (row.deletedAt || row.doc.siteId !== site)) {
+      throw missing();
+    }
     const prior = row ? leadFormDocument.parse(row.doc) : undefined;
     const { id, revision, ...fields } = data;
     if (
@@ -76,10 +85,12 @@ export async function saveLeadForm(site: string, actor: string, input: unknown) 
       prior._revision === 1 &&
       prior.createdBy === actor &&
       Object.entries(fields).every(([key, value]) => prior[key as keyof typeof prior] === value)
-    )
+    ) {
       return view(id, prior);
-    if ((prior?._revision ?? 0) !== revision)
+    }
+    if ((prior?._revision ?? 0) !== revision) {
       throw new CmsError("Form changed. Reload before saving.", "CONFLICT");
+    }
     const now = new Date().toISOString();
     const doc = {
       ...fields,
@@ -117,7 +128,9 @@ export async function listLeadForms(site: string) {
         limit: 1000,
       });
       items.push(...page.items.map((r) => view(r.id, r.doc)));
-      if (page.items.length < 1000) break;
+      if (page.items.length < 1000) {
+        break;
+      }
     }
     return { items };
   });
@@ -136,15 +149,21 @@ const response = (status: number, body: unknown) =>
   });
 async function boundedBody(request: Request) {
   const length = request.headers.get("content-length");
-  if (length && (!/^\d+$/.test(length) || Number(length) > 8192)) return undefined;
-  if (!request.body) return undefined;
+  if (length && (!/^\d+$/.test(length) || Number(length) > 8192)) {
+    return undefined;
+  }
+  if (!request.body) {
+    return undefined;
+  }
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
     for (;;) {
       const part = await reader.read();
-      if (part.done) break;
+      if (part.done) {
+        break;
+      }
       size += part.value.byteLength;
       if (size > 8192) {
         await reader.cancel();
@@ -183,22 +202,30 @@ async function handleFormRequest(request: Request, host: LeadFormHost, workflow?
         )) ||
       new URL(request.url).origin !== origin.origin ||
       !z.uuid().safeParse(host.formId).success
-    )
+    ) {
       return response(403, { ok: false });
-    if (request.method !== "GET" && request.method !== "POST") return response(405, { ok: false });
+    }
+    if (request.method !== "GET" && request.method !== "POST") {
+      return response(405, { ok: false });
+    }
     if (
       request.method === "POST" &&
       (request.headers.get("origin") !== origin.origin ||
         request.headers.get("sec-fetch-site") === "cross-site" ||
         request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
           "application/json")
-    )
+    ) {
       return response(403, { ok: false });
+    }
     const form = await transaction(async (tx) => {
       await assertFeatureEnabled(host.siteId, "forms", tx);
-      if (workflow) await assertFeatureEnabled(host.siteId, workflow, tx);
+      if (workflow) {
+        await assertFeatureEnabled(host.siteId, workflow, tx);
+      }
       const { doc } = await formAt(tx, host.siteId, host.formId);
-      if (!doc.enabled) throw missing();
+      if (!doc.enabled) {
+        throw missing();
+      }
       return doc;
     });
     if (request.method === "GET") {
@@ -208,10 +235,13 @@ async function handleFormRequest(request: Request, host: LeadFormHost, workflow?
     if (
       typeof host.allowSubmission !== "function" ||
       (await host.allowSubmission(request)) !== true
-    )
+    ) {
       return response(429, { ok: false });
+    }
     const parsed = leadSubmission.safeParse(await boundedBody(request));
-    if (!parsed.success) return response(400, { ok: false });
+    if (!parsed.success) {
+      return response(400, { ok: false });
+    }
     const data = parsed.data;
     const source = sourceContextSchema.parse({
       siteId: host.siteId,
@@ -231,10 +261,14 @@ async function handleFormRequest(request: Request, host: LeadFormHost, workflow?
       source,
       envelope,
       async (_source, tx) => {
-        if (!tx) return false;
+        if (!tx) {
+          return false;
+        }
         try {
           await assertFeatureEnabled(host.siteId, "forms", tx);
-          if (workflow) await assertFeatureEnabled(host.siteId, workflow, tx);
+          if (workflow) {
+            await assertFeatureEnabled(host.siteId, workflow, tx);
+          }
           const { doc } = await formAt(tx, host.siteId, host.formId);
           return doc.enabled && doc._revision === form._revision;
         } catch {
@@ -246,9 +280,12 @@ async function handleFormRequest(request: Request, host: LeadFormHost, workflow?
     return response(202, { ok: true });
   } catch (error) {
     if (error instanceof CmsError) {
-      if (error.code === "NOT_FOUND" || error.code === "FORBIDDEN")
+      if (error.code === "NOT_FOUND" || error.code === "FORBIDDEN") {
         return response(404, { ok: false });
-      if (error.code === "CONFLICT") return response(409, { ok: false });
+      }
+      if (error.code === "CONFLICT") {
+        return response(409, { ok: false });
+      }
     }
     return response(503, { ok: false });
   }

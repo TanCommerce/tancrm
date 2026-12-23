@@ -47,8 +47,9 @@ export const contactCollection = defineCollection({
   access: { read: [], write: [], create: [], update: [], publish: [], delete: [] },
   hooks: {
     preValidate({ doc }) {
-      if (doc.published || doc.publishAt || doc.unpublishAt)
+      if (doc.published || doc.publishAt || doc.unpublishAt) {
         throw new Error("CRM contacts must remain private.");
+      }
     },
   },
   fields: [

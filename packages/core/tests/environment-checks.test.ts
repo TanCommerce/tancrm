@@ -22,7 +22,9 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request.headers.get("x-user");
-        if (!id) return null;
+        if (!id) {
+          return null;
+        }
         return { id, role: id === "reader" ? "reader" : id === "no-read" ? "noRead" : "admin" };
       },
     },
@@ -40,7 +42,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 async function check(user: string) {
@@ -58,7 +62,9 @@ async function check(user: string) {
   return { status: response.status, body: await response.json() };
 }
 it("requires current CMS and CRM read access and reports unsafe webhooks without secrets", async () => {
-  for (const user of ["denied", "no-read"]) expect((await check(user)).status).toBe(403);
+  for (const user of ["denied", "no-read"]) {
+    expect((await check(user)).status).toBe(403);
+  }
   const result = await check("reader");
   expect(result.status).toBe(200);
   expect(JSON.stringify(result.body)).not.toMatch(/secret|https:|site-a/);

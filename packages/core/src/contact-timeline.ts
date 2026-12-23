@@ -25,26 +25,31 @@ const index = (id: string) => ({
 const notFound = () => new CmsError("Contact not found.", "NOT_FOUND");
 async function requireContact(tx: StorageOps, site: string, id: string) {
   const row = await tx.getDocument(contactCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw notFound();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw notFound();
+  }
 }
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Timeline requires writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Timeline locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       contactMergeCollection.name,
       contactNoteCollection.name,
       businessActivityCollection.name,
       activityCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -63,7 +68,9 @@ async function rows(
       limit: 1000,
     });
     result.push(...page.items);
-    if (page.items.length < 1000) return result;
+    if (page.items.length < 1000) {
+      return result;
+    }
   }
 }
 function noteView(id: string, doc: Record<string, unknown>) {
@@ -94,11 +101,14 @@ export async function createContactNote(
         { field: "noteKey", value: data.noteKey, scalar: true },
       ],
     );
-    if (existing.length > 1) throw new CmsError("Note history is conflicting.", "CONFLICT");
+    if (existing.length > 1) {
+      throw new CmsError("Note history is conflicting.", "CONFLICT");
+    }
     if (existing[0]) {
       const prior = noteDocument.parse(existing[0].doc);
-      if (prior.body !== data.body || prior.actor !== actor)
+      if (prior.body !== data.body || prior.actor !== actor) {
         throw new CmsError("Note key was already used.", "CONFLICT");
+      }
       return noteView(existing[0].id, existing[0].doc);
     }
     const id = crypto.randomUUID();
@@ -129,11 +139,13 @@ export async function getContactTimeline(site: string, input: z.input<typeof tim
       );
       for (const link of links) {
         const source = z.uuid().parse(link.doc.secondaryId);
-        if (ids.has(source) || ids.size >= 1000)
+        if (ids.has(source) || ids.size >= 1000) {
           throw new CmsError("Merged history needs review.", "CONFLICT");
+        }
         const contact = await tx.getDocument(contactCollection.name, source);
-        if (!contact || contact.doc.siteId !== site)
+        if (!contact || contact.doc.siteId !== site) {
           throw new CmsError("Merged history needs review.", "CONFLICT");
+        }
         ids.add(source);
         queue.push(source);
       }
@@ -169,7 +181,9 @@ export async function getContactTimeline(site: string, input: z.input<typeof tim
             occurredAt: event.occurredAt,
           };
         }
-        if (row.collection === contactNoteCollection.name) return noteView(row.id, row.doc);
+        if (row.collection === contactNoteCollection.name) {
+          return noteView(row.id, row.doc);
+        }
         const activity = activitySchema.parse({ ...row.doc, id: row.id });
         return {
           id: row.id,

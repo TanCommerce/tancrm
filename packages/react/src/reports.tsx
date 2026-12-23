@@ -33,7 +33,9 @@ export function CRMReports({ onClose, onDenied }: { onClose: () => void; onDenie
   const [error, setError] = useState("");
   async function loadGrowth(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     setReport(undefined);
@@ -46,7 +48,9 @@ export function CRMReports({ onClose, onDenied }: { onClose: () => void; onDenie
     }
   }
   async function loadValues(offset = 0) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {

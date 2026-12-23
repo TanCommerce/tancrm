@@ -371,14 +371,18 @@ export function tancrm(options: TancrmOptions) {
         requiredCollections.every((name) => session.scope?.collections?.includes(name))) &&
       (await options?.authorize?.({ userId, action: "read" })) === true &&
       (action === "read" || (await canWrite(session, userId)));
-    if (!allowed || !userId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
+    if (!allowed || !userId) {
+      throw new CmsError("CRM staff access required.", "FORBIDDEN");
+    }
     return userId;
   }
 
   async function staffSite(ctx: CmsOpContext, userId: string) {
     try {
       const siteId = await options.resolveSiteId?.({ userId, request: ctx.request });
-      if (!siteId) throw new Error("Missing site scope.");
+      if (!siteId) {
+        throw new Error("Missing site scope.");
+      }
       return sourceContextSchema.parse({
         siteId,
         sourceId: "tancrm-staff",
@@ -401,7 +405,9 @@ export function tancrm(options: TancrmOptions) {
   }
 
   async function sourceIsActive(scope: IncomingSourceScope) {
-    if (scope.sourceId === "csv-import") return false;
+    if (scope.sourceId === "csv-import") {
+      return false;
+    }
     try {
       return (
         (await options.resolveSourceState?.({
@@ -1548,7 +1554,9 @@ export function tancrm(options: TancrmOptions) {
         const userId = await staff(ctx, "write");
         const siteId = await staffSite(ctx, userId);
         const resolver = options.resolveContactOwnerId;
-        if (!resolver) throw new CmsError("Staff owner assignment is unavailable.", "FORBIDDEN");
+        if (!resolver) {
+          throw new CmsError("Staff owner assignment is unavailable.", "FORBIDDEN");
+        }
         return setContactOwner(siteId, userId, input, async (ownerRef) =>
           resolver({ userId, siteId, contactId: input.id, ownerRef, request: ctx.request }),
         );
@@ -2268,7 +2276,9 @@ export function tancrm(options: TancrmOptions) {
         } catch {
           throw new CmsError("CRM staff access required.", "FORBIDDEN");
         }
-        if (!principalId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        if (!principalId) {
+          throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        }
         return createPortalGrant(siteId, input.contactId, principalId, userId);
       },
     }),

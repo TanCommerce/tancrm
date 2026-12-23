@@ -37,8 +37,9 @@ it("validates each descriptive field type using the configured constraints", () 
     ["select", "other", ["one"]],
     ["radio", "other", ["one"]],
     ["checkbox", ["one", "one"], ["one"]],
-  ] as const)
+  ] as const) {
     expect(() => validate(type, value, options ? [...options] : undefined)).toThrow();
+  }
 });
 
 import { mkdtemp, rm } from "node:fs/promises";
@@ -69,7 +70,9 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request.headers.get("x-user");
-        if (id === "writer") return { id, role: "admin" };
+        if (id === "writer") {
+          return { id, role: "admin" };
+        }
         const matrix = id?.match(/^matrix-([01])([01])-([01])([01])$/);
         return matrix
           ? {
@@ -98,7 +101,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(name: string, data: object, user = "writer", site = "site-a") {
   const origin = "https://host.example.test";
@@ -247,9 +252,9 @@ it("checks current grants before disclosing owner or field existence", async () 
     email: "permission@example.test",
   });
   const id = (owner.body.result as { id: string }).id;
-  for (const cr of [0, 1])
-    for (const cw of [0, 1])
-      for (const rr of [0, 1])
+  for (const cr of [0, 1]) {
+    for (const cw of [0, 1]) {
+      for (const rr of [0, 1]) {
         for (const rw of [0, 1]) {
           const user = `matrix-${cr}${cw}-${rr}${rw}`;
           const read = await call(
@@ -273,6 +278,9 @@ it("checks current grants before disclosing owner or field existence", async () 
             expect(JSON.stringify(write.body)).not.toContain("gold");
           }
         }
+      }
+    }
+  }
 });
 
 it("allocates distinct numbers for concurrent owners and rejects caller-supplied numbers", async () => {
@@ -449,8 +457,9 @@ it("keeps field values out of generic reads, events, revisions, audit and public
       collections: ["tancrm_custom_field_value"],
       where: [{ field: "ownerId", value: owner.id, scalar: true }],
     });
-    for (const row of rows.items)
+    for (const row of rows.items) {
       expect(await storage.listRevisions(row.collection, row.id)).toEqual([]);
+    }
     expect(JSON.stringify(await storage.listAudit())).not.toContain(secret);
     expect(JSON.stringify(events)).not.toContain(secret);
     expect(

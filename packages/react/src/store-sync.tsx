@@ -81,17 +81,23 @@ export function StoreSync({
     let active = true;
     void post("ListStoreConnections", {}, connections, onDenied)
       .then((list) => {
-        if (active) setItems(list);
+        if (active) {
+          setItems(list);
+        }
       })
       .catch(() => {
-        if (active) setMessage("Could not load store connections.");
+        if (active) {
+          setMessage("Could not load store connections.");
+        }
       });
     return () => {
       active = false;
     };
   }, [onDenied]);
   async function action(fn: () => Promise<void>) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -132,7 +138,9 @@ export function StoreSync({
   }
   function bind(e: FormEvent) {
     e.preventDefault();
-    if (!attest || !current) return;
+    if (!attest || !current) {
+      return;
+    }
     void action(async () => {
       await post(
         eventId ? "ReviewStoreEvent" : "BindStoreIdentity",
@@ -216,7 +224,7 @@ export function StoreSync({
               <button
                 disabled={busy}
                 onClick={() => {
-                  if (window.confirm("Disconnect this store and retain its history?"))
+                  if (window.confirm("Disconnect this store and retain its history?")) {
                     void action(async () => {
                       await post(
                         "DisconnectStore",
@@ -227,6 +235,7 @@ export function StoreSync({
                       await refresh();
                       setMessage("Store disconnected.");
                     });
+                  }
                 }}
               >
                 Disconnect store

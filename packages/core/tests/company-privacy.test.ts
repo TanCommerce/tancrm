@@ -127,7 +127,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await closeStore();
-  if (dataDir) await rm(dataDir, { recursive: true, force: true });
+  if (dataDir) {
+    await rm(dataDir, { recursive: true, force: true });
+  }
 });
 
 function generic(name: string, input: object) {

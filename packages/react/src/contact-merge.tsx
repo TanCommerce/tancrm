@@ -21,7 +21,9 @@ export function ContactMerge({
   >("ready");
   async function search(event: FormEvent) {
     event.preventDefault();
-    if (!query.trim()) return;
+    if (!query.trim()) {
+      return;
+    }
     setState("busy");
     try {
       const found = await post(
@@ -56,7 +58,9 @@ export function ContactMerge({
     }
   }
   async function confirm() {
-    if (!preview || state !== "ready") return;
+    if (!preview || state !== "ready") {
+      return;
+    }
     setState("busy");
     try {
       await post(
@@ -73,12 +77,17 @@ export function ContactMerge({
       );
       onDone();
     } catch (error) {
-      if (error instanceof RequestError && error.status === 409) setState("stale");
-      else setState("uncertain");
+      if (error instanceof RequestError && error.status === 409) {
+        setState("stale");
+      } else {
+        setState("uncertain");
+      }
     }
   }
   async function check() {
-    if (!secondaryId) return;
+    if (!secondaryId) {
+      return;
+    }
     setState("busy");
     try {
       await post("GetContactMergeReceipt", { secondaryId }, mergeResult, onDenied);

@@ -98,7 +98,9 @@ function CompanyEditor({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current) {
+      return;
+    }
     const name = draft.name.trim();
     const email = draft.email.trim().toLowerCase();
     const nextErrors: FormErrors = {
@@ -158,7 +160,9 @@ function CompanyEditor({
           );
       onSaved(saved);
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       if (error instanceof RequestError && error.status === 400) {
         busy.current = false;
         setSaving(false);
@@ -349,13 +353,17 @@ export function ContactCompanies({
           deny,
         ),
       ]);
-      if (current !== request.current) return;
+      if (current !== request.current) {
+        return;
+      }
       setLinks(related.items);
       setAvailable(companies.items);
       setSelected("");
       setLoading(false);
     } catch (cause) {
-      if (current !== request.current) return;
+      if (current !== request.current) {
+        return;
+      }
       setLoading(false);
       setError(
         cause instanceof RequestError && cause.status === 409
@@ -382,21 +390,27 @@ export function ContactCompanies({
   }, [contactId]);
 
   async function link() {
-    if (!selected || busy) return;
+    if (!selected || busy) {
+      return;
+    }
     setBusy(true);
     try {
       await post("AssociateCompany", { contactId, companyId: selected }, association, deny);
       setBusy(false);
       await load();
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError("Unable to link this company. Reload the list and check its current state.");
     }
   }
 
   async function unlink(linked: z.infer<typeof companyLinks>["items"][number]) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -409,7 +423,9 @@ export function ContactCompanies({
       setBusy(false);
       await load();
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError(
         cause instanceof RequestError && cause.status === 409
@@ -542,13 +558,17 @@ export function CompanyContacts({
         post("CompanyContacts", { companyId, offset: 0, limit: 100 }, contactLinks, deny),
         post("SearchContacts", { query: search.trim() || undefined, limit: 100 }, results, deny),
       ]);
-      if (current !== request.current) return;
+      if (current !== request.current) {
+        return;
+      }
       setLinks(related.items);
       setAvailable(contacts.items);
       setSelected("");
       setLoading(false);
     } catch (cause) {
-      if (current !== request.current) return;
+      if (current !== request.current) {
+        return;
+      }
       setLoading(false);
       setError(
         cause instanceof RequestError && cause.status === 409
@@ -575,21 +595,27 @@ export function CompanyContacts({
   }, [companyId]);
 
   async function link() {
-    if (!selected || busy) return;
+    if (!selected || busy) {
+      return;
+    }
     setBusy(true);
     try {
       await post("AssociateCompany", { companyId, contactId: selected }, association, deny);
       setBusy(false);
       await load();
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError("Unable to link this person. Reload the list and check its current state.");
     }
   }
 
   async function unlink(linked: z.infer<typeof contactLinks>["items"][number]) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -602,7 +628,9 @@ export function CompanyContacts({
       setBusy(false);
       await load();
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError(
         cause instanceof RequestError && cause.status === 409
@@ -747,20 +775,29 @@ export function CompanyDirectory() {
               deny,
             ),
       ]);
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       if ("items" in result) {
-        if (next.offset && !result.items.length)
+        if (next.offset && !result.items.length) {
           return void load({ ...next, offset: next.offset - limit });
+        }
         setView({ kind: "list", ...result, ...permission });
       } else {
         setView({ kind: "detail", company: result, ...permission });
       }
     } catch (error) {
-      if (request !== version.current) return;
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
-      if (companyId && error instanceof RequestError && error.status === 404)
+      if (request !== version.current) {
+        return;
+      }
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
+      if (companyId && error instanceof RequestError && error.status === 404) {
         setView({ kind: "missing" });
-      else setView({ kind: "error", id: companyId });
+      } else {
+        setView({ kind: "error", id: companyId });
+      }
     }
   }
 
@@ -796,7 +833,9 @@ export function CompanyDirectory() {
   }, [view.kind, confirmRemove]);
 
   function edit(record?: Company) {
-    if (view.kind !== "list" && view.kind !== "detail") return;
+    if (view.kind !== "list" && view.kind !== "detail") {
+      return;
+    }
     setView({
       kind: "editor",
       company: record,
@@ -815,7 +854,9 @@ export function CompanyDirectory() {
   }
 
   async function removeCurrentCompany() {
-    if (view.kind !== "detail" || removing) return;
+    if (view.kind !== "detail" || removing) {
+      return;
+    }
     setRemoving(true);
     setRemoveError("");
     try {
@@ -831,7 +872,9 @@ export function CompanyDirectory() {
       focusDirectory.current = true;
       await load(filter);
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       setRemoving(false);
       setRemoveError(
         error instanceof RequestError && error.reason === "STALE_REVISION"
@@ -962,11 +1005,13 @@ export function CompanyDirectory() {
           }}
           onReload={() => void load(filter, view.company?.id)}
           onMissing={() => {
-            if (view.request === version.current) setView({ kind: "missing" });
+            if (view.request === version.current) {
+              setView({ kind: "missing" });
+            }
           }}
           onDenied={deny}
           onSaved={(saved) => {
-            if (view.request === version.current)
+            if (view.request === version.current) {
               setView({
                 kind: "detail",
                 company: saved,
@@ -976,9 +1021,12 @@ export function CompanyDirectory() {
                 workTasksAvailable: view.workTasksAvailable,
                 taskRemindersAvailable: view.taskRemindersAvailable,
               });
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}
@@ -1187,10 +1235,14 @@ function CompanyBusinessActivity({
         }
       })
       .catch(() => {
-        if (active) setError(true);
+        if (active) {
+          setError(true);
+        }
       })
       .finally(() => {
-        if (active) setBusy(false);
+        if (active) {
+          setBusy(false);
+        }
       });
     return () => {
       active = false;
@@ -1198,7 +1250,9 @@ function CompanyBusinessActivity({
     // The schema is constant in shape and the caller supplies a stable denial handler.
   }, [companyId, onDenied, reload]);
   async function loadMore() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const result = await post(

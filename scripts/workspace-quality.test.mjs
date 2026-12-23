@@ -9,8 +9,9 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "tancrm-quality-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "scripts"));
-  for (const name of ["verify-links.mjs", "scan-dangling-dts.mjs"])
+  for (const name of ["verify-links.mjs", "scan-dangling-dts.mjs"]) {
     copyFileSync(join(import.meta.dirname, name), join(root, "scripts", name));
+  }
   return {
     root,
     run: (name) => spawnSync(process.execPath, [join(root, "scripts", name)], { encoding: "utf8" }),

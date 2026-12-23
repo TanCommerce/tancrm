@@ -20,10 +20,12 @@ export const statusSettingsInput = z
       new Set(settings.statuses.map((s) => s.key)).size !== settings.statuses.length ||
       new Set(settings.statuses.map((s) => s.label.toLocaleLowerCase("en"))).size !==
         settings.statuses.length
-    )
+    ) {
       ctx.addIssue({ code: "custom", message: "Status keys and labels must be unique." });
-    if (!settings.statuses.some((s) => s.key === settings.defaultStatus && s.active))
+    }
+    if (!settings.statuses.some((s) => s.key === settings.defaultStatus && s.active)) {
       ctx.addIssue({ code: "custom", message: "The default status must be active." });
+    }
   });
 export type StatusSettings = z.output<typeof statusSettingsInput>;
 export const defaultStatuses = [

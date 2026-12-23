@@ -28,7 +28,9 @@ export function ContactListSettings({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || stale) return;
+    if (busy || stale) {
+      return;
+    }
     setBusy(true);
     try {
       await post(
@@ -39,9 +41,14 @@ export function ContactListSettings({
       );
       onSaved();
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
-      if (error instanceof RequestError && error.status === 409) setStale(true);
-      else onUncertain();
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
+      if (error instanceof RequestError && error.status === 409) {
+        setStale(true);
+      } else {
+        onUncertain();
+      }
     } finally {
       setBusy(false);
     }

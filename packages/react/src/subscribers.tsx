@@ -38,10 +38,14 @@ export function Subscribers({
     let current = true;
     void post("ListSegments", {}, segments, onDenied)
       .then((v) => {
-        if (current) setSaved(v);
+        if (current) {
+          setSaved(v);
+        }
       })
       .catch(() => {
-        if (current) setMessage("Could not load segments.");
+        if (current) {
+          setMessage("Could not load segments.");
+        }
       });
     return () => {
       current = false;
@@ -49,7 +53,9 @@ export function Subscribers({
   }, [onDenied]);
   const filter = () => ({ purpose, ...(segment ? { segmentId: segment } : {}) });
   async function load(offset = 0) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -64,7 +70,9 @@ export function Subscribers({
     }
   }
   async function download() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -84,7 +92,9 @@ export function Subscribers({
   }
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setContactId("");
     setAttest(false);
@@ -98,9 +108,13 @@ export function Subscribers({
   }
   async function record(e: FormEvent) {
     e.preventDefault();
-    if (busy || !attest) return;
+    if (busy || !attest) {
+      return;
+    }
     const contact = matches.find((c) => c.id === contactId);
-    if (!contact?.email) return;
+    if (!contact?.email) {
+      return;
+    }
     const payload = pending ?? {
       contactId,
       email: contact.email,

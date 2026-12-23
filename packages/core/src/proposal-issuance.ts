@@ -39,14 +39,16 @@ const index = (id: string) => ({
 const json = (value: unknown) => z.record(z.string(), z.json()).parse(value);
 async function transaction<T>(names: string[], fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Proposals require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Proposal locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       ...new Set([
         featureControlsCollection.name,
@@ -55,20 +57,25 @@ async function transaction<T>(names: string[], fn: (tx: StorageOps) => Promise<T
         businessActivityCollection.name,
         ...names,
       ]),
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
 async function proposalAt(tx: StorageOps, site: string, id: string) {
   await assertFeatureEnabled(site, "quotebuilder", tx);
   const row = await tx.getDocument(proposalCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
   return proposalDraftDocument.parse(row.doc);
 }
 async function activeContact(tx: StorageOps, site: string, id: string) {
   const row = await tx.getDocument(contactCollection.name, id);
-  if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
 }
 async function save(
   tx: StorageOps,
@@ -98,7 +105,9 @@ async function nextNumber(tx: StorageOps, site: string) {
     where: [{ field: "siteId", value: site, scalar: true }],
     limit: 2,
   });
-  if (rows.items.length > 1) throw conflict();
+  if (rows.items.length > 1) {
+    throw conflict();
+  }
   const row = rows.items[0];
   const last = row
     ? z
@@ -133,9 +142,12 @@ export async function issueProposal(
       doc.state === "issued" &&
       doc.issuedFromRevision === data.revision &&
       doc.issuedBy === actor
-    )
+    ) {
       return proposalView(data.id, doc);
-    if (doc.state !== "draft" || doc._revision !== data.revision) throw conflict();
+    }
+    if (doc.state !== "draft" || doc._revision !== data.revision) {
+      throw conflict();
+    }
     const number = await nextNumber(tx, site);
     await queueProposalMailInTransaction(tx, site, actor, transport, {
       id: data.id,
@@ -183,8 +195,9 @@ export async function issueProposalInvoice(
       doc._revision !== data.revision ||
       !doc.number ||
       !doc.acceptedAt
-    )
+    ) {
       throw conflict();
+    }
     proposalView(data.id, doc);
     return issueInvoice(
       site,
@@ -211,9 +224,12 @@ export async function acceptProposalInTransaction(
   } catch {
     throw forbidden();
   }
-  if (doc.contactId !== grant.contactId) throw forbidden();
-  if (doc.state !== "issued" || doc._revision !== data.revision || !doc.number || !doc.issuedAt)
+  if (doc.contactId !== grant.contactId) {
+    throw forbidden();
+  }
+  if (doc.state !== "issued" || doc._revision !== data.revision || !doc.number || !doc.issuedAt) {
     throw conflict();
+  }
   const now = new Date().toISOString();
   const accepted = proposalDraftDocument.parse({
     ...doc,
@@ -257,7 +273,9 @@ export async function handleProposalAcceptance(
       headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
     });
   try {
-    if (request.method !== "POST") return response(405, { ok: false });
+    if (request.method !== "POST") {
+      return response(405, { ok: false });
+    }
     const url = new URL(request.url);
     if (
       (url.protocol !== "https:" &&
@@ -268,19 +286,25 @@ export async function handleProposalAcceptance(
       request.headers.get("sec-fetch-site") === "cross-site" ||
       request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
         "application/json"
-    )
+    ) {
       return response(403, { ok: false });
+    }
     const proof = identitySchema.safeParse(await host.verifyIdentity(request));
-    if (!proof.success) return response(403, { ok: false });
+    if (!proof.success) {
+      return response(403, { ok: false });
+    }
     const length = request.headers.get("content-length");
-    if ((length && (!/^\d+$/.test(length) || Number(length) > 8192)) || !request.body)
+    if ((length && (!/^\d+$/.test(length) || Number(length) > 8192)) || !request.body) {
       return response(400, { ok: false });
+    }
     const reader = request.body.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
     for (;;) {
       const part = await reader.read();
-      if (part.done) break;
+      if (part.done) {
+        break;
+      }
       size += part.value.byteLength;
       if (size > 8192) {
         await reader.cancel();
@@ -297,16 +321,22 @@ export async function handleProposalAcceptance(
     const data = inputSchema.safeParse(
       JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
     );
-    if (!data.success) return response(400, { ok: false });
+    if (!data.success) {
+      return response(400, { ok: false });
+    }
     return response(200, await acceptProposal(data.data, proof.data));
   } catch (error) {
     if (error instanceof CmsError) {
-      if (error.code === "CONFLICT") return response(409, { ok: false });
-      if (error.code === "FORBIDDEN" || error.code === "NOT_FOUND")
+      if (error.code === "CONFLICT") {
+        return response(409, { ok: false });
+      }
+      if (error.code === "FORBIDDEN" || error.code === "NOT_FOUND") {
         return response(403, { ok: false });
+      }
     }
-    if (error instanceof SyntaxError || error instanceof TypeError)
+    if (error instanceof SyntaxError || error instanceof TypeError) {
       return response(400, { ok: false });
+    }
     return response(503, { ok: false });
   }
 }

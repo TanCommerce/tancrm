@@ -60,10 +60,14 @@ export function ContactCsv({
     let current = true;
     void post("ListSegments", {}, segments, onDenied)
       .then((data) => {
-        if (current) setSaved(data);
+        if (current) {
+          setSaved(data);
+        }
       })
       .catch(() => {
-        if (current) setMessage("Saved segments could not be loaded.");
+        if (current) {
+          setMessage("Saved segments could not be loaded.");
+        }
       });
     return () => {
       current = false;
@@ -71,7 +75,9 @@ export function ContactCsv({
   }, [onDenied]);
   async function validate(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setResult(undefined);
     setMessage("");
@@ -88,7 +94,9 @@ export function ContactCsv({
   }
   async function download(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {

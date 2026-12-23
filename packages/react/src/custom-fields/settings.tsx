@@ -68,7 +68,9 @@ export function CustomFieldSettings() {
       ),
     ])
       .then(([data, access]) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setFields(data.fields);
         setRevision(data.revision);
         setCanWrite(access.canWrite);
@@ -76,9 +78,14 @@ export function CustomFieldSettings() {
         setState("ready");
       })
       .catch((error: unknown) => {
-        if (!active) return;
-        if (error instanceof RequestError && (error.status === 401 || error.status === 403)) deny();
-        else setState("error");
+        if (!active) {
+          return;
+        }
+        if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+          deny();
+        } else {
+          setState("error");
+        }
       });
     return () => {
       active = false;
@@ -96,7 +103,9 @@ export function CustomFieldSettings() {
       return;
     }
     let n = 1;
-    while (fields.some((f) => f.key === "field" + n)) n++;
+    while (fields.some((f) => f.key === "field" + n)) {
+      n++;
+    }
     setFields([
       ...fields,
       {
@@ -128,7 +137,9 @@ export function CustomFieldSettings() {
       setState("ready");
       setMessage("Settings saved.");
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       setState("ready");
       setMessage(
         error instanceof RequestError && error.status === 409

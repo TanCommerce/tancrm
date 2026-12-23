@@ -19,9 +19,13 @@ export async function policyInTransaction(tx: StorageOps, site: string) {
     where: [{ field: "siteId", value: site, scalar: true }],
     limit: 2,
   });
-  if (result.items.length > 1) throw new CmsError("Portal policy conflicts.", "CONFLICT");
+  if (result.items.length > 1) {
+    throw new CmsError("Portal policy conflicts.", "CONFLICT");
+  }
   const row = result.items[0];
-  if (!row) return { id: undefined, revision: 0, allowedStatuses: null };
+  if (!row) {
+    return { id: undefined, revision: 0, allowedStatuses: null };
+  }
   const parsed = portalPolicyInput.parse({
     revision: row.doc._revision,
     allowedStatuses: row.doc.allowedStatuses,
@@ -55,13 +59,19 @@ export async function revokePortalGrantsInTransaction(
       limit: 1000,
     });
     grants.push(...page.items);
-    if (grants.length > 100000) throw new CmsError("Portal grant limit exceeded.", "CONFLICT");
-    if (page.items.length < 1000) break;
+    if (grants.length > 100000) {
+      throw new CmsError("Portal grant limit exceeded.", "CONFLICT");
+    }
+    if (page.items.length < 1000) {
+      break;
+    }
   }
   const now = new Date().toISOString();
   for (const row of grants) {
     const grant = portalGrantSchema.parse({ ...row.doc, id: row.id });
-    if (!(await shouldRevoke(grant.contactId))) continue;
+    if (!(await shouldRevoke(grant.contactId))) {
+      continue;
+    }
     const revoked = portalGrantSchema.parse({
       ...grant,
       state: "revoked",
@@ -83,7 +93,9 @@ export async function putPortalPolicy(
 ) {
   const data = portalPolicyInput.parse(input);
   const current = await policyInTransaction(tx, site);
-  if (current.revision !== data.revision) throw new CmsError("Portal policy changed.", "CONFLICT");
+  if (current.revision !== data.revision) {
+    throw new CmsError("Portal policy changed.", "CONFLICT");
+  }
   const id = current.id ?? crypto.randomUUID();
   const now = new Date().toISOString();
   await tx.putDocument(

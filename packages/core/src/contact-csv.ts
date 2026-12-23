@@ -44,7 +44,9 @@ export const exportInput = z
 const invalid = () => new CmsError("Invalid or unsupported CSV.", "BAD_REQUEST");
 
 export function parseCsv(input: string): string[][] {
-  if (new TextEncoder().encode(input).length > 1_000_000) throw invalid();
+  if (new TextEncoder().encode(input).length > 1_000_000) {
+    throw invalid();
+  }
   const text = input.replace(/^\uFEFF/, "");
   const rows: string[][] = [];
   let row: string[] = [],
@@ -54,13 +56,17 @@ export function parseCsv(input: string): string[][] {
     row.push(field);
     field = "";
     state = "start";
-    if (row.length > 32) throw invalid();
+    if (row.length > 32) {
+      throw invalid();
+    }
   };
   const line = () => {
     cell();
     rows.push(row);
     row = [];
-    if (rows.length > 5001) throw invalid();
+    if (rows.length > 5001) {
+      throw invalid();
+    }
   };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
@@ -69,21 +75,35 @@ export function parseCsv(input: string): string[][] {
         if (text[i + 1] === '"') {
           field += '"';
           i++;
-        } else state = "closed";
-      } else field += ch;
-    } else if (ch === ",") cell();
-    else if (ch === "\r" || ch === "\n") {
+        } else {
+          state = "closed";
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === ",") {
+      cell();
+    } else if (ch === "\r" || ch === "\n") {
       line();
-      if (ch === "\r" && text[i + 1] === "\n") i++;
-    } else if (ch === '"' && state === "start") state = "quoted";
-    else {
-      if (state === "closed" || ch === '"') throw invalid();
+      if (ch === "\r" && text[i + 1] === "\n") {
+        i++;
+      }
+    } else if (ch === '"' && state === "start") {
+      state = "quoted";
+    } else {
+      if (state === "closed" || ch === '"') {
+        throw invalid();
+      }
       field += ch;
       state = "plain";
     }
   }
-  if (state === "quoted") throw invalid();
-  if (row.length || field.length || state !== "start") line();
+  if (state === "quoted") {
+    throw invalid();
+  }
+  if (row.length || field.length || state !== "start") {
+    line();
+  }
   return rows;
 }
 export function preflightCsv(
@@ -97,27 +117,36 @@ export function preflightCsv(
     !headers?.length ||
     headers.some((h) => !h.trim()) ||
     new Set(headers).size !== headers.length
-  )
+  ) {
     throw invalid();
+  }
   const entries = Object.entries(map) as Array<[CsvField, string]>;
   if (
     !map.name ||
     new Set(entries.map(([, h]) => h)).size !== entries.length ||
     entries.some(([, h]) => !headers.includes(h))
-  )
+  ) {
     throw invalid();
+  }
   return {
     headers,
     rows: rows.map((cells, index) => {
       const values: Partial<Record<CsvField, string>> = {};
       const errors: string[] = [];
-      if (cells.length !== headers.length) errors.push("Column count differs from the header.");
+      if (cells.length !== headers.length) {
+        errors.push("Column count differs from the header.");
+      }
       for (const [field, header] of entries) {
         const parsed = contactFields[field].safeParse(cells[headers.indexOf(header)] ?? "");
-        if (!parsed.success) errors.push("Invalid " + field + ".");
-        else if (parsed.data !== undefined) values[field] = parsed.data;
+        if (!parsed.success) {
+          errors.push("Invalid " + field + ".");
+        } else if (parsed.data !== undefined) {
+          values[field] = parsed.data;
+        }
       }
-      if (values.status && !statuses.includes(values.status)) errors.push("Unknown status.");
+      if (values.status && !statuses.includes(values.status)) {
+        errors.push("Unknown status.");
+      }
       return { row: index + 2, values, errors };
     }),
   };
@@ -145,20 +174,25 @@ export async function exportContactCsv(site: string, input: z.input<typeof expor
   const parsed = exportInput.parse(input);
   const { fields } = parsed;
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "CSV export requires atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx: StorageOps) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("CSV export locking unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [...new Set(segmentDataCollections)].sort()) await tx.lockCollection(name);
+    }
+    for (const name of [...new Set(segmentDataCollections)].sort()) {
+      await tx.lockCollection(name);
+    }
     let segment = parsed.segment;
     if (parsed.segmentId) {
       const row = await tx.getDocument(segmentCollection.name, parsed.segmentId);
-      if (!row || row.deletedAt || row.doc.siteId !== site)
+      if (!row || row.deletedAt || row.doc.siteId !== site) {
         throw new CmsError("Segment not found.", "NOT_FOUND");
+      }
       segment = segmentDefinition.parse(row.doc.definition);
     }
     const records: string[][] = [];
@@ -176,16 +210,21 @@ export async function exportContactCsv(site: string, input: z.input<typeof expor
           ).items.map((r) => r.id);
       for (const id of ids) {
         const row = await tx.getDocument(contactCollection.name, id);
-        if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site) continue;
+        if (!row || row.deletedAt || row.doc.deletedAt || row.doc.siteId !== site) {
+          continue;
+        }
         records.push(
           fields.map((field) =>
             typeof row.doc[field] === "string" ? (row.doc[field] as string) : "",
           ),
         );
-        if (records.length > 5000)
+        if (records.length > 5000) {
           throw new CmsError("CSV export exceeds 5000 contacts.", "CONFLICT");
+        }
       }
-      if (ids.length < 100) break;
+      if (ids.length < 100) {
+        break;
+      }
     }
     return { csv: encodeCsv(fields, records), count: records.length };
   });

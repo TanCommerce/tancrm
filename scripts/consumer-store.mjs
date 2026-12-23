@@ -67,7 +67,9 @@ export async function verifyPackedStore({ post, requestOp, server, restart, setG
     },
   });
   const verify = async (request) => {
-    if (request.headers.get("x-fixture-store") !== "accepted") throw new Error("Unverified store");
+    if (request.headers.get("x-fixture-store") !== "accepted") {
+      throw new Error("Unverified store");
+    }
     return request.json();
   };
   const adapter = server.createStoreSyncAdapter({

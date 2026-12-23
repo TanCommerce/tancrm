@@ -52,15 +52,18 @@ function view(id: string, doc: Record<string, unknown>) {
   };
 }
 function decode(data: string) {
-  if (data.length % 4 || /[^A-Za-z0-9+/=]/.test(data)) throw invalid();
+  if (data.length % 4 || /[^A-Za-z0-9+/=]/.test(data)) {
+    throw invalid();
+  }
   let binary: string;
   try {
     binary = atob(data);
   } catch {
     throw invalid();
   }
-  if (!binary.length || binary.length > maxAttachmentBytes || btoa(binary) !== data)
+  if (!binary.length || binary.length > maxAttachmentBytes || btoa(binary) !== data) {
     throw invalid();
+  }
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 async function checksum(bytes: Uint8Array<ArrayBuffer>) {
@@ -68,23 +71,28 @@ async function checksum(bytes: Uint8Array<ArrayBuffer>) {
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 function validateFile(filename: string, type: z.output<typeof attachmentType>, bytes: Uint8Array) {
-  if (filename.lastIndexOf(".") <= 0) throw invalid();
+  if (filename.lastIndexOf(".") <= 0) {
+    throw invalid();
+  }
   const extension = filename.toLowerCase().split(".").at(-1);
   const starts = (...prefix: number[]) => prefix.every((v, i) => bytes[i] === v);
-  if (type === "application/pdf" && extension === "pdf" && starts(0x25, 0x50, 0x44, 0x46, 0x2d))
+  if (type === "application/pdf" && extension === "pdf" && starts(0x25, 0x50, 0x44, 0x46, 0x2d)) {
     return;
+  }
   if (
     type === "image/png" &&
     extension === "png" &&
     starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
-  )
+  ) {
     return;
+  }
   if (
     type === "image/jpeg" &&
     (extension === "jpg" || extension === "jpeg") &&
     starts(0xff, 0xd8, 0xff)
-  )
+  ) {
     return;
+  }
   if (type === "text/plain" && extension === "txt") {
     let text: string;
     try {
@@ -96,29 +104,36 @@ function validateFile(filename: string, type: z.output<typeof attachmentType>, b
       const code = char.codePointAt(0)!;
       return code === 9 || code === 10 || code === 13 || (code >= 32 && (code < 127 || code > 159));
     });
-    if (safeText && !/^\s*(?:<!doctype\s+html|<html|<script|<svg|<\?xml)/iu.test(text)) return;
+    if (safeText && !/^\s*(?:<!doctype\s+html|<html|<script|<svg|<\?xml)/iu.test(text)) {
+      return;
+    }
   }
   throw invalid();
 }
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Attachments require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Attachment locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [files, blobs, contactCollection.name, contactMergeCollection.name].sort())
+    }
+    for (const name of [files, blobs, contactCollection.name, contactMergeCollection.name].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
 async function lineage(tx: StorageOps, site: string, contactId: string) {
   z.uuid().parse(contactId);
   const contact = await tx.getDocument(contactCollection.name, contactId);
-  if (!contact || contact.deletedAt || contact.doc.siteId !== site) throw unavailable();
+  if (!contact || contact.deletedAt || contact.doc.siteId !== site) {
+    throw unavailable();
+  }
   const ids = new Set([contactId]);
   const queue = [contactId];
   while (queue.length) {
@@ -134,8 +149,9 @@ async function lineage(tx: StorageOps, site: string, contactId: string) {
     for (const link of links.items) {
       const id = z.uuid().parse(link.doc.secondaryId);
       const source = await tx.getDocument(contactCollection.name, id);
-      if (ids.has(id) || ids.size >= 1000 || !source || source.doc.siteId !== site)
+      if (ids.has(id) || ids.size >= 1000 || !source || source.doc.siteId !== site) {
         throw new CmsError("Merged attachment history needs review.", "CONFLICT");
+      }
       ids.add(id);
       queue.push(id);
     }
@@ -150,7 +166,9 @@ export async function uploadContactAttachment(site: string, actor: string, input
   const hash = await checksum(bytes);
   return transaction(async (tx) => {
     const contact = await tx.getDocument(contactCollection.name, data.contactId);
-    if (!contact || contact.deletedAt || contact.doc.siteId !== site) throw unavailable();
+    if (!contact || contact.deletedAt || contact.doc.siteId !== site) {
+      throw unavailable();
+    }
     const prior = await tx.queryDocuments({
       collections: [files],
       where: [
@@ -159,8 +177,9 @@ export async function uploadContactAttachment(site: string, actor: string, input
         { field: "uploadKey", value: data.uploadKey, scalar: true },
       ],
     });
-    if (prior.items.length > 1)
+    if (prior.items.length > 1) {
       throw new CmsError("Attachment history is conflicting.", "CONFLICT");
+    }
     if (prior.items[0]) {
       const file = metadata.parse(prior.items[0].doc);
       if (
@@ -168,8 +187,9 @@ export async function uploadContactAttachment(site: string, actor: string, input
         file.filename !== data.filename ||
         file.contentType !== data.contentType ||
         file.actor !== actor
-      )
+      ) {
         throw new CmsError("Upload key was already used.", "CONFLICT");
+      }
       return view(prior.items[0].id, prior.items[0].doc);
     }
     const id = crypto.randomUUID();
@@ -233,15 +253,19 @@ export async function getContactAttachment(site: string, contactId: string, id: 
       file.deletedAt ||
       file.doc.siteId !== site ||
       !ids.has(z.uuid().parse(file.doc.contactId))
-    )
+    ) {
       throw unavailable();
+    }
     const info = metadata.parse(file.doc);
     const blob = await tx.getDocument(blobs, id);
-    if (!blob || blob.doc.siteId !== site || blob.doc.attachmentId !== id) throw unavailable();
+    if (!blob || blob.doc.siteId !== site || blob.doc.attachmentId !== id) {
+      throw unavailable();
+    }
     const data = z.string().parse(blob.doc.data);
     const bytes = decode(data);
-    if (bytes.length !== info.size || (await checksum(bytes)) !== info.checksum)
+    if (bytes.length !== info.size || (await checksum(bytes)) !== info.checksum) {
       throw new CmsError("Attachment integrity check failed.", "CONFLICT");
+    }
     return { ...view(id, file.doc), data };
   });
 }

@@ -31,7 +31,9 @@ test("a writer can cancel, correct invalid input and create one lead with the ke
   await expect(page.getByLabel("Status", { exact: true })).toHaveValue("lead");
   let count = 0;
   page.on("request", (r) => {
-    if (r.url().endsWith("/tancrmCreateContact")) count++;
+    if (r.url().endsWith("/tancrmCreateContact")) {
+      count++;
+    }
   });
   await submit.focus();
   await page.keyboard.press("Enter");

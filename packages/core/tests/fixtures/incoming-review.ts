@@ -77,7 +77,9 @@ export async function setupIncomingReviewFixture() {
         throw new Error("fixture identity proof was not verified");
       }
       const subject = request.headers.get("x-test-proof-subject");
-      if (!subject) throw new Error("fixture identity subject is missing");
+      if (!subject) {
+        throw new Error("fixture identity subject is missing");
+      }
       return {
         subject,
         ...(request.headers.get("x-test-proof-ambiguous") === "true"
@@ -113,7 +115,9 @@ export async function setupIncomingReviewFixture() {
     auth: {
       getUser: ({ request }) => {
         const id = request?.headers.get("x-test-user");
-        if (!id) return null;
+        if (!id) {
+          return null;
+        }
         return { id, role: request?.headers.get("x-test-role") ?? "test_both" };
       },
     },
@@ -223,7 +227,9 @@ export async function setupIncomingReviewFixture() {
       ],
       limit: 1,
     });
-    if (!rows.items[0]) throw new Error("Review fixture item was not stored.");
+    if (!rows.items[0]) {
+      throw new Error("Review fixture item was not stored.");
+    }
     return rows.items[0].id;
   }
 

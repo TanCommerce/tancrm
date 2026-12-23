@@ -59,7 +59,9 @@ test("two sessions resolve a stale edit before correcting details and converting
 test("moving the only lead on page two returns to page one", async ({ page, context }, info) => {
   await signIn(context, "writer");
   const term = info.project.name + "-last-page";
-  for (let i = 0; i < 26; i++) await save(context, term + " " + i, term + i + "@example.test");
+  for (let i = 0; i < 26; i++) {
+    await save(context, term + " " + i, term + i + "@example.test");
+  }
   await page.goto("/staff/contacts");
   await page.getByRole("searchbox").fill(term);
   await page.getByLabel("Filter by status").selectOption("lead");

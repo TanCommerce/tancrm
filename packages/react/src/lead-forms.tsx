@@ -50,18 +50,26 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
     setError("");
     async function load() {
       try {
-        if (!validEndpoint()) throw new Error("Invalid endpoint");
+        if (!validEndpoint()) {
+          throw new Error("Invalid endpoint");
+        }
         const response = await fetch(endpoint, {
           credentials: "same-origin",
           cache: "no-store",
           redirect: "error",
           signal: AbortSignal.timeout(20000),
         });
-        if (!response.ok) throw new Error("Unavailable");
+        if (!response.ok) {
+          throw new Error("Unavailable");
+        }
         const result = display.parse(await response.json());
-        if (active) setConfig(result);
+        if (active) {
+          setConfig(result);
+        }
       } catch {
-        if (active) setError("This form is unavailable.");
+        if (active) {
+          setError("This form is unavailable.");
+        }
       }
     }
     void load();
@@ -70,7 +78,9 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
     };
   }, [endpoint, reload]);
   async function submit(input: NonNullable<typeof pending>) {
-    if (busy || !validEndpoint()) return;
+    if (busy || !validEndpoint()) {
+      return;
+    }
     setBusy(true);
     setPending(input);
     setError("");
@@ -94,14 +104,16 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
       } else if (result.status >= 400 && result.status < 500 && result.status !== 429) {
         setPending(undefined);
         setError("The submission was rejected. Check your entries or reload the form.");
-      } else setError("Submission could not be confirmed. Retry the same submission.");
+      } else {
+        setError("Submission could not be confirmed. Retry the same submission.");
+      }
     } catch {
       setError("Submission could not be confirmed. Retry the same submission.");
     } finally {
       setBusy(false);
     }
   }
-  if (!config)
+  if (!config) {
     return error ? (
       <p role="alert">
         {error}{" "}
@@ -112,14 +124,18 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
     ) : (
       <p>Loading form…</p>
     );
-  if (sent) return <p role="status">Your enquiry was received.</p>;
+  }
+  if (sent) {
+    return <p role="status">Your enquiry was received.</p>;
+  }
   return (
     <form
       className="tc-editor"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!pending)
+        if (!pending) {
           void submit({ submissionKey: crypto.randomUUID(), name, email, message, website });
+        }
       }}
     >
       <h2>{config.title}</h2>
@@ -212,17 +228,23 @@ export function LeadForms({
     setItems([]);
     post("ListLeadForms", {}, formList, onDenied)
       .then((result) => {
-        if (active) setItems(result.items);
+        if (active) {
+          setItems(result.items);
+        }
       })
       .catch(() => {
-        if (active) setError("Could not load forms.");
+        if (active) {
+          setError("Could not load forms.");
+        }
       });
     return () => {
       active = false;
     };
   }, [reload, onDenied]);
   async function save(input: Form) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setPending(input);
     setError("");
@@ -232,18 +254,24 @@ export function LeadForms({
       setDraft(undefined);
       setReload((n) => n + 1);
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       if (cause instanceof RequestError && cause.status < 500) {
         setPending(undefined);
         setError("Form changed or was rejected. Reload before editing.");
-      } else setError("Save could not be confirmed. Retry the same form or reload.");
+      } else {
+        setError("Save could not be confirmed. Retry the same form or reload.");
+      }
     } finally {
       setBusy(false);
     }
   }
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (draft && !pending) void save(draft);
+    if (draft && !pending) {
+      void save(draft);
+    }
   }
   return (
     <section aria-label="Lead forms">

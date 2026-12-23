@@ -73,8 +73,9 @@ it("rejects invalid amounts, quantities, rates, excess discounts and unsafe tota
       ...base,
       lines: [{ ...base.lines[0], unitMinor: Number.MAX_SAFE_INTEGER, quantity: "1000" }],
     },
-  ])
+  ]) {
     expect(() => calculateInvoice(input)).toThrow();
+  }
 });
 
 it("handles zero eligible amounts and rejects invalid input without coercion", () => {

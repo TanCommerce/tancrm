@@ -8,7 +8,8 @@ export async function exportPublicCmsContent(collections: string[]) {
     collections.some(
       (name) => !configured[name] || configured[name].system || name.startsWith("tancrm_"),
     )
-  )
+  ) {
     throw new CmsError("Only public host collections may be exported.", "FORBIDDEN");
+  }
   return exportContent({ collections, media: false, revisions: false, workflow: false });
 }

@@ -106,8 +106,9 @@ it("reconciles verified captures and refunds once, separately by currency", asyn
   const orders = await listStoreOrders(site, connection.id);
   const usdId = orders.find((o) => o.orderId === "order-usd")?.invoiceId;
   const eurId = orders.find((o) => o.orderId === "order-eur")?.invoiceId;
-  if (typeof usdId !== "string" || typeof eurId !== "string")
+  if (typeof usdId !== "string" || typeof eurId !== "string") {
     throw new Error("Missing linked invoice.");
+  }
   expect((await getInvoiceLedger(site, usdId)).balance).toMatchObject({
     currency: "USD",
     appliedMinor: 6000,

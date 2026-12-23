@@ -52,7 +52,9 @@ export function ContactInvoices({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load invoices.");
+        if (active) {
+          setError("Could not load invoices.");
+        }
       });
     return () => {
       active = false;
@@ -68,7 +70,9 @@ export function ContactInvoices({
     setEditing(true);
   }
   async function showPreview() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -82,7 +86,9 @@ export function ContactInvoices({
   }
   async function issue(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || busy) return;
+    if (!canWrite || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -103,7 +109,9 @@ export function ContactInvoices({
     }
   }
   async function nextPage() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const result = await post(

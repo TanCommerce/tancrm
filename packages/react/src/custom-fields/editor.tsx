@@ -74,7 +74,9 @@ export function useCustomFieldEditor(
   useEffect(() => {
     let active = true;
     const deny = () => {
-      if (!active) return;
+      if (!active) {
+        return;
+      }
       entriesRef.current = [];
       setEntries([]);
       setState("denied");
@@ -101,7 +103,9 @@ export function useCustomFieldEditor(
         : Promise.resolve({ fields: [] }),
     ])
       .then(([record, address, saved]) => {
-        if (!active) return false;
+        if (!active) {
+          return false;
+        }
         setOwnerRevision("ownerRevision" in saved ? saved.ownerRevision : 0);
         const rows: Entry[] = [];
         function add(fields: Field[], slot?: Slot) {
@@ -127,20 +131,27 @@ export function useCustomFieldEditor(
         }
         add(record.fields);
         add(address.fields, "primary");
-        if (secondaryEnabled) add(address.fields, "secondary");
+        if (secondaryEnabled) {
+          add(address.fields, "secondary");
+        }
         entriesRef.current = rows;
         setEntries(rows);
         setState("ready");
         return true;
       })
       .catch((error: unknown) => {
-        if (!active) return false;
-        if (error instanceof RequestError && (error.status === 401 || error.status === 403)) deny();
-        else if (error instanceof RequestError && error.status === 404 && ownerId) {
+        if (!active) {
+          return false;
+        }
+        if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+          deny();
+        } else if (error instanceof RequestError && error.status === 404 && ownerId) {
           setState("ready");
           setMessage("Custom fields are unavailable for this record.");
           return true;
-        } else setState("error");
+        } else {
+          setState("error");
+        }
         return false;
       });
     return () => {
@@ -160,18 +171,23 @@ export function useCustomFieldEditor(
     const result: Change[] = [];
     for (const e of entriesRef.current) {
       if (e.field.type === "autonumber") {
-        if (!e.revision)
+        if (!e.revision) {
           result.push({
             key: e.field.key,
             revision: 0,
             ...(e.slot ? { addressSlot: e.slot } : {}),
           });
+        }
         continue;
       }
-      if (!e.dirty) continue;
+      if (!e.dirty) {
+        continue;
+      }
       let v: Change["value"] = e.raw;
       if (e.raw === "" || (Array.isArray(e.raw) && !e.raw.length)) {
-        if (!e.revision) continue;
+        if (!e.revision) {
+          continue;
+        }
         v = null;
       } else if (e.field.type === "numberint") {
         const n = Number(e.raw);
@@ -205,8 +221,10 @@ export function useCustomFieldEditor(
 type Editor = ReturnType<typeof useCustomFieldEditor>;
 
 export function CustomFieldControls({ editor, disabled }: { editor: Editor; disabled: boolean }) {
-  if (editor.state === "loading") return <p role="status">Loading custom fields…</p>;
-  if (editor.state === "error")
+  if (editor.state === "loading") {
+    return <p role="status">Loading custom fields…</p>;
+  }
+  if (editor.state === "error") {
     return (
       <p role="alert">
         Custom fields could not be loaded.{" "}
@@ -215,7 +233,10 @@ export function CustomFieldControls({ editor, disabled }: { editor: Editor; disa
         </button>
       </p>
     );
-  if (editor.state === "denied") return null;
+  }
+  if (editor.state === "denied") {
+    return null;
+  }
   return (
     <>
       {editor.message ? <p role="alert">{editor.message}</p> : null}
@@ -223,13 +244,14 @@ export function CustomFieldControls({ editor, disabled }: { editor: Editor; disa
         const label = f.label + (slot ? " (" + slot + ")" : "");
         const key = identity(f.key, slot);
         const set = (v: string | string[]) => editor.change(f.key, slot, v);
-        if (f.type === "autonumber")
+        if (f.type === "autonumber") {
           return (
             <p key={key}>
               {label}: {revision ? String(raw) : "Assigned on save"}
             </p>
           );
-        if (f.type === "checkbox" || f.type === "radio")
+        }
+        if (f.type === "checkbox" || f.type === "radio") {
           return (
             <fieldset key={key} disabled={disabled}>
               <legend>{label}</legend>
@@ -258,6 +280,7 @@ export function CustomFieldControls({ editor, disabled }: { editor: Editor; disa
               ))}
             </fieldset>
           );
+        }
         return (
           <label className="tc-field" key={key}>
             {label}
@@ -311,8 +334,10 @@ export function CustomFieldDisplay({
   enabled?: boolean;
 }) {
   const editor = useCustomFieldEditor(ownerType, ownerId, onDenied, secondaryEnabled, enabled);
-  if (!enabled) return null;
-  if (editor.state === "error")
+  if (!enabled) {
+    return null;
+  }
+  if (editor.state === "error") {
     return (
       <p role="alert">
         Custom fields could not be loaded.{" "}
@@ -321,10 +346,13 @@ export function CustomFieldDisplay({
         </button>
       </p>
     );
+  }
   const rows = editor.entries.filter(
     (e) => e.revision && (Array.isArray(e.raw) ? e.raw.length > 0 : e.raw !== ""),
   );
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return null;
+  }
   return (
     <dl className="tc-profile" aria-label="Custom fields">
       {rows.map(({ field, slot, raw }) => (
@@ -378,7 +406,9 @@ function FinancialFieldEditor({
   const [message, setMessage] = useState("");
   async function save() {
     const fields = editor.changes();
-    if (!fields?.length || !editor.ownerRevision) return;
+    if (!fields?.length || !editor.ownerRevision) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -393,7 +423,9 @@ function FinancialFieldEditor({
     } catch (error) {
       if (error instanceof RequestError && error.status === 409) {
         setMessage("Fields changed. Reload before editing.");
-      } else setMessage("Custom fields could not be saved.");
+      } else {
+        setMessage("Custom fields could not be saved.");
+      }
     } finally {
       setBusy(false);
     }

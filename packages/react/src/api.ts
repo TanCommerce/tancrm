@@ -195,7 +195,9 @@ export async function post<T>(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (response.status === 401 || response.status === 403) deny();
+  if (response.status === 401 || response.status === 403) {
+    deny();
+  }
   if (response.status === 409) {
     const body: unknown = await response.json();
     const conflict = z
@@ -205,7 +207,9 @@ export async function post<T>(
       .safeParse(body);
     throw new RequestError(409, conflict.data?.error.details.reason);
   }
-  if (!response.ok) throw new RequestError(response.status);
+  if (!response.ok) {
+    throw new RequestError(response.status);
+  }
   const body: unknown = await response.json();
   return z.object({ result: schema }).parse(body).result;
 }

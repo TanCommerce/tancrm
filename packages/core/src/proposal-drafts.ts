@@ -27,28 +27,33 @@ const index = (id: string) => ({
 });
 async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Proposals require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Proposal locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       collection,
       proposalTemplateCollection.name,
       featureControlsCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     await assertFeatureEnabled(site, "quotebuilder", tx);
     return fn(tx);
   });
 }
 async function requireContact(tx: StorageOps, site: string, id: string) {
   const row = await tx.getDocument(contactCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site || row.doc.deletedAt) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site || row.doc.deletedAt) {
+    throw missing();
+  }
 }
 async function hash(value: unknown) {
   const digest = await crypto.subtle.digest(
@@ -58,8 +63,10 @@ async function hash(value: unknown) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 function canonical(value: unknown): string {
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
-  if (value && typeof value === "object")
+  if (Array.isArray(value)) {
+    return "[" + value.map(canonical).join(",") + "]";
+  }
+  if (value && typeof value === "object") {
     return (
       "{" +
       Object.entries(value)
@@ -68,12 +75,15 @@ function canonical(value: unknown): string {
         .join(",") +
       "}"
     );
+  }
   return JSON.stringify(value);
 }
 export function proposalView(id: string, raw: Record<string, unknown>) {
   const doc = proposalDraftDocument.parse(raw);
   const total = calculateInvoice(doc.pricing);
-  if (canonical(total) !== canonical(doc.total)) throw conflict();
+  if (canonical(total) !== canonical(doc.total)) {
+    throw conflict();
+  }
   return {
     id,
     revision: doc._revision,
@@ -103,21 +113,30 @@ async function templateAt(tx: StorageOps, site: string, ref: { id: string; revis
       limit: 1000,
     });
     records.push(...page.items.map((row) => proposalTemplateRevision.parse(row.doc)));
-    if (page.items.length < 1000) break;
+    if (page.items.length < 1000) {
+      break;
+    }
   }
   records.sort((a, b) => a.revision - b.revision);
-  if (records.some((r, i) => r.revision !== i + 1)) throw conflict();
-  const current = records.at(-1);
-  if (!current || current.revision !== ref.revision || current.template.state !== "active")
+  if (records.some((r, i) => r.revision !== i + 1)) {
     throw conflict();
+  }
+  const current = records.at(-1);
+  if (!current || current.revision !== ref.revision || current.template.state !== "active") {
+    throw conflict();
+  }
   return current.template;
 }
 export async function getProposalDraft(site: string, id: string, requirePdf = false) {
   z.uuid().parse(id);
   return transaction(site, async (tx) => {
-    if (requirePdf) await assertFeatureEnabled(site, "pdfinv", tx);
+    if (requirePdf) {
+      await assertFeatureEnabled(site, "pdfinv", tx);
+    }
     const row = await tx.getDocument(collection, id);
-    if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+    if (!row || row.deletedAt || row.doc.siteId !== site) {
+      throw missing();
+    }
     const doc = proposalDraftDocument.parse(row.doc);
     await requireContact(tx, site, doc.contactId);
     return proposalView(id, row.doc);
@@ -180,11 +199,15 @@ export async function saveProposalDraft(site: string, actor: string, input: unkn
         ],
         limit: 2,
       });
-      if (matches.items.length > 1) throw conflict();
+      if (matches.items.length > 1) {
+        throw conflict();
+      }
       if (matches.items[0]) {
         const row = matches.items[0];
         const prior = proposalDraftDocument.parse(row.doc);
-        if (prior.createHash !== createHash) throw conflict();
+        if (prior.createHash !== createHash) {
+          throw conflict();
+        }
         await requireContact(tx, site, prior.contactId);
         return proposalView(row.id, row.doc);
       }
@@ -193,17 +216,22 @@ export async function saveProposalDraft(site: string, actor: string, input: unkn
     } else {
       id = data.id;
       const row = await tx.getDocument(collection, id);
-      if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+      if (!row || row.deletedAt || row.doc.siteId !== site) {
+        throw missing();
+      }
       current = proposalDraftDocument.parse(row.doc);
-      if (current._revision !== data.revision || current.state !== "draft") throw conflict();
+      if (current._revision !== data.revision || current.state !== "draft") {
+        throw conflict();
+      }
       await requireContact(tx, site, current.contactId);
     }
     const template =
       "key" in data && data.template ? await templateAt(tx, site, data.template) : undefined;
     const title = data.title ?? template?.title;
     const content = data.content ?? template?.content;
-    if (!title || !content)
+    if (!title || !content) {
       throw new CmsError("Proposal title and content are required.", "BAD_REQUEST");
+    }
     const now = new Date().toISOString();
     const revision = (current?._revision ?? 0) + 1;
     const doc = proposalDraftDocument.parse({

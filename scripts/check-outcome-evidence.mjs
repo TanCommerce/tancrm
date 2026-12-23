@@ -22,11 +22,15 @@ export async function validateEvidenceMap(map, { ids, sourceRevision, read }) {
     map?.schemaVersion !== 1 ||
     map.sourceRevision !== sourceRevision ||
     !/^[a-f0-9]{40}$/.test(map.sourceRevision ?? "")
-  )
+  ) {
     errors.push("Evidence map schema or candidate revision differs.");
+  }
   const rows = map?.outcomes ?? {};
-  for (const id of Object.keys(rows))
-    if (!ids.includes(id)) errors.push("Unexpected outcome " + id);
+  for (const id of Object.keys(rows)) {
+    if (!ids.includes(id)) {
+      errors.push("Unexpected outcome " + id);
+    }
+  }
   for (const id of ids) {
     const row = rows[id];
     if (
@@ -53,8 +57,9 @@ export async function validateEvidenceMap(map, { ids, sourceRevision, read }) {
           continue;
         }
         if (stage === "packed") {
-          if (typeof ref.marker !== "string" || !ref.marker || !source.includes(ref.marker))
+          if (typeof ref.marker !== "string" || !ref.marker || !source.includes(ref.marker)) {
             errors.push(id + " missing packed marker " + ref.marker);
+          }
         } else if (
           typeof ref.case !== "string" ||
           !ref.case.trim() ||
@@ -105,23 +110,32 @@ export function renderEvidenceMap(map) {
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args.some((arg) => arg !== "--write")) throw new Error("Unknown argument.");
+  if (args.some((arg) => arg !== "--write")) {
+    throw new Error("Unknown argument.");
+  }
   const map = JSON.parse(await readFile(mapPath, "utf8"));
   const review = JSON.parse(await readFile("parity/reviews/0.1.0.json", "utf8"));
   const baseline = await readFile("parity/jetpack-crm-6.8.7/0.3/inventory/core.md", "utf8");
   const ids = [...baseline.matchAll(/^\| ([A-Z]\d{2}) \|/gm)].map((match) => match[1]);
-  if (ids.length !== 72 || new Set(ids).size !== 72) throw new Error("Invalid baseline.");
+  if (ids.length !== 72 || new Set(ids).size !== 72) {
+    throw new Error("Invalid baseline.");
+  }
   const errors = await validateEvidenceMap(map, {
     ids,
     sourceRevision: review.candidate.sourceRevision,
     read: (file) => readFile(file, "utf8"),
   });
-  if (errors.length) throw new Error(errors.join("\n"));
+  if (errors.length) {
+    throw new Error(errors.join("\n"));
+  }
   const rendered = renderEvidenceMap(map);
-  if (args.includes("--write")) await writeFile(renderedPath, rendered);
-  else if ((await readFile(renderedPath, "utf8")) !== rendered)
+  if (args.includes("--write")) {
+    await writeFile(renderedPath, rendered);
+  } else if ((await readFile(renderedPath, "utf8")) !== rendered) {
     throw new Error("Regenerate the evidence map with --write.");
+  }
   console.log("Validated evidence references for " + ids.length + " outcomes.");
 }
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url)
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   await main();
+}

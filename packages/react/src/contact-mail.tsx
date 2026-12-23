@@ -72,7 +72,9 @@ export function ContactMail({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load mail history.");
+        if (active) {
+          setError("Could not load mail history.");
+        }
       });
     return () => {
       active = false;
@@ -80,7 +82,9 @@ export function ContactMail({
   }, [person.id, reload, onDenied]);
 
   async function submit(input: Input) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setPending(input);
     setError("");
@@ -100,21 +104,27 @@ export function ContactMail({
       setTemplateRevision(undefined);
       setReload((n) => n + 1);
     } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
+        return;
+      }
       if (cause instanceof RequestError && cause.status === 501) {
         setPending(undefined);
         setError("Mail service is unavailable. Contact an administrator.");
       } else if (cause instanceof RequestError && cause.status < 500) {
         setPending(undefined);
         setError("Message was not queued. Check the contact, consent and mail configuration.");
-      } else setError("The response is uncertain. Retry the same message to check its status.");
+      } else {
+        setError("The response is uncertain. Retry the same message to check its status.");
+      }
     } finally {
       setBusy(false);
     }
   }
   function compose(event: FormEvent) {
     event.preventDefault();
-    if (pending) return;
+    if (pending) {
+      return;
+    }
     const base = {
       contactId: person.id,
       contactRevision: person.revision,
@@ -131,12 +141,16 @@ export function ContactMail({
   async function selectTemplate(enabled: boolean) {
     setUseTemplate(enabled);
     setTemplateRevision(undefined);
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     setBusy(true);
     try {
       const page = await post("ListEventMailTemplates", {}, eventMailTemplatesPage, onDenied);
       const item = page.items.find((entry) => entry.event === "contact-message");
-      if (!item) throw new Error("Missing template");
+      if (!item) {
+        throw new Error("Missing template");
+      }
       setTemplateRevision(item.revision);
     } catch {
       setUseTemplate(false);
@@ -146,7 +160,9 @@ export function ContactMail({
     }
   }
   async function more() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const page = await post(

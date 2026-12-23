@@ -73,8 +73,9 @@ export async function appendBusinessActivity(tx: StorageOps, input: z.input<type
   const existing = await tx.getDocument(businessActivityCollection.name, id);
   if (existing) {
     const prior = eventSchema.parse(existing.doc);
-    if (JSON.stringify(prior) !== JSON.stringify(event))
+    if (JSON.stringify(prior) !== JSON.stringify(event)) {
       throw new CmsError("Business event conflicts with recorded activity.", "CONFLICT");
+    }
     return id;
   }
   await tx.putDocument(

@@ -34,7 +34,9 @@ test("configures, places and reviews a lead form with safe submission retry", as
       interrupted = true;
       expect((await route.fetch()).status()).toBe(202);
       await route.abort();
-    } else await route.continue();
+    } else {
+      await route.continue();
+    }
   });
   await page.getByRole("button", { name: "Send enquiry" }).press("Enter");
   await expect(page.getByRole("alert")).toContainText("could not be confirmed");

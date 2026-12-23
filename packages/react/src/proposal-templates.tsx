@@ -47,7 +47,9 @@ export function ProposalTemplates({
     setAmount(String(item?.template.valueMinor ?? 0));
     setError("");
     setMessage("");
-    if (!item) createKey.current = crypto.randomUUID();
+    if (!item) {
+      createKey.current = crypto.randomUUID();
+    }
   }
   useEffect(() => {
     let active = true;
@@ -55,11 +57,15 @@ export function ProposalTemplates({
       .then((result) => {
         if (active) {
           setItems(result.items);
-          if (result.items[0]) choose(result.items[0]);
+          if (result.items[0]) {
+            choose(result.items[0]);
+          }
         }
       })
       .catch(() => {
-        if (active) setError("Could not load proposal templates.");
+        if (active) {
+          setError("Could not load proposal templates.");
+        }
       });
     return () => {
       active = false;
@@ -72,7 +78,9 @@ export function ProposalTemplates({
     setMessage("Template saved.");
   }
   async function initialize() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -85,7 +93,9 @@ export function ProposalTemplates({
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (busy || !canWrite) return;
+    if (busy || !canWrite) {
+      return;
+    }
     if (!/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount))) {
       setError("Enter a nonnegative amount in minor units.");
       return;

@@ -27,9 +27,13 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request.headers.get("x-user");
-        if (id === "writer") return { id, role: "admin" };
+        if (id === "writer") {
+          return { id, role: "admin" };
+        }
         const m = id?.match(/^matrix-([01])([01])-([01])([01])$/);
-        if (!m || !id) return null;
+        if (!m || !id) {
+          return null;
+        }
         return {
           id,
           role: m[1] === "1" ? (m[2] === "1" ? "both" : "read") : m[2] === "1" ? "write" : "none",
@@ -48,7 +52,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(op: string, data: object, user = "writer", site = "site-a") {
   const response = await createCmsApiHandler()(
@@ -70,11 +76,13 @@ it("requires both current read and write grants before checking a contact", asyn
     email: "protected-delete@example.test",
   });
   const { id, revision } = created.body.result;
-  for (const cr of [0, 1])
-    for (const cw of [0, 1])
-      for (const rr of [0, 1])
+  for (const cr of [0, 1]) {
+    for (const cw of [0, 1]) {
+      for (const rr of [0, 1]) {
         for (const rw of [0, 1]) {
-          if (cr && cw && rr && rw) continue;
+          if (cr && cw && rr && rw) {
+            continue;
+          }
           const denied = await call(
             "DeleteContact",
             { id, revision },
@@ -83,6 +91,9 @@ it("requires both current read and write grants before checking a contact", asyn
           expect(denied.status).toBe(403);
           expect(JSON.stringify(denied.body)).not.toContain("protected-delete@example.test");
         }
+      }
+    }
+  }
   expect((await call("GetContact", { id })).status).toBe(200);
 });
 
