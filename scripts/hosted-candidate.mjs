@@ -88,7 +88,7 @@ function packCandidate(directory) {
   verifyCandidate(directory, sourceRevision);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const [command, directory, revision] = process.argv.slice(2);
   if (!directory) {
     throw new Error("Provide a candidate directory.");

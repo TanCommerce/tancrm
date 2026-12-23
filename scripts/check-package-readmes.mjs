@@ -23,7 +23,7 @@ export function checkPackageReadmes(directory) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   if (!process.argv[2]) {
     throw new Error("Provide a candidate directory.");
   }

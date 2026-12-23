@@ -20,7 +20,7 @@ export function releaseMetadata(pkg, name) {
   return { ...pkg, private: false };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   if (process.argv[2] !== "--prepare" || process.argv.length !== 3) {
     throw new Error("Use --prepare in a temporary checkout after applying Changesets.");
   }
