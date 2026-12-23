@@ -317,6 +317,8 @@ export async function handleCrmApiRequest(request: Request, host: CrmApiHost) {
         return respond(400, { ok: false });
       }
     }
+    // Error classes distinguish malformed requests from service failures.
+    // eslint-disable-next-line @nkzw/no-instanceof
     if (error instanceof SyntaxError || error instanceof TypeError || error instanceof z.ZodError) {
       return respond(400, { ok: false });
     }

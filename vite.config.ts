@@ -8,7 +8,6 @@ export default defineConfig({
     options: { typeCheck: true, typeAware: true },
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "@nkzw/no-instanceof": "off",
       "import/no-namespace": "off",
       "quality/no-chained-type-assertions": "off",
       "quality/no-reflect-get": "off",
