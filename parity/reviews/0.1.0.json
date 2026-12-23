@@ -3,10 +3,10 @@
   "baseline": "jetpack-crm-6.8.7/0.3",
   "candidate": {
     "version": "0.1.0",
-    "sourceRevision": "bc0ea60ec4e86d7018139653d0972c8d35b57c5e",
+    "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
     "artifacts": {
-      "tancrm": "1fd1abc9d6b097de7cb94adbec5efba83c1dbb23af5994695f0f5f17aecebe61",
-      "@tancrm/react": "93aace0ee50da1b92f43a0398fc7d9c4b3836555baa10278cdf47c913057484d"
+      "tancrm": "3b033b3850932fad3b678dfdf949ceb3883f335d05d597a5ecfdaf4b0764dcca",
+      "@tancrm/react": "0281d5a378d88fa4d87f0b6b48f9bf1f729878398ec6a0306f708f55c735bc3d"
     }
   },
   "outcomes": {
@@ -234,9 +234,9 @@
     "decision": "approved",
     "reviewer": "Alexander Asomba",
     "date": "2026-12-23",
-    "sourceRevision": "bc0ea60ec4e86d7018139653d0972c8d35b57c5e",
-    "scope": "Documented candidate configurations and differences for the 72 outcomes in the review worksheet. Bundled workflows use the proposed native paths.",
-    "limitations": "The reviewer replied “reviewed okay”. Published archive verification, final release decisions, live provider delivery and direct WordPress compatibility remain unverified.",
+    "sourceRevision": "0c430bc040a5ccc6712dad0a8d9de76475d0315c",
+    "scope": "Documented candidate configurations and differences for the 72 outcomes. Approval carried forward from the reviewed candidate after comparing all archive files and confirming only npm publishing metadata changed.",
+    "limitations": "The reviewer replied “reviewed okay” for the original candidate. Final outcome and release decisions, live provider delivery and direct WordPress compatibility remain unverified.",
     "outcomes": [
       "H01",
       "H02",
@@ -310,6 +310,8 @@
       "W04",
       "W05",
       "W06"
-    ]
+    ],
+    "reviewedSourceRevision": "bc0ea60ec4e86d7018139653d0972c8d35b57c5e",
+    "equivalenceEvidence": "parity/candidates/0.1.0-verification-9.md"
   }
 }
