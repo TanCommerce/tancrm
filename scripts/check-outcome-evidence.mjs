@@ -93,7 +93,7 @@ export function renderEvidenceMap(map) {
       "",
       "Each link identifies a relevant test or packed-consumer marker for a subcase. It does not establish the entire outcome. Browser tests exercise the built CMS host. Packed markers identify the operation or assertion to inspect in the consumer. The [hosted candidate check](https://github.com/TanCommerce/tancrm/actions/runs/51272251359) covers the selected candidate suite. The [native bundle consumer](../../scripts/consumer-native-bundles.mjs) exercises A03–A05. See [the retained-artifact verification](native-bundles.md).",
       "",
-      "Released-package evidence is absent for every row. Independent decisions remain pending. Native paths require review, and direct service compatibility requires separate named-version evidence. Live provider delivery and production deployment remain unverified. An unmapped browser case is an explicit evidence gap.",
+      "The [released archive verification](released-0.1.0.md) covers the packed consumer subcases. Independent decisions remain pending. Native paths require review, and direct service compatibility requires separate named-version evidence. Live provider delivery and production deployment remain unverified. An unmapped browser case is an explicit evidence gap.",
       "",
       ...rows,
       "",

@@ -1,6 +1,6 @@
 # Review and release gates
 
-The [outcome register](outcomes.md) and [native workflow packet](native-workflows.md) describe current evidence. The baseline reviewer approved comparison scope. Product equivalence and release approval remain pending.
+The [outcome register](outcomes.md) and [native workflow packet](native-workflows.md) describe current evidence. The baseline reviewer approved comparison scope. Independent outcome and release decisions remain pending.
 
 ## Independent review
 
@@ -28,6 +28,8 @@ Download the artifact from the corresponding successful main run with `gh run do
 These archives are build artifacts. Publication, independent release approval and deployment each require their own evidence.
 
 The [first hosted candidate](evidence/hosted-candidate-3534507.md) records the successful run, archive hashes and download command.
+
+The [public release verification](evidence/released-0.1.0.md) records the published archives and registry consumer checks.
 
 ## Released archive verification
 
