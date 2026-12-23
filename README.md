@@ -1,6 +1,6 @@
 # TanCRM
 
-A native CRM plugin for [TanStack CMS](https://github.com/TanStack/cms). Authorized staff can create, find and update private people and company records, and explicitly link people to companies. Contact and company screens are available as optional React components. The optional TanCommerce integration remains separate.
+A native CRM plugin for [TanStack CMS](https://github.com/TanStack/cms). Authorized staff can create, find and update private people and company records, and explicitly link people to companies. Contact and company screens are available as optional React components. The optional TanCommerce integration remains separate. Visit the [documentation site](https://tancrm-docs.gittech.workers.dev/).
 
 ## Documentation and local starter
 
@@ -32,21 +32,31 @@ To run just the HTTP workflow tests, use `pnpm --filter tancrm run test`. The [t
 
 The npm packages require the pinned TanStack CMS build until a compatible CMS version is published to npm. Copy the [CMS preparation script](scripts/prepare-cms.mjs) into the host as `scripts/prepare-tancrm-cms.mjs` and run `node scripts/prepare-tancrm-cms.mjs` to build revision `41e86d5baadbfb75f15354a5ce45a790b9bb54e6` in your host root. The script requires Git, tar and pnpm. It builds from the upstream GitHub repository and writes the packages to `.tanstack-cms`.
 
-Add the following override to the host's `pnpm-workspace.yaml` before installing. Use the matching overrides for any other CMS packages your host uses.
+Package the prepared CMS builds as local archives in the host root. Repeat this step after preparing or updating the pinned CMS build.
+
+```sh
+mkdir -p .tanstack-cms/archives
+for name in core api store-postgres ui-react; do
+  tar -czf ".tanstack-cms/archives/$name.tgz" -C .tanstack-cms "$name"
+done
+```
+
+Add these overrides to the host's `pnpm-workspace.yaml` before installing. Keep the archives available in each installation environment.
 
 ```yaml
 overrides:
-  "@tanstack/cms-core": file:.tanstack-cms/core
-  "@tanstack/cms-api": file:.tanstack-cms/api
-  "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
-  "@tanstack/cms-ui-react": file:.tanstack-cms/ui-react
+  "@tanstack/cms-core": file:.tanstack-cms/archives/core.tgz
+  "@tanstack/cms-api": file:.tanstack-cms/archives/api.tgz
+  "@tanstack/cms-store-postgres": file:.tanstack-cms/archives/store-postgres.tgz
+  "@tanstack/cms-ui-react": file:.tanstack-cms/archives/ui-react.tgz
 ```
 
 ```sh
-pnpm add tancrm@0.1.1 @tancrm/react@0.1.1
+pnpm add @tanstack/cms-core@file:.tanstack-cms/archives/core.tgz tancrm@0.1.2 @tancrm/react@0.1.2
+pnpm peers check
 ```
 
-Install `@tancrm/react` only if you use the staff screen. The overrides require the prepared directory to exist in each installation environment. See the [release evidence](parity/review-and-release.md) for verified configurations.
+Install `@tancrm/react` only if you use the staff screen. The overrides require the archives to exist in each installation environment. See the [release evidence](parity/review-and-release.md) for verified configurations.
 
 ## Integrate with a host
 
