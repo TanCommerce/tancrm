@@ -3,6 +3,14 @@ name: Publish TanCRM
 on:
   workflow_dispatch:
     inputs:
+      release:
+        description: Approved release to publish
+        required: true
+        type: choice
+        default: "0.1.0"
+        options:
+          - "0.1.0"
+          - "0.1.2"
       candidate_run:
         description: Successful main CI run containing the selected candidate
         required: true
@@ -38,13 +46,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          RELEASE: ${{ inputs.release }}
         run: |
           set -eu
           case "$CANDIDATE_RUN" in *[!0-9]*|'') exit 1 ;; esac
-          revision=$(node -p "require('./parity/reviews/0.1.0.json').candidate.sourceRevision")
+          case "$RELEASE" in
+            0.1.0) revision=$(node -p "require('./parity/reviews/0.1.0.json').candidate.sourceRevision") ;;
+            0.1.2) revision="$GITHUB_SHA" ;;
+            *) exit 1 ;;
+          esac
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN" > "$RUNNER_TEMP/run.json"
           node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/run.json")); if(r.event!=="push" || r.head_branch!=="main" || r.head_sha!==process.argv[1] || r.conclusion!=="success" || r.path!==".github/workflows/ci.yml") throw Error("Invalid candidate run");' "$revision"
           gh run download "$CANDIDATE_RUN" --repo "$GITHUB_REPOSITORY" --name "tancrm-candidate-$revision" --dir "$RUNNER_TEMP/candidate"
-          node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" verify
+          if [ "$RELEASE" = 0.1.2 ]; then
+            node scripts/publish-oidc-patch.mjs "$RUNNER_TEMP/candidate" verify "$revision"
+          else
+            node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" verify
+          fi
       - name: Publish verified archives to npm
-        run: node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" publish
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          set -eu
+          case "$RELEASE" in
+            0.1.0) node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" publish ;;
+            0.1.2) node scripts/publish-oidc-patch.mjs "$RUNNER_TEMP/candidate" publish "$GITHUB_SHA" ;;
+            *) exit 1 ;;
+          esac

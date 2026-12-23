@@ -1,6 +1,6 @@
 {
   "name": "tancrm",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Private CRM workflows for TanStack CMS",
   "repository": {

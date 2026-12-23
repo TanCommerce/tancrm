@@ -50,6 +50,10 @@ async function main() {
   const review = JSON.parse(readFileSync(join(root, "parity/reviews/0.1.0.json"), "utf8"));
   const manifest = checkSelectedCandidate(candidate, review);
   if (command === "verify") return;
+  await publishVerifiedCandidate(candidate, manifest);
+}
+
+export async function publishVerifiedCandidate(candidate, manifest) {
   if (
     process.env.GITHUB_ACTIONS !== "true" ||
     process.env.GITHUB_REF !== "refs/heads/main" ||
