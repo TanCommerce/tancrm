@@ -1,5 +1,11 @@
 # @tancrm/react
 
+## 0.1.1
+
+### Patch Changes
+
+- b6d86d5: Add package-specific installation and usage guides to the npm package archives.
+
 ## 0.1.0
 
 ### Minor Changes

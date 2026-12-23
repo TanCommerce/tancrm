@@ -1,0 +1,23 @@
+{
+  "verifiedAt": "2026-12-23T09:30:08.683Z",
+  "sourceRevision": "b6d86d57bf88e377d518af4ac94f54fa1021a673",
+  "hostedRun": "https://github.com/TanCommerce/tancrm/actions/runs/51295242325",
+  "packages": [
+    {
+      "name": "tancrm",
+      "file": "tancrm.tgz",
+      "version": "0.1.1",
+      "sha256": "6ba10963417de09309ecba8b1a741f91c568a6745d1cc843f2128b5f330e7c0c",
+      "url": "https://registry.npmjs.org/tancrm/-/tancrm-0.1.1.tgz",
+      "integrity": "sha512-AIitqsZI1WeqLpq4hbZLzpvfQX4iG1vNBn7DyxW9MsWQTAYmj0qltGTzmFpZiPS7i+lBAMGplotn0IyTmdHHow=="
+    },
+    {
+      "name": "@tancrm/react",
+      "file": "tancrm-react.tgz",
+      "version": "0.1.1",
+      "sha256": "a0dab0cd3ff66a05b617dd761b0f227ed0e4ba08b15474e31e7ff7a4a1e106ba",
+      "url": "https://registry.npmjs.org/@tancrm/react/-/react-0.1.1.tgz",
+      "integrity": "sha512-+wvCXeEBxmkV0H7gu7zsCbpujQ4KKMbqVZGlXBq71fykmQuWozG272gEV0J0kr0ZxNHeaDC03LUudhsk7RZJ4Q=="
+    }
+  ]
+}

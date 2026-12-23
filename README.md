@@ -35,7 +35,7 @@ overrides:
 ```
 
 ```sh
-pnpm add tancrm@0.1.0 @tancrm/react@0.1.0
+pnpm add tancrm@0.1.1 @tancrm/react@0.1.1
 ```
 
 Install `@tancrm/react` only if you use the staff screen. The overrides require the prepared directory to exist in each installation environment. See the [release evidence](parity/review-and-release.md) for verified configurations.
