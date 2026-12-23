@@ -1,6 +1,6 @@
 # TanCRM
 
-A private CRM plugin for [TanStack CMS](https://github.com/TanStack/cms). Manage contacts, companies, activity, proposals, invoices and other CRM workflows with host-controlled access. TanCommerce integration is optional.
+A CRM plugin for managing private customer records in [TanStack CMS](https://github.com/TanStack/cms). Manage contacts, companies, activity, proposals, invoices and other CRM workflows with host-controlled access. TanCommerce integration is optional.
 
 ## Install
 

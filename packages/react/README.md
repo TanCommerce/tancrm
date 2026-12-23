@@ -31,6 +31,6 @@ Place these components in authenticated staff routes. The server enforces access
 
 ## Other workflows
 
-The package also exports components for tasks, proposals, invoices, reports, incoming activity and other optional workflows. Many components require host callbacks or a selected contact. See the [component exports](https://github.com/TanCommerce/tancrm/blob/main/packages/react/src/index.tsx) and [host integration guide](https://github.com/TanCommerce/tancrm/blob/main/README.md) for details.
+The directory includes staff workflows for tasks, proposals, invoices, reports and incoming activity when configured. The package also exports `ClientPortal`, `LeadForm` and `CustomFieldSettings`. See the [component exports](https://github.com/TanCommerce/tancrm/blob/main/packages/react/src/index.tsx) and [host integration guide](https://github.com/TanCommerce/tancrm/blob/main/README.md) for details.
 
 The [release evidence](https://github.com/TanCommerce/tancrm/blob/main/parity/evidence/released-0.1.0.md) lists tested configurations and limits.
