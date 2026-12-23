@@ -30,7 +30,7 @@ it("enforces API feature, grants, site scope and create replay", async () => {
         "content-type": "application/json",
         "idempotency-key": key,
       },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(body ? { body: JSON.stringify(body) } : null),
     });
   expect((await handleCrmApiRequest(request("/v1/contacts/search", "POST", {}), host)).status).toBe(
     404,

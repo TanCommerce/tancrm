@@ -12,7 +12,6 @@ export default defineConfig({
       "import/no-namespace": "off",
       "quality/no-array-filter-map": "off",
       "quality/no-chained-type-assertions": "off",
-      "quality/no-conditional-empty-object-spread": "off",
       "quality/no-reflect-get": "off",
       "quality/no-unknown-returns": "off",
       "quality/no-unsafe-dictionary-type": "off",

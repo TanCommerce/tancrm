@@ -128,7 +128,7 @@ export function CsvImport({
             csv,
             mapping: mapped,
             keyHeader,
-            ...(subjectHeader.trim() ? { subjectHeader: subjectHeader.trim() } : {}),
+            ...(subjectHeader.trim() ? { subjectHeader: subjectHeader.trim() } : null),
             additionalSubjectHeaders: additionalHeaders
               .map((header) => header.trim())
               .filter(Boolean),

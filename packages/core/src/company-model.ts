@@ -111,7 +111,7 @@ const textField = (name: string, label: string, required = false) => ({
   name,
   label,
   type: "text" as const,
-  ...(required ? { required: true } : {}),
+  ...(required ? { required: true } : null),
   access: privateField,
 });
 const dateField = (name: string, label: string) => ({

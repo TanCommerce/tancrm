@@ -61,7 +61,7 @@ function view(id: string, doc: z.output<typeof reminderDocument>) {
     dueAt: doc.dueAt,
     state: doc.state,
     attempts: doc.attempts,
-    ...(doc.reason ? { reason: doc.reason } : {}),
+    ...(doc.reason ? { reason: doc.reason } : null),
   };
 }
 async function persist(tx: StorageOps, id: string, doc: z.output<typeof reminderDocument>) {
@@ -273,7 +273,7 @@ async function dispatch(siteId: string, id: string, now: string, provider: TaskR
       ...outcome,
       ...(["retry", "uncertain"].includes(outcome.state ?? "")
         ? { nextAttemptAt: new Date(Date.parse(now) + 60_000).toISOString() }
-        : {}),
+        : null),
       updatedAt: now,
     });
   });

@@ -116,7 +116,7 @@ export function useCustomFieldEditor(
             const raw = prior?.value;
             rows.push({
               field: f,
-              ...(slot ? { slot } : {}),
+              ...(slot ? { slot } : null),
               revision: prior?.revision ?? 0,
               raw: Array.isArray(raw)
                 ? raw
@@ -175,7 +175,7 @@ export function useCustomFieldEditor(
           result.push({
             key: e.field.key,
             revision: 0,
-            ...(e.slot ? { addressSlot: e.slot } : {}),
+            ...(e.slot ? { addressSlot: e.slot } : null),
           });
         }
         continue;
@@ -200,7 +200,7 @@ export function useCustomFieldEditor(
       result.push({
         key: e.field.key,
         revision: e.revision,
-        ...(e.slot ? { addressSlot: e.slot } : {}),
+        ...(e.slot ? { addressSlot: e.slot } : null),
         value: v,
       });
     }

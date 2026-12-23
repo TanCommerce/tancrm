@@ -93,7 +93,7 @@ export function ContactTags({
         {
           label: label.trim(),
           revision: current?.revision ?? 0,
-          ...(current ? { id: current.id } : {}),
+          ...(current ? { id: current.id } : null),
         },
         tag,
         onDenied,

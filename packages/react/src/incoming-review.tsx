@@ -119,7 +119,7 @@ export function IncomingReview({
     try {
       await post(
         "ResolveIncoming",
-        { id: selected, action, ...(action === "link" ? { contactId: chosen } : {}) },
+        { id: selected, action, ...(action === "link" ? { contactId: chosen } : null) },
         decision,
         onDenied,
       );

@@ -84,7 +84,7 @@ export async function setupIncomingReviewFixture() {
         subject,
         ...(request.headers.get("x-test-proof-ambiguous") === "true"
           ? { additionalSubjects: ["competing-subject"] }
-          : {}),
+          : null),
         proofType: "fixture-source-proof",
         verifierId: "fixture-verifier",
         verifiedAt: now,
@@ -157,7 +157,7 @@ export async function setupIncomingReviewFixture() {
       state,
       createdAt: now,
       createdBy: "fixture-owner",
-      ...(revoked ? { revokedAt: now, revokedBy: "fixture-owner" } : {}),
+      ...(revoked ? { revokedAt: now, revokedBy: "fixture-owner" } : null),
     };
     const storage = await getStorage();
     await storage.transaction(async (tx) => {
@@ -267,15 +267,15 @@ export async function setupIncomingReviewFixture() {
           origin,
           "content-type": "application/json",
           "x-cms-read-mode": "edit",
-          ...(options?.userId ? { "x-test-user": options.userId } : {}),
-          ...(options?.cmsRole ? { "x-test-role": options.cmsRole } : {}),
-          ...(options?.siteId ? { "x-test-site": options.siteId } : {}),
-          ...(options?.proofSigned === false ? {} : { "x-test-proof-signature": "accepted" }),
+          ...(options?.userId ? { "x-test-user": options.userId } : null),
+          ...(options?.cmsRole ? { "x-test-role": options.cmsRole } : null),
+          ...(options?.siteId ? { "x-test-site": options.siteId } : null),
+          ...(options?.proofSigned === false ? null : { "x-test-proof-signature": "accepted" }),
           ...(options?.proofSubject
             ? { "x-test-proof-subject": options.proofSubject }
             : { "x-test-proof-subject": "fixture-proof-subject" }),
-          ...(options?.proofExpired ? { "x-test-proof-expired": "true" } : {}),
-          ...(options?.proofAmbiguous ? { "x-test-proof-ambiguous": "true" } : {}),
+          ...(options?.proofExpired ? { "x-test-proof-expired": "true" } : null),
+          ...(options?.proofAmbiguous ? { "x-test-proof-ambiguous": "true" } : null),
         },
         body: JSON.stringify(input),
       }),

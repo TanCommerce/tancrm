@@ -374,7 +374,7 @@ export async function getCustomFieldValues(
         key: saved.fieldKey,
         value: saved.value,
         revision: saved.revision,
-        ...(saved.addressSlot ? { addressSlot: saved.addressSlot } : {}),
+        ...(saved.addressSlot ? { addressSlot: saved.addressSlot } : null),
       });
     }
     if (page.items.length < 100) {
@@ -467,7 +467,7 @@ export async function applyCustomFieldValues(
       objectType: family,
       ownerType: type,
       ownerId: id,
-      ...(change.addressSlot ? { addressSlot: change.addressSlot } : {}),
+      ...(change.addressSlot ? { addressSlot: change.addressSlot } : null),
       fieldKey: change.key,
       value,
       revision: (prior?.revision ?? 0) + 1,

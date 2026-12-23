@@ -92,7 +92,7 @@ function start(extended = false) {
                     ? "packed-client-2"
                     : undefined,
             }
-          : {}),
+          : null),
         resolveTaskAssigneeId: ({ assigneeRef }) =>
           assigneeRef === "staff-a" ? "host:staff-a" : undefined,
         resolveContactOwnerId: ({ ownerRef }) =>

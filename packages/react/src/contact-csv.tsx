@@ -103,7 +103,7 @@ export function ContactCsv({
     try {
       const result = await post(
         "ExportCsv",
-        { fields: selected, ...(segment ? { segmentId: segment } : {}) },
+        { fields: selected, ...(segment ? { segmentId: segment } : null) },
         exported,
         onDenied,
       );

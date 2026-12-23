@@ -89,14 +89,14 @@ export function proposalView(id: string, raw: Record<string, unknown>) {
     revision: doc._revision,
     contactId: doc.contactId,
     state: doc.state,
-    ...(doc.number ? { number: doc.number } : {}),
-    ...(doc.issuedAt ? { issuedAt: doc.issuedAt } : {}),
-    ...(doc.acceptedAt ? { acceptedAt: doc.acceptedAt } : {}),
+    ...(doc.number ? { number: doc.number } : null),
+    ...(doc.issuedAt ? { issuedAt: doc.issuedAt } : null),
+    ...(doc.acceptedAt ? { acceptedAt: doc.acceptedAt } : null),
     title: doc.title,
     content: doc.content,
     pricing: doc.pricing,
     total,
-    ...(doc.template ? { template: doc.template } : {}),
+    ...(doc.template ? { template: doc.template } : null),
   };
 }
 async function templateAt(tx: StorageOps, site: string, ref: { id: string; revision: number }) {

@@ -138,7 +138,7 @@ export function ProposalDrafts({
             : {
                 key: key.current,
                 contactId,
-                ...(chosen ? { template: { id: chosen.id, revision: chosen.revision } } : {}),
+                ...(chosen ? { template: { id: chosen.id, revision: chosen.revision } } : null),
               }),
           title,
           content,

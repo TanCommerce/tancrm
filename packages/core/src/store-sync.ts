@@ -307,7 +307,7 @@ async function apply(
         itemKey: event.eventId,
         subject: event.subject,
         additionalSubjects: event.additionalSubjects,
-        ...(event.email ? { email: event.email } : {}),
+        ...(event.email ? { email: event.email } : null),
         activityKind: "store-event",
         summary: "Store order update",
       });
@@ -430,7 +430,7 @@ async function apply(
       lifecycle: event.lifecycle,
       status: event.status,
       currency: event.currency,
-      ...(linkedInvoice ? { invoiceId: linkedInvoice } : {}),
+      ...(linkedInvoice ? { invoiceId: linkedInvoice } : null),
       snapshot: event,
     });
   }
@@ -443,7 +443,7 @@ async function apply(
     state,
     reason,
     payload: event,
-    ...(contactId ? { contactId } : {}),
+    ...(contactId ? { contactId } : null),
     ...(state === "applied"
       ? {
           effect: {
@@ -453,8 +453,8 @@ async function apply(
               (existing ? storeEventInput.parse(existing.doc.snapshot).refundedMinor : 0),
           },
         }
-      : {}),
-    ...(reviewed ? { reviewedBy: reviewed.actor, evidence: reviewed.evidence } : {}),
+      : null),
+    ...(reviewed ? { reviewedBy: reviewed.actor, evidence: reviewed.evidence } : null),
   });
   return { state, replayed: false };
 }
@@ -500,7 +500,7 @@ export async function listStoreOrders(site: string, id: string) {
           ...storeEventInput.parse(r.doc.snapshot),
           id: r.id,
           contactId: z.uuid().parse(r.doc.contactId),
-          ...(r.doc.invoiceId ? { invoiceId: z.uuid().parse(r.doc.invoiceId) } : {}),
+          ...(r.doc.invoiceId ? { invoiceId: z.uuid().parse(r.doc.invoiceId) } : null),
         })),
       );
       if (page.items.length < 100) {

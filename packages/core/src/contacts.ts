@@ -332,7 +332,7 @@ export async function saveContact(
                 .filter((key) => typeof current.doc[key] === "string")
                 .map((key) => [key, current.doc[key]]),
             )
-          : {}),
+          : null),
         aliases: nextAliases,
         aliasSearch: nextAliases.join(" "),
 

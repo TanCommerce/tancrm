@@ -92,7 +92,7 @@ function view(id: string, raw: Record<string, unknown>) {
     revision: doc._revision,
     ...(doc.proposalId && doc.proposalRevision
       ? { proposalId: doc.proposalId, proposalRevision: doc.proposalRevision }
-      : {}),
+      : null),
   };
 }
 async function nextNumber(tx: StorageOps, site: string) {
@@ -152,7 +152,7 @@ export async function issueInvoice(
         canonical({
           ...(proposal ? { proposal } : { actor }),
           ...data,
-          ...(source ? { source } : {}),
+          ...(source ? { source } : null),
         }),
       ),
     ),
@@ -193,8 +193,8 @@ export async function issueInvoice(
       issuedBy: actor,
       issuedAt: now,
       _revision: 1,
-      ...(source ? { sourceRef: source.ref, sourceLifecycle: source.lifecycle } : {}),
-      ...(proposal ? { proposalId: proposal.id, proposalRevision: proposal.revision } : {}),
+      ...(source ? { sourceRef: source.ref, sourceLifecycle: source.lifecycle } : null),
+      ...(proposal ? { proposalId: proposal.id, proposalRevision: proposal.revision } : null),
     });
     const json = z.record(z.string(), z.json()).parse(doc);
     await tx.putDocument(

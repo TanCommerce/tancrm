@@ -1639,7 +1639,7 @@ export function tancrm(options: TancrmOptions) {
         return {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
-            : {}),
+            : null),
           canWrite:
             (await canWrite(ctx.session, user)) &&
             (!ctx.session.scope?.collections ||
@@ -1717,15 +1717,15 @@ export function tancrm(options: TancrmOptions) {
           customFieldsAvailable: customFieldsAvailable(ctx),
           ...(collectionsAvailable(ctx, [companyCollection.name, businessActivityCollection.name])
             ? { companyBusinessActivityAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, taskCollections)
             ? { workTasksAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
-            : {}),
+            : null),
         };
       },
     }),
@@ -1899,10 +1899,10 @@ export function tancrm(options: TancrmOptions) {
           : undefined;
         return {
           canWrite: writable,
-          ...(statusSettings?.revision ? { statusSettings } : {}),
+          ...(statusSettings?.revision ? { statusSettings } : null),
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
-            : {}),
+            : null),
           ...(options.resolvePortalPrincipalId &&
           collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1911,13 +1911,13 @@ export function tancrm(options: TancrmOptions) {
             featureControlsCollection.name,
           ])
             ? { portalGrantsAvailable: true }
-            : {}),
+            : null),
           ...(options.enableDocumentPdf &&
           controls?.features.find((f) => f.key === "pdfinv")?.enabled &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
             ? { proposalPdfAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1926,7 +1926,7 @@ export function tancrm(options: TancrmOptions) {
             reversalCollection.name,
           ])
             ? { reportsAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "transactions")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1937,7 +1937,7 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { receiptLedgerAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "invbuilder")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1947,7 +1947,7 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { invoicesAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveContactMailTransport &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1958,7 +1958,7 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { proposalIssuanceAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1967,30 +1967,30 @@ export function tancrm(options: TancrmOptions) {
             proposalTemplateCollection.name,
           ])
             ? { proposalDraftsAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [contactCollection.name, proposalTemplateCollection.name])
             ? { proposalTemplatesAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [contactCollection.name, eventTemplateCollection.name])
             ? { eventMailTemplatesAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId && collectionsAvailable(ctx, mailHistoryCollections)
             ? {
                 contactMailAvailable: true,
                 contactMailConfigured: Boolean(options.resolveContactMailTransport),
               }
-            : {}),
+            : null),
           ...(options.resolveSiteId && collectionsAvailable(ctx, suppressionCollections)
             ? { contactMailSuppressionAvailable: true }
-            : {}),
-          ...(collectionsAvailable(ctx, mergeCollections) ? { contactMergeAvailable: true } : {}),
+            : null),
+          ...(collectionsAvailable(ctx, mergeCollections) ? { contactMergeAvailable: true } : null),
           ...(collectionsAvailable(ctx, [tagCollection.name, tagMembershipCollection.name])
             ? { contactTagsAvailable: true }
-            : {}),
-          ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
+            : null),
+          ...(options.resolveSiteId ? { contactListAvailable: true } : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1999,43 +1999,43 @@ export function tancrm(options: TancrmOptions) {
           ]) &&
           controls?.features.find((f) => f.key === "givewp")?.enabled
             ? { donationsAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, storeDataCollections) &&
           controls?.features.find((f) => f.key === "woo-sync")?.enabled
             ? { storeSyncAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "csvimporterlite")?.enabled &&
           collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, subscriberDataCollections) &&
           controls?.features.find((f) => f.key === "mailpoet")?.enabled
             ? { subscribersAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId && collectionsAvailable(ctx, segmentDataCollections)
             ? { contactCsvAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, incomingReviewCollections)
             ? { incomingReviewAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "forms")?.enabled &&
           collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name])
             ? { leadFormsAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, taskCollections)
             ? { workTasksAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactMergeCollection.name,
@@ -2043,7 +2043,7 @@ export function tancrm(options: TancrmOptions) {
             attachmentBlobCollection.name,
           ])
             ? { contactAttachmentsAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactNoteCollection.name,
@@ -2052,14 +2052,14 @@ export function tancrm(options: TancrmOptions) {
             contactMergeCollection.name,
           ])
             ? { contactTimelineAvailable: true }
-            : {}),
+            : null),
           ...(options.allowEmailFreeContacts && options.resolveSiteId
             ? { emailFreeAllowed: true }
-            : {}),
+            : null),
           ...(options.resolveContactOwnerId && options.resolveSiteId
             ? { canAssignOwner: writable }
-            : {}),
-          ...(options.resolveSiteId ? { customFieldsAvailable: customFieldsAvailable(ctx) } : {}),
+            : null),
+          ...(options.resolveSiteId ? { customFieldsAvailable: customFieldsAvailable(ctx) } : null),
         };
       },
     }),

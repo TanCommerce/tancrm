@@ -111,7 +111,7 @@ async function queryMatches(
 ) {
   return tx.queryDocuments({
     collections: [collection],
-    ...(options?.includeDeleted ? { includeDeleted: true } : {}),
+    ...(options?.includeDeleted ? { includeDeleted: true } : null),
     where: values.map(([field, value]) => ({ field, value, scalar: true })),
     sort: { field: "id", dir: "asc" },
     limit: options?.limit ?? 50,
@@ -307,8 +307,8 @@ export async function resolveIncoming(
       action: input.action,
       actor,
       at: new Date().toISOString(),
-      ...(input.action === "link" && input.contactId ? { contactId: input.contactId } : {}),
-      ...(reason ? { reason } : {}),
+      ...(input.action === "link" && input.contactId ? { contactId: input.contactId } : null),
+      ...(reason ? { reason } : null),
     } as const;
 
     if (input.action === "dismiss") {
@@ -711,7 +711,7 @@ export async function recordMarketingConsent(
     const recordedAt = new Date().toISOString();
     const parsed = marketingConsentEventSchema.safeParse({
       ...event,
-      ...(addressHash ? { addressHash } : {}),
+      ...(addressHash ? { addressHash } : null),
       id: crypto.randomUUID(),
       siteId,
       recordedAt,
@@ -805,7 +805,7 @@ export async function recordSourceMarketingConsent(
       recordedAt,
       sourceId: source.sourceId,
       evidenceRef: input.evidenceRef,
-      ...(addressHash ? { addressHash } : {}),
+      ...(addressHash ? { addressHash } : null),
     });
     if (!parsed.success) {
       throw new CmsError("Consent event is invalid.", "BAD_REQUEST");
@@ -968,14 +968,14 @@ export async function acceptIncoming(
       itemKey: envelope.itemKey,
       subject: envelope.subject,
       additionalSubjects: envelope.additionalSubjects ?? [],
-      ...(envelope.email ? { email: envelope.email } : {}),
+      ...(envelope.email ? { email: envelope.email } : null),
       activityKind: envelope.activityKind,
       summary: envelope.summary,
-      ...(envelope.occurredAt ? { occurredAt: envelope.occurredAt } : {}),
+      ...(envelope.occurredAt ? { occurredAt: envelope.occurredAt } : null),
       payloadDigest: digest,
       disposition: match.contactId ? "linked" : "pending",
       reason: match.reason,
-      ...(activityId ? { activityId } : {}),
+      ...(activityId ? { activityId } : null),
       receivedAt,
     });
     const { id: itemId, ...itemDoc } = item;

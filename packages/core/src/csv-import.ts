@@ -312,7 +312,7 @@ async function recordRow(
       itemKey,
       subject,
       additionalSubjects,
-      ...(email ? { email } : {}),
+      ...(email ? { email } : null),
       activityKind: "import-row",
       summary: "CSV contact import",
     },
@@ -349,7 +349,7 @@ async function recordRow(
     digest,
     incomingId: incoming[0].id,
     state,
-    ...(contactId ? { contactId } : {}),
+    ...(contactId ? { contactId } : null),
     createdContact: created,
   };
   await put(tx, csvRowCollection.name, id, doc);

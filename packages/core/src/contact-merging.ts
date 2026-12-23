@@ -207,7 +207,7 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
         key: value.fieldKey,
         value: value.value,
         revision: existing?.revision ?? 0,
-        ...(value.addressSlot ? { addressSlot: value.addressSlot } : {}),
+        ...(value.addressSlot ? { addressSlot: value.addressSlot } : null),
       });
     }
   }
@@ -420,7 +420,7 @@ export async function confirmContactMerge(
         siteId: site,
         ...(typeof plan.primaryRecord.doc.aliasSearch === "string"
           ? { aliasSearch: plan.primaryRecord.doc.aliasSearch }
-          : {}),
+          : null),
         published: false,
       },
       {
@@ -445,7 +445,7 @@ export async function confirmContactMerge(
       sourceTagIds: plan.tagPlan.secondary.tagIds,
       customCopied: plan.customChanges.map(({ key, addressSlot }) => ({
         key,
-        ...(addressSlot ? { addressSlot } : {}),
+        ...(addressSlot ? { addressSlot } : null),
       })),
     };
     await tx.putDocument(

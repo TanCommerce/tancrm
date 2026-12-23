@@ -147,8 +147,8 @@ function view(id: string, doc: Record<string, unknown>, currentTarget: Target) {
     timeZone,
     assigneeId,
     state,
-    ...(completedBy ? { completedBy } : {}),
-    ...(completedAt ? { completedAt } : {}),
+    ...(completedBy ? { completedBy } : null),
+    ...(completedAt ? { completedAt } : null),
     revision: _revision,
   };
 }

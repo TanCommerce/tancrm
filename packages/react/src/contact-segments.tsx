@@ -92,11 +92,11 @@ function clean(c: Condition) {
     operator: c.operator,
     ...(!["missing", "present", "isTrue", "isFalse"].includes(c.operator)
       ? { value: c.value ?? "" }
-      : {}),
-    ...(c.operator === "range" ? { end: c.end ?? "" } : {}),
+      : null),
+    ...(c.operator === "range" ? { end: c.end ?? "" } : null),
     ...(c.field === "storeCustomer" || c.field === "storeOrderCount"
       ? { connectionId: c.connectionId ?? "" }
-      : {}),
+      : null),
   };
 }
 
@@ -200,7 +200,7 @@ export function ContactSegments({
           mode: draft.mode,
           conditions: draft.conditions.map(clean),
           revision: selected?.revision ?? 0,
-          ...(selected ? { id: selected.id } : {}),
+          ...(selected ? { id: selected.id } : null),
         },
         segment,
         onDenied,
@@ -286,7 +286,7 @@ export function ContactSegments({
                   value: field === "storeOrderCount" ? "0" : defaultValue(field),
                   ...(field === "storeCustomer" || field === "storeOrderCount"
                     ? { connectionId: "" }
-                    : {}),
+                    : null),
                 });
               }}
             >

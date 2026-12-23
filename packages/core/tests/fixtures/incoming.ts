@@ -137,7 +137,7 @@ export async function setupIncomingFixture() {
       state,
       createdAt: now,
       createdBy: "fixture-owner",
-      ...(revoked ? { revokedAt: now, revokedBy: "fixture-owner" } : {}),
+      ...(revoked ? { revokedAt: now, revokedBy: "fixture-owner" } : null),
     };
     const storage = await getStorage();
     await storage.transaction(async (tx) => {
@@ -192,7 +192,7 @@ export async function setupIncomingFixture() {
       headers: {
         "content-type": "application/json",
         ...(options?.signed === false
-          ? {}
+          ? null
           : { "x-test-source-signature": `accepted:${requestSourceId}` }),
         "x-test-resolved-site": options?.siteId ?? siteA,
       },

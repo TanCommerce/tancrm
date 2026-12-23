@@ -75,7 +75,7 @@ function companySummary(record: Company) {
     id: record.id,
     name: record.name,
     status: record.status,
-    ...(record.email ? { email: record.email } : {}),
+    ...(record.email ? { email: record.email } : null),
   };
 }
 

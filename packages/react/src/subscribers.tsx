@@ -52,7 +52,7 @@ export function Subscribers({
       current = false;
     };
   }, [onDenied]);
-  const filter = () => ({ purpose, ...(segment ? { segmentId: segment } : {}) });
+  const filter = () => ({ purpose, ...(segment ? { segmentId: segment } : null) });
   async function load(offset = 0) {
     if (busy) {
       return;

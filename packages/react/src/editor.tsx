@@ -76,7 +76,7 @@ export function Editor({
       .map((value) => value.trim().toLowerCase())
       .filter(Boolean);
     const draft = {
-      ...(aliases !== (person?.aliases?.join("\n") ?? "") ? { aliases: aliasList } : {}),
+      ...(aliases !== (person?.aliases?.join("\n") ?? "") ? { aliases: aliasList } : null),
       name: name.trim(),
       email: email.trim().toLowerCase(),
       status,
@@ -126,7 +126,7 @@ export function Editor({
             "UpdateContact",
             {
               ...draft,
-              ...(customFields.length ? { customFields } : {}),
+              ...(customFields.length ? { customFields } : null),
               id: person.id,
               revision: person.revision,
             },
@@ -135,7 +135,7 @@ export function Editor({
           )
         : await post(
             "CreateContact",
-            { ...draft, ...(customFields.length ? { customFields } : {}) },
+            { ...draft, ...(customFields.length ? { customFields } : null) },
             contact,
             onDenied,
           );

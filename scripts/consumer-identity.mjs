@@ -65,7 +65,7 @@ export async function verifyPackedIdentity({ post, requestOp, server, restart, s
           subject,
           activityKind: "enquiry",
           summary: "Synthetic enquiry",
-          ...(email ? { email } : {}),
+          ...(email ? { email } : null),
         }),
       }),
     );

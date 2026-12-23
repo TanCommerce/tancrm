@@ -139,7 +139,7 @@ function CompanyEditor({
             "UpdateCompany",
             {
               ...profile,
-              ...(customFields.length ? { customFields } : {}),
+              ...(customFields.length ? { customFields } : null),
               name,
               status: draft.status,
               id: existing.id,
@@ -152,7 +152,7 @@ function CompanyEditor({
             "CreateCompany",
             {
               ...profile,
-              ...(customFields.length ? { customFields } : {}),
+              ...(customFields.length ? { customFields } : null),
               name,
               status: draft.status,
             },

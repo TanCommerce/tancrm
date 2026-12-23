@@ -97,9 +97,9 @@ function view(id: string, doc: Mail) {
     state: doc.state,
     attempts: doc.attempts,
     createdAt: doc.createdAt,
-    ...(doc.templateRevision !== undefined ? { templateRevision: doc.templateRevision } : {}),
-    ...(doc.reason ? { reason: doc.reason } : {}),
-    ...(doc.receipt ? { receipt: doc.receipt } : {}),
+    ...(doc.templateRevision !== undefined ? { templateRevision: doc.templateRevision } : null),
+    ...(doc.reason ? { reason: doc.reason } : null),
+    ...(doc.receipt ? { receipt: doc.receipt } : null),
   };
 }
 async function recipient(
@@ -305,7 +305,7 @@ export async function listContactMail(site: string, input: z.input<typeof contac
         return {
           ...view(row.id, contactMailDocument.parse(row.doc)),
           openObservations: summary?.count ?? 0,
-          ...(summary ? { lastObservedAt: summary.lastObservedAt } : {}),
+          ...(summary ? { lastObservedAt: summary.lastObservedAt } : null),
         };
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
@@ -470,7 +470,7 @@ export async function processContactMail(input: {
         updatedAt: now,
         ...(["retry", "uncertain"].includes(outcome.state ?? "")
           ? { nextAttemptAt: new Date(Date.parse(now) + 60_000).toISOString() }
-          : {}),
+          : null),
       });
     });
   }

@@ -60,7 +60,7 @@ export async function setContactOwner(
         siteId,
         ...(typeof record.doc.aliasSearch === "string"
           ? { aliasSearch: record.doc.aliasSearch }
-          : {}),
+          : null),
         ownerId,
         ownerAssignedAt: now,
         ownerAssignedBy: actor,

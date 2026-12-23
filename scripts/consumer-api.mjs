@@ -61,7 +61,7 @@ export async function verifyPackedApi({ post, server }) {
           "content-type": "application/json",
           "idempotency-key": key,
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined ? null : { body: JSON.stringify(body) }),
       }),
       { ...host, ...overrides },
     );

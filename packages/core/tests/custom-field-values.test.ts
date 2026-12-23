@@ -10,7 +10,7 @@ const base = {
   position: 0,
 } as const;
 function validate(type: CustomFieldDefinition["type"], value: unknown, options?: Array<string>) {
-  return validateCustomFieldValue({ ...base, type, ...(options ? { options } : {}) }, value);
+  return validateCustomFieldValue({ ...base, type, ...(options ? { options } : null) }, value);
 }
 it("validates each descriptive field type using the configured constraints", () => {
   expect(validate("text", "hello")).toBe("hello");
@@ -637,8 +637,8 @@ it("validates every supported type through a record operation and rolls back mal
     key: "typed_" + type,
     type,
     position: position + i,
-    ...(["select", "radio", "checkbox"].includes(type) ? { options: ["one", "two"] } : {}),
-    ...(type === "autonumber" ? { autoNumber: { prefix: "T-", nextNumber: 1, suffix: "" } } : {}),
+    ...(["select", "radio", "checkbox"].includes(type) ? { options: ["one", "two"] } : null),
+    ...(type === "autonumber" ? { autoNumber: { prefix: "T-", nextNumber: 1, suffix: "" } } : null),
   }));
   expect(
     (
@@ -655,7 +655,7 @@ it("validates every supported type through a record operation and rolls back mal
       key: "typed_" + type,
       addressSlot: "primary",
       revision: 0,
-      ...(value !== undefined ? { value } : {}),
+      ...(value !== undefined ? { value } : null),
     })),
   });
   expect(created.status).toBe(200);
