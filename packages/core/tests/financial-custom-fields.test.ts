@@ -88,6 +88,6 @@ it("stores private financial metadata without changing owner snapshots", async (
     limit: 1,
   });
   await expect(
-    getCustomFieldValues("financial", { ownerType: "invoice", ownerId: invoices.items[0]!.id }),
+    getCustomFieldValues("financial", { ownerType: "invoice", ownerId: invoices.items[0].id }),
   ).rejects.toMatchObject({ code: "FORBIDDEN" });
 });

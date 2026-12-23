@@ -109,7 +109,7 @@ export async function recordVerifiedContactMailOpen(
     if (matches.length !== 1) {
       throw conflict();
     }
-    const mail = matches[0]!;
+    const mail = matches[0];
     const contact = await tx.getDocument(contactCollection.name, mail.doc.contactId);
     if (!contact || contact.deletedAt || contact.doc.siteId !== scope.siteId) {
       throw conflict();

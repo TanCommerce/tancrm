@@ -28,7 +28,6 @@ export default defineConfig({
       "typescript/consistent-type-imports": "off",
       "typescript/no-misused-promises": "off",
       "typescript/no-non-null-assertion": "off",
-      "typescript/no-unnecessary-type-assertion": "off",
       "typescript/no-unsafe-assignment": "off",
       "typescript/no-unsafe-call": "off",
       "typescript/no-unsafe-return": "off",

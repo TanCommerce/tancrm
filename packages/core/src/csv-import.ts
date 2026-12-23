@@ -334,7 +334,7 @@ async function recordRow(
   if (state === "linked" && !contactId) {
     const activity = await tx.getDocument(
       activityCollection.name,
-      z.uuid().parse(incoming[0]!.doc.activityId),
+      z.uuid().parse(incoming[0].doc.activityId),
     );
     if (!activity || activity.doc.siteId !== site) {
       throw conflict();
@@ -347,7 +347,7 @@ async function recordRow(
     key,
     subject,
     digest,
-    incomingId: incoming[0]!.id,
+    incomingId: incoming[0].id,
     state,
     ...(contactId ? { contactId } : {}),
     createdContact: created,
@@ -509,9 +509,9 @@ export async function importCsvBatch(
   if (indexes.some((index) => index < 0)) {
     throw new CmsError("Source identity header not found.", "BAD_REQUEST");
   }
-  const keyIndex = indexes[0]!;
-  const subjectIndex = subjectHeader ? headers!.indexOf(subjectHeader) : keyIndex;
-  const additionalIndexes = additionalSubjectHeaders.map((header) => headers!.indexOf(header));
+  const keyIndex = indexes[0];
+  const subjectIndex = subjectHeader ? headers.indexOf(subjectHeader) : keyIndex;
+  const additionalIndexes = additionalSubjectHeaders.map((header) => headers.indexOf(header));
   const keys = cells.map((row) => (row[keyIndex] ?? "").trim());
   const counts = new Map<string, number>();
   for (const key of keys) {
@@ -524,7 +524,7 @@ export async function importCsvBatch(
     replayed?: boolean;
   }> = [];
   for (let i = offset; i < Math.min(offset + 25, checked.rows.length); i++) {
-    const row = checked.rows[i]!,
+    const row = checked.rows[i],
       key = keys[i] ?? "";
     const subject = (cells[i]?.[subjectIndex] ?? "").trim();
     const additionalSubjects = additionalIndexes

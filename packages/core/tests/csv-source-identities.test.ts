@@ -40,13 +40,13 @@ it("keeps row replay keys separate from conflicting source identities", async ()
       where: [{ field: "email", value: row.values.email, scalar: true }],
       limit: 1,
     });
-    await associateCompany(site, "staff", { contactId: contacts.items[0]!.id, companyId });
+    await associateCompany(site, "staff", { contactId: contacts.items[0].id, companyId });
   }
-  await importAndAssociate(rows[0]!, north.id);
-  await importAndAssociate(rows[1]!, north.id);
+  await importAndAssociate(rows[0], north.id);
+  await importAndAssociate(rows[1], north.id);
   await fixture.restart();
-  await importAndAssociate(rows[2]!, south.id);
-  await importAndAssociate(rows[3]!);
+  await importAndAssociate(rows[2], south.id);
+  await importAndAssociate(rows[3]);
   for (const row of rows) {
     expect(await importCsvRow(site, "staff", source.id, row)).toMatchObject({
       state: "linked",

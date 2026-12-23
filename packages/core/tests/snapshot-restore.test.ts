@@ -207,7 +207,7 @@ it("restores the empty host snapshot after an interrupted import and store activ
       refundedMinor: 1000,
       settlements: [
         {
-          ...event.settlements[0]!,
+          ...event.settlements[0],
           refunds: [
             {
               externalId: "refund-a",

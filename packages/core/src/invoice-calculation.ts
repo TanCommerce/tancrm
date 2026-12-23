@@ -90,7 +90,7 @@ export function calculateInvoice(input: unknown) {
     remaining -= 1n;
   }
   const calculated = lines.map((line, index) => {
-    const allocated = allocations[index]!.amount;
+    const allocated = allocations[index].amount;
     const net = line.gross - line.reduction - allocated;
     const tax = rounded(net * BigInt(line.taxBps), 10_000n);
     return {

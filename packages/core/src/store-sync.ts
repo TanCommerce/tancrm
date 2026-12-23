@@ -695,12 +695,12 @@ async function applyStoreMapping(
   const tags = [
     ...(mapping.productEnabled
       ? (event.products ?? []).flatMap((key) =>
-          Object.hasOwn(mapping.productTags, key) ? [mapping.productTags[key]!] : [],
+          Object.hasOwn(mapping.productTags, key) ? [mapping.productTags[key]] : [],
         )
       : []),
     ...(mapping.couponEnabled
       ? (event.coupons ?? []).flatMap((key) =>
-          Object.hasOwn(mapping.couponTags, key) ? [mapping.couponTags[key]!] : [],
+          Object.hasOwn(mapping.couponTags, key) ? [mapping.couponTags[key]] : [],
         )
       : []),
   ];
@@ -729,7 +729,7 @@ async function applyStoreMapping(
     if (mapping.copyBilling && event.billingAddress?.[field] && !contact[field]) {
       changes[field] = event.billingAddress[field]!;
     }
-    const target = secondary[i]!;
+    const target = secondary[i];
     if (mapping.copyShipping && event.shippingAddress?.[field] && !contact[target]) {
       changes[target] = event.shippingAddress[field]!;
     }

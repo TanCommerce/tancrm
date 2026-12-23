@@ -282,7 +282,7 @@ export function ContactSegments({
                 const field = e.target.value as Field;
                 changeCondition(i, {
                   field,
-                  operator: operators[field][0]!,
+                  operator: operators[field][0],
                   value: field === "storeOrderCount" ? "0" : defaultValue(field),
                   ...(field === "storeCustomer" || field === "storeOrderCount"
                     ? { connectionId: "" }

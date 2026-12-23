@@ -286,8 +286,8 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     secondaryLinks,
     tagPlan,
     previewHash,
-    sourceIdentityLinks: securityRows[0]!.length,
-    sourcePortalGrants: securityRows[1]!.length,
+    sourceIdentityLinks: securityRows[0].length,
+    sourcePortalGrants: securityRows[1].length,
   };
 }
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {

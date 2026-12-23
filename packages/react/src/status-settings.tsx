@@ -161,7 +161,7 @@ export function StatusSettingsEditor({
                     disabled={i === 0}
                     onClick={() => {
                       const columns = [...display.columns];
-                      [columns[i - 1], columns[i]] = [columns[i]!, columns[i - 1]!];
+                      [columns[i - 1], columns[i]] = [columns[i], columns[i - 1]];
                       setDisplay({ ...display, columns });
                     }}
                   >

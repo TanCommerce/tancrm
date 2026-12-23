@@ -69,7 +69,7 @@ export function parseCsv(input: string): Array<Array<string>> {
     }
   };
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!;
+    const ch = text[i];
     if (state === "quoted") {
       if (ch === '"') {
         if (text[i + 1] === '"') {
@@ -217,9 +217,7 @@ export async function exportContactCsv(site: string, input: z.input<typeof expor
           continue;
         }
         records.push(
-          fields.map((field) =>
-            typeof row.doc[field] === "string" ? (row.doc[field] as string) : "",
-          ),
+          fields.map((field) => (typeof row.doc[field] === "string" ? row.doc[field] : "")),
         );
         if (records.length > 5000) {
           throw new CmsError("CSV export exceeds 5000 contacts.", "CONFLICT");

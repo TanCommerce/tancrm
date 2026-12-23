@@ -190,8 +190,8 @@ export async function applyInstallationMigration(input: {
     const now = new Date().toISOString();
     const entries: Array<Entry> = [];
     for (let i = 0; i < plan.records.length; i++) {
-      const row = plan.records[i]!;
-      const binding = plan.sorted[i]!;
+      const row = plan.records[i];
+      const binding = plan.sorted[i];
       const revision = binding.revision + 1;
       const aliases = Array.isArray(row.doc.aliases)
         ? row.doc.aliases.filter((a) => typeof a === "string")

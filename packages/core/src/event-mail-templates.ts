@@ -105,7 +105,7 @@ export function previewEventMailTemplate(input: z.input<typeof eventTemplatePrev
     return renderEventMail(
       event,
       template,
-      Object.fromEntries(eventMailFields(event).map((key) => [key, samples[key]!])),
+      Object.fromEntries(eventMailFields(event).map((key) => [key, samples[key]])),
     );
   } catch {
     throw new CmsError("Mail template contains invalid placeholders or content.", "BAD_REQUEST");
@@ -139,7 +139,7 @@ export async function saveEventMailTemplate(
       });
       if (
         previous.items.length === 1 &&
-        eventTemplateDocument.parse(previous.items[0]!.doc).actor === actor
+        eventTemplateDocument.parse(previous.items[0].doc).actor === actor
       ) {
         return current;
       }
