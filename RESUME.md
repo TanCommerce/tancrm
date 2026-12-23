@@ -33,3 +33,5 @@ The isolated reference comparison and independent inventory approval cover Jetpa
 ## Released parity baseline
 
 The [0.1.0 release decision](parity/reviews/0.1.0.md) accepts the 72 documented outcomes for the tested native configurations. The [public archive verification](parity/evidence/released-0.1.0.md) records npm hashes and consumer checks against the pinned GitHub CMS build. Direct WordPress service compatibility, live provider delivery and deployment remain unverified. Run `pnpm run parity:release-gate` to validate the decision ledger.
+
+The [0.1.2 trusted publishing evidence](parity/evidence/npm-trusted-publishing-0.1.2.md) records the version-only release and GitHub Actions provenance for both packages.
