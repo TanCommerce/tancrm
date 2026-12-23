@@ -385,9 +385,13 @@ export function ContactCompanies({
     };
     window.addEventListener("pagehide", clear);
     return () => {
+      // Invalidate every outstanding request, including requests started after this effect.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       request.current++;
       window.removeEventListener("pagehide", clear);
     };
+    // The initial load is keyed by the record ID; search changes load explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contactId]);
 
   async function link() {
@@ -590,9 +594,13 @@ export function CompanyContacts({
     };
     window.addEventListener("pagehide", clear);
     return () => {
+      // Invalidate every outstanding request, including requests started after this effect.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       request.current++;
       window.removeEventListener("pagehide", clear);
     };
+    // The initial load is keyed by the record ID; search changes load explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
 
   async function link() {
@@ -806,6 +814,8 @@ export function CompanyDirectory() {
     void load(initial);
     window.addEventListener("pagehide", deny);
     return () => {
+      // Invalidate outstanding requests during cleanup.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       version.current++;
       window.removeEventListener("pagehide", deny);
     };
@@ -1216,6 +1226,13 @@ export function CompanyDirectory() {
   );
 }
 
+const companyActivitySchema = z.object({
+  items: z.array(
+    z.object({ id: z.uuid(), body: z.string(), actor: z.string(), occurredAt: z.string() }),
+  ),
+  hasMore: z.boolean(),
+});
+
 function CompanyBusinessActivity({
   companyId,
   onDenied,
@@ -1223,13 +1240,7 @@ function CompanyBusinessActivity({
   companyId: string;
   onDenied: () => void;
 }) {
-  const schema = z.object({
-    items: z.array(
-      z.object({ id: z.uuid(), body: z.string(), actor: z.string(), occurredAt: z.string() }),
-    ),
-    hasMore: z.boolean(),
-  });
-  const [items, setItems] = useState<z.infer<typeof schema>["items"]>([]);
+  const [items, setItems] = useState<z.infer<typeof companyActivitySchema>["items"]>([]);
   const [more, setMore] = useState(false);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1239,7 +1250,12 @@ function CompanyBusinessActivity({
     setItems([]);
     setError(false);
     setBusy(true);
-    post("ListCompanyBusinessActivity", { companyId, offset: 0, limit: 25 }, schema, onDenied)
+    post(
+      "ListCompanyBusinessActivity",
+      { companyId, offset: 0, limit: 25 },
+      companyActivitySchema,
+      onDenied,
+    )
       .then((result) => {
         if (active) {
           setItems(result.items);
@@ -1259,7 +1275,6 @@ function CompanyBusinessActivity({
     return () => {
       active = false;
     };
-    // The schema is constant in shape and the caller supplies a stable denial handler.
   }, [companyId, onDenied, reload]);
   async function loadMore() {
     if (busy) {
@@ -1270,7 +1285,7 @@ function CompanyBusinessActivity({
       const result = await post(
         "ListCompanyBusinessActivity",
         { companyId, offset: items.length, limit: 25 },
-        schema,
+        companyActivitySchema,
         onDenied,
       );
       setItems((prior) => [...prior, ...result.items]);

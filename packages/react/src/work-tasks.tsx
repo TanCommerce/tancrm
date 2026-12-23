@@ -79,6 +79,8 @@ export function WorkTasks({
   });
   const [pending, setPending] = useState<Record<string, unknown>>();
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const targetType = target.type;
+  const targetId = target.id;
   useEffect(() => {
     let active = true;
     setItems([]);
@@ -87,7 +89,13 @@ export function WorkTasks({
     if (date) {
       post(
         "ListWorkTasks",
-        { ...bounds(date), target, state, offset: 0, limit: 25 },
+        {
+          ...bounds(date),
+          target: { type: targetType, id: targetId },
+          state,
+          offset: 0,
+          limit: 25,
+        },
         pageSchema,
         onDenied,
       )
@@ -106,7 +114,7 @@ export function WorkTasks({
     return () => {
       active = false;
     };
-  }, [date, state, target.type, target.id, reload, onDenied]);
+  }, [date, state, targetType, targetId, reload, onDenied]);
   function startEdit(task?: Task) {
     setEditing(task);
     setError("");

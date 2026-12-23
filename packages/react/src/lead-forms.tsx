@@ -3,6 +3,16 @@ import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
+function validEndpoint(endpoint: string) {
+  return (
+    endpoint.startsWith("/") &&
+    !endpoint.startsWith("//") &&
+    new URL(endpoint, window.location.origin).origin === window.location.origin &&
+    !endpoint.includes("?") &&
+    !endpoint.includes("#")
+  );
+}
+
 const display = z.object({
   title: z.string(),
   introduction: z.string(),
@@ -36,22 +46,13 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
   }>();
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  function validEndpoint() {
-    return (
-      endpoint.startsWith("/") &&
-      !endpoint.startsWith("//") &&
-      new URL(endpoint, window.location.origin).origin === window.location.origin &&
-      !endpoint.includes("?") &&
-      !endpoint.includes("#")
-    );
-  }
   useEffect(() => {
     let active = true;
     setConfig(undefined);
     setError("");
     async function load() {
       try {
-        if (!validEndpoint()) {
+        if (!validEndpoint(endpoint)) {
           throw new Error("Invalid endpoint");
         }
         const response = await fetch(endpoint, {
@@ -79,7 +80,7 @@ export function LeadForm({ endpoint }: { endpoint: string }) {
     };
   }, [endpoint, reload]);
   async function submit(input: NonNullable<typeof pending>) {
-    if (busy || !validEndpoint()) {
+    if (busy || !validEndpoint(endpoint)) {
       return;
     }
     setBusy(true);

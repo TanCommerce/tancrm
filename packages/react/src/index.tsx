@@ -373,6 +373,8 @@ export function ContactDirectory() {
     // Clear private state before a page can enter the browser's back-forward cache.
     window.addEventListener("pagehide", deny);
     return () => {
+      // Invalidate requests started since the effect ran.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       version.current++;
       window.removeEventListener("pagehide", deny);
     };
