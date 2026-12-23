@@ -60,7 +60,7 @@ export function ContactListSettings({
       <fieldset disabled={busy || stale}>
         <legend>Visible columns</legend>
         <label className="tc-check">
-          <input type="checkbox" checked disabled /> Name
+          <input type="checkbox" checked disabled readOnly /> Name
         </label>
         {(["email", "status"] as const).map((column) => (
           <label className="tc-check" key={column}>
