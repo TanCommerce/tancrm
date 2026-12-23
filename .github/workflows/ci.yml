@@ -63,6 +63,7 @@ jobs:
           pnpm run build
           node scripts/hosted-candidate.mjs pack .release-artifacts
           node scripts/hosted-candidate.mjs verify .release-artifacts "$GITHUB_SHA"
+          node scripts/check-package-readmes.mjs .release-artifacts
       - name: Verify candidate archives on PostgreSQL and PGlite
         env:
           TANCRM_TEST_POSTGRES_URL: postgres://postgres:tancrm_test@localhost:5432/postgres
