@@ -47,8 +47,10 @@ async function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
-  main().catch((error) => {
+  try {
+    await main();
+  } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
-  });
+  }
 }
