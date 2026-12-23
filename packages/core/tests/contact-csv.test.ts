@@ -1,5 +1,5 @@
-import { expect, it } from "vite-plus/test";
-import { preflightCsv, encodeCsv } from "../src/contact-csv.ts";
+import { expect, it, afterAll, beforeAll } from "vite-plus/test";
+import { preflightCsv, encodeCsv, exportContactCsv, preflightSiteCsv } from "../src/contact-csv.ts";
 
 it("maps quoted multiline rows and reports invalid rows without partial identities", () => {
   const result = preflightCsv(
@@ -28,9 +28,7 @@ it("escapes CSV and neutralizes spreadsheet formulas in all selected cells", () 
   ).toBe('Name,Email\r\n\'=1+1,"a,""b"""\r\n\'  ＋SUM(A1),\'\ttext\r\n');
 });
 
-import { afterAll, beforeAll } from "vite-plus/test";
 import { saveContact } from "../src/contacts.ts";
-import { exportContactCsv, preflightSiteCsv } from "../src/contact-csv.ts";
 import { saveSegment } from "../src/contact-segments.ts";
 import { setupIncomingFixture } from "./fixtures/incoming.ts";
 

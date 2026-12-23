@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it, afterAll, beforeAll } from "vite-plus/test";
 import { defaultEventMailTemplate, renderEventMail } from "../src/event-mail-renderer.ts";
 
 it("renders only the selected event and recipient context", () => {
@@ -59,7 +59,6 @@ it("supplies deterministic defaults for every supported event", () => {
   expect(first.body).toContain("{{task.title}}");
 });
 
-import { afterAll, beforeAll } from "vite-plus/test";
 import { saveContact } from "../src/contacts.ts";
 import { setupIncomingReviewFixture } from "./fixtures/incoming-review.ts";
 import { processContactMail } from "../src/server.ts";

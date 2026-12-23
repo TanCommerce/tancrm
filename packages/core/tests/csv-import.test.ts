@@ -5,6 +5,7 @@ import {
   importCsvRow,
   rollbackCsvSource,
   resolveCsvRow,
+  importCsvBatch,
 } from "../src/csv-import.ts";
 import { setupIncomingFixture } from "./fixtures/incoming.ts";
 
@@ -54,7 +55,6 @@ it("resumes rows without duplicates and isolates conflicts and rollback", async 
   });
 });
 
-import { importCsvBatch } from "../src/csv-import.ts";
 it("resumes bounded batches and skips duplicate or invalid source keys", async () => {
   const source = await createCsvSource("migration-batch", "staff", {
     name: "Batch",

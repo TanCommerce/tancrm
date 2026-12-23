@@ -1,6 +1,11 @@
 import { recordDonation, listDonations, listDonationEvents } from "./donations.ts";
 import { donationCollections, donationInput, donationListInput } from "./donation-model.ts";
-import { storeMappingInput } from "./store-sync-model.ts";
+import {
+  storeMappingInput,
+  storeConnectionInput,
+  storeBindingInput,
+  storeReviewInput,
+} from "./store-sync-model.ts";
 import {
   getStoreMapping,
   saveStoreMapping,
@@ -15,7 +20,6 @@ import {
   listStorePending,
   storeDataCollections,
 } from "./store-sync.ts";
-import { storeConnectionInput, storeBindingInput, storeReviewInput } from "./store-sync-model.ts";
 import {
   subscriberDataCollections,
   subscriberQuery,
@@ -86,7 +90,26 @@ import {
   getProposalTemplate,
   saveProposalTemplate,
 } from "./proposal-templates.ts";
-import { listCompanyBusinessActivity } from "./companies.ts";
+import {
+  listCompanyBusinessActivity,
+  associateCompany,
+  associateCompanyInput,
+  companyContactsInput,
+  companyCreateInput,
+  companyGetInput,
+  companySearchOperationInput,
+  companyUpdateInput,
+  contactCompaniesInput,
+  getCompany,
+  listCompanyContacts,
+  listContactCompanies,
+  removeCompany,
+  removeCompanyInput,
+  saveCompany,
+  searchCompanies,
+  unlinkCompany,
+  unlinkCompanyInput,
+} from "./companies.ts";
 import { businessActivityCollection } from "./business-activity.ts";
 import { mailOpenCollection } from "./mail-open-model.ts";
 import {
@@ -99,17 +122,27 @@ import {
   previewEventMailTemplate,
   saveEventMailTemplate,
 } from "./event-mail-templates.ts";
-import { contactMailTemplateInput } from "./contact-mail-model.ts";
-import { scheduleTemplatedContactMail } from "./contact-mail.ts";
 import {
+  contactMailTemplateInput,
   contactMailCollection,
   contactMailInput,
   contactMailListInput,
 } from "./contact-mail-model.ts";
-import { scheduleContactMail, listContactMail } from "./contact-mail.ts";
+import {
+  scheduleTemplatedContactMail,
+  scheduleContactMail,
+  listContactMail,
+} from "./contact-mail.ts";
 import {
   marketingConsentCollection,
   opaqueReferenceSchema as mailReference,
+  activityCollection,
+  incomingCollection,
+  identityLinkCollection,
+  portalGrantCollection,
+  normalizedIdentifierSchema,
+  opaqueReferenceSchema,
+  sourceContextSchema,
 } from "./incoming-model.ts";
 import {
   suppressionCollection,
@@ -166,12 +199,6 @@ import {
 } from "./contact-list-model.ts";
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
-import {
-  activityCollection,
-  incomingCollection,
-  identityLinkCollection,
-  portalGrantCollection,
-} from "./incoming-model.ts";
 import { contactNoteCollection, noteInput, timelineInput } from "./contact-timeline-model.ts";
 import { createContactNote, getContactTimeline } from "./contact-timeline.ts";
 import {
@@ -254,31 +281,7 @@ import {
   revokePortalGrant,
 } from "./incoming.ts";
 import type { RecordMarketingConsentInput } from "./incoming.ts";
-import {
-  normalizedIdentifierSchema,
-  opaqueReferenceSchema,
-  sourceContextSchema,
-} from "./incoming-model.ts";
 import { companyAssociationCollection, companyCollection } from "./company-model.ts";
-import {
-  associateCompany,
-  associateCompanyInput,
-  companyContactsInput,
-  companyCreateInput,
-  companyGetInput,
-  companySearchOperationInput,
-  companyUpdateInput,
-  contactCompaniesInput,
-  getCompany,
-  listCompanyContacts,
-  listContactCompanies,
-  removeCompany,
-  removeCompanyInput,
-  saveCompany,
-  searchCompanies,
-  unlinkCompany,
-  unlinkCompanyInput,
-} from "./companies.ts";
 
 type Action = "read" | "write";
 export interface TancrmOptions {

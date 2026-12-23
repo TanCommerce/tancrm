@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it, afterAll, beforeAll } from "vite-plus/test";
 import { validateCustomFieldValue } from "../src/custom-fields.ts";
 import type { CustomFieldDefinition } from "../src/custom-field-model.ts";
 
@@ -50,7 +50,6 @@ import { defineCms } from "@tanstack/cms-core";
 import { defineCmsDefinition } from "@tanstack/cms-core/definition";
 import { closeStore, getStorage, listCollectionsMeta, onCmsEvent } from "@tanstack/cms-core/server";
 import { createPgliteStorage } from "@tanstack/cms-store-postgres/pglite";
-import { afterAll, beforeAll } from "vite-plus/test";
 import { tancrmDefinition } from "../src/definition.ts";
 import { tancrm } from "../src/index.ts";
 import { exportPublicCmsContent } from "../src/public-transfer.ts";

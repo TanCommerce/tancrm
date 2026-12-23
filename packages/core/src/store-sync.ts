@@ -4,25 +4,15 @@ import { calculateInvoice } from "./invoice-calculation.ts";
 import { recordReceipt, recordReversal } from "./receipt-ledger.ts";
 import { receiptCollection, reversalCollection } from "./receipt-ledger-model.ts";
 import { businessActivityCollection } from "./business-activity-model.ts";
-import { portalGrantCollection } from "./incoming-model.ts";
+import { portalGrantCollection, identityLinkCollection } from "./incoming-model.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { addContactTagsInTransaction, validateContactTagsInTransaction } from "./contact-tags.ts";
 import { contactView, saveContact } from "./contacts.ts";
-import { storeMappingInput, defaultStoreMapping } from "./store-sync-model.ts";
-import { createHash } from "node:crypto";
-import { CmsError } from "@tanstack/cms-core";
-import { getStorage } from "@tanstack/cms-core/server";
-import type { StorageOps } from "@tanstack/cms-core/storage";
-import { z } from "zod";
-import { contactCollection } from "./definition.ts";
-import { featureControlsCollection } from "./feature-controls-model.ts";
-import { assertFeatureEnabled } from "./feature-controls.ts";
-import { identityLinkCollection } from "./incoming-model.ts";
-import type { SourceContext } from "./incoming-model.ts";
-import { classifyIncoming, createIdentityLink } from "./incoming.ts";
 import {
+  storeMappingInput,
+  defaultStoreMapping,
   storeBindingInput,
   storeConnectionInput,
   storeEventInput,
@@ -34,6 +24,16 @@ import {
   storeBindingCollection as bindings,
   storeCollections,
 } from "./store-sync-model.ts";
+import { createHash } from "node:crypto";
+import { CmsError } from "@tanstack/cms-core";
+import { getStorage } from "@tanstack/cms-core/server";
+import type { StorageOps } from "@tanstack/cms-core/storage";
+import { z } from "zod";
+import { contactCollection } from "./definition.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import type { SourceContext } from "./incoming-model.ts";
+import { classifyIncoming, createIdentityLink } from "./incoming.ts";
 import type { StoreEvent } from "./store-sync-model.ts";
 
 const missing = () => new CmsError("Store connection or record not found.", "NOT_FOUND");
