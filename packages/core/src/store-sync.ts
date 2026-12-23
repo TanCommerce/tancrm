@@ -777,7 +777,8 @@ export async function listStoreHistory(site: string, id: string, orderId: string
         }
         const delta =
           row.doc.effect && typeof row.doc.effect === "object"
-            ? z.int().nonnegative().parse(Reflect.get(row.doc.effect, "refundDeltaMinor"))
+            ? z.object({ refundDeltaMinor: z.int().nonnegative() }).parse(row.doc.effect)
+                .refundDeltaMinor
             : null;
         result.push({
           eventId: event.eventId,

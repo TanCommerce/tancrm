@@ -7,6 +7,11 @@ export default defineConfig({
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
     overrides: [
+      // Tests inspect dynamically named exports and absent private fields.
+      {
+        files: ["tests/**", "packages/*/tests/**"],
+        rules: { "quality/no-reflect-get": "off" },
+      },
       // These tests inspect whole module exports.
       {
         files: ["tests/**", "packages/*/tests/**"],
@@ -15,7 +20,6 @@ export default defineConfig({
     ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "quality/no-reflect-get": "off",
       "quality/no-unknown-returns": "off",
       "quality/no-unsafe-dictionary-type": "off",
       "react/set-state-in-effect": "off",
