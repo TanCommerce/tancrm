@@ -12,8 +12,9 @@
   },
   "include": [
     "vite.config.ts",
-    "packages/**/*.ts",
-    "packages/**/*.tsx",
+    "packages/core/**/*.ts",
+    "packages/react/**/*.ts",
+    "packages/react/**/*.tsx",
     "tests/browser/*.ts",
     "playwright.config.ts"
   ]

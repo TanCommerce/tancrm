@@ -1,0 +1,40 @@
+{
+  "name": "@tancrm/starter",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Local TanCRM staff workspace for TanStack CMS",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev --host 127.0.0.1",
+    "build": "vp build",
+    "start": "node .output/server/index.mjs",
+    "test": "node --test tests/*.test.*",
+    "check": "vp check",
+    "seed:demo": "node scripts/seed-demo.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@tancrm/react": "workspace:*",
+    "@tanstack/cms-api": "0.1.0",
+    "@tanstack/cms-core": "0.1.0",
+    "@tanstack/cms-store-postgres": "0.1.0",
+    "@tanstack/cms-ui-react": "0.1.0",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "@tanstack/virtual-file-routes": "1.162.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tancrm": "workspace:*"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "nitro": "3.0.261103-rc",
+    "tailwindcss": "^4.3.5",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1"
+  }
+}

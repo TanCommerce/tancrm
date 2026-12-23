@@ -4,13 +4,20 @@
   "ignore": ["scripts/consumer.mjs"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.{mjs,ts}"],
-      "ignoreDependencies": ["tsrs"]
+      "entry": ["scripts/*.{mjs,ts}"]
     },
     "packages/core": {
       "entry": ["tests/**/*.ts"]
     },
     "packages/react": {},
+    "packages/create": {},
+    "packages/starter": {
+      "entry": ["src/routes/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["@tanstack/cms-api"]
+    },
+    "docs-site": {
+      "entry": ["src/main.tsx", "src/render.tsx"]
+    },
     "tests/postgres": {},
     "tests/host": {
       "entry": ["src/routes/**/*.{ts,tsx}"]

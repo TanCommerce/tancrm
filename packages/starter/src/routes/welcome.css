@@ -1,0 +1,37 @@
+.welcome {
+  max-width: 54rem;
+  margin: 10vh auto;
+  padding: 2rem;
+  color: #182a35;
+  font-family: Inter, system-ui, sans-serif;
+}
+.welcome h1 {
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+}
+.welcome .label {
+  color: #087d76;
+  font-weight: 700;
+}
+.welcome nav {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 2rem 0;
+}
+.welcome a {
+  color: white;
+  background: #087d76;
+  padding: 0.8rem 1.15rem;
+  border-radius: 0.6rem;
+  text-decoration: none;
+}
+.welcome a:focus-visible {
+  outline: 3px solid #182a35;
+  outline-offset: 3px;
+}
+.welcome .hint {
+  color: #52636d;
+  max-width: 40rem;
+}

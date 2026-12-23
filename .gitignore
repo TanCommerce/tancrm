@@ -37,3 +37,10 @@ Thumbs.db
 /playwright-report/
 /output/playwright/
 /.release-artifacts/
+
+# Local starter and documentation build outputs
+/packages/starter/.output/
+/packages/starter/.nitro/
+/packages/starter/.tanstack/
+/packages/starter/src/routeTree.gen.ts
+/docs-site/.prerender/
