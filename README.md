@@ -2,6 +2,14 @@
 
 A native CRM plugin for [TanStack CMS](https://github.com/TanStack/cms). Authorized staff can create, find and update private people and company records, and explicitly link people to companies. Contact and company screens are available as optional React components. The optional TanCommerce integration remains separate.
 
+## Documentation and local starter
+
+After preparing the CMS and installing dependencies, run the documentation site with `pnpm docs:dev`. Build it with `pnpm docs:build` for a static site in `docs-site/dist`.
+
+Run `pnpm run build` and `pnpm starter:dev` for the local staff workspace. Add synthetic contacts with `pnpm --filter @tancrm/starter seed:demo` in another terminal. The starter uses development-only mock authentication. Production requires a real identity adapter, site grants and production storage.
+
+To create a standalone project, run `pnpm create:build` and `node packages/create/dist/index.mjs ./my-crm`. Follow the [creator instructions](packages/create/README.md) to prepare the pinned CMS and install the generated project. The creator remains private until a separate npm release.
+
 ## Try the local package
 
 Use Git, tar, pnpm and a supported Node version (22.18+, 24.11+ or 26+). Start at the project root.

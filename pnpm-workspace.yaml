@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - tests/host
+  - docs-site
 
 overrides:
   "@tanstack/cms-core": file:.tanstack-cms/core
