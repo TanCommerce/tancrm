@@ -49,6 +49,10 @@ test("records candidate review without granting release or outcome acceptance", 
   review.candidateReview.sourceRevision = "b".repeat(40);
   assert.ok(validateReview(review, ids).some((error) => error.includes("Candidate review")));
   review.candidateReview.sourceRevision = revision;
+  review.candidateReview.reviewedSourceRevision = "b".repeat(40);
+  assert.ok(validateReview(review, ids).some((error) => error.includes("carry-forward")));
+  review.candidateReview.equivalenceEvidence = "parity/candidates/comparison.md";
+  assert.deepEqual(validateReview(review, ids), []);
   review.candidateReview.outcomes = ["H01", "H01"];
   assert.ok(validateReview(review, ids).some((error) => error.includes("Candidate review")));
 });

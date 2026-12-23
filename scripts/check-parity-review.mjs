@@ -49,6 +49,11 @@ export function validateReview(review, ids, { requireRelease = false } = {}) {
       fail(
         "Candidate review must identify the reviewer, scope, limitations and all candidate outcomes.",
       );
+    if (
+      (reviewRecord.reviewedSourceRevision !== undefined || reviewRecord.equivalenceEvidence !== undefined) &&
+      (!revision(reviewRecord.reviewedSourceRevision) || !text(reviewRecord.equivalenceEvidence))
+    )
+      fail("Candidate review carry-forward requires the reviewed revision and equivalence evidence.");
   }
   const outcomes = review.outcomes;
   if (!outcomes || typeof outcomes !== "object" || Array.isArray(outcomes))
