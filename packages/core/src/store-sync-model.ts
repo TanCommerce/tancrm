@@ -164,8 +164,8 @@ function collection(
   name: string,
   label: string,
   title: string,
-  texts: string[],
-  json: string[] = [],
+  texts: Array<string>,
+  json: Array<string> = [],
 ) {
   return privateSystemCollection({
     name,

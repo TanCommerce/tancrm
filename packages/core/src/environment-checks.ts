@@ -8,8 +8,8 @@ type HookScope = Pick<CmsWebhook, "collections" | "events">;
 type EnvironmentInput = {
   authentication: boolean;
   site: boolean;
-  collections: readonly string[];
-  webhooks?: readonly HookScope[];
+  collections: ReadonlyArray<string>;
+  webhooks?: ReadonlyArray<HookScope>;
   storage: () => Promise<StorageCapabilities>;
 };
 

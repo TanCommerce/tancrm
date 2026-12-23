@@ -273,7 +273,7 @@ function CompanyEditor({
 
 type ListView = {
   kind: "list";
-  items: Company[];
+  items: Array<Company>;
   hasMore: boolean;
   canWrite: boolean;
   customFieldsAvailable?: boolean;
@@ -321,7 +321,7 @@ export function ContactCompanies({
   onDenied: () => void;
 }) {
   const [links, setLinks] = useState<z.infer<typeof companyLinks>["items"]>([]);
-  const [available, setAvailable] = useState<Company[]>([]);
+  const [available, setAvailable] = useState<Array<Company>>([]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);

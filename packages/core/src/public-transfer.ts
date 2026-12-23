@@ -2,7 +2,7 @@ import { CmsError, getCmsConfig } from "@tanstack/cms-core";
 import { exportContent } from "@tanstack/cms-core/server";
 
 /** Export an explicit set of public host collections without CRM or workflow data. */
-export async function exportPublicCmsContent(collections: string[]) {
+export async function exportPublicCmsContent(collections: Array<string>) {
   const configured = getCmsConfig().collections;
   if (
     collections.some(

@@ -70,7 +70,7 @@ function assertStorage(storage: Awaited<ReturnType<typeof getStorage>>) {
     );
   }
 }
-export async function lockCustomCollections(tx: StorageOps, names: string[]) {
+export async function lockCustomCollections(tx: StorageOps, names: Array<string>) {
   if (!tx.lockCollection) {
     throw new CmsError("Custom fields require collection locking.", "STORAGE_CAPABILITY_MISSING");
   }
@@ -145,7 +145,7 @@ export function validateCustomFieldValue(
         new Set(input).size === input.length &&
         input.every((v) => typeof v === "string" && field.options?.includes(v))
       ) {
-        return input as string[];
+        return input as Array<string>;
       }
       break;
     case "numberint":
@@ -395,13 +395,13 @@ export async function applyCustomFieldValues(
   actor: string,
   type: OwnerType,
   id: string,
-  changes: CustomFieldChange[],
+  changes: Array<CustomFieldChange>,
 ) {
   const now = new Date().toISOString();
   const seen = new Set<string>();
   const configCache = new Map<
     CustomFieldObjectType,
-    { id: string; fields: CustomFieldDefinition[]; revision: number; changed: boolean }
+    { id: string; fields: Array<CustomFieldDefinition>; revision: number; changed: boolean }
   >();
   for (const change of changes) {
     const family: CustomFieldObjectType = change.addressSlot ? "address" : type;

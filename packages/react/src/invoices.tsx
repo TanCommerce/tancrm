@@ -33,7 +33,7 @@ export function ContactInvoices({
   onDenied: () => void;
 }) {
   const [openLedger, setOpenLedger] = useState<string>();
-  const [items, setItems] = useState<Invoice[]>([]);
+  const [items, setItems] = useState<Array<Invoice>>([]);
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(false);
   const [prices, setPrices] = useState<Pricing>(initialPricing);

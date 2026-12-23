@@ -74,7 +74,7 @@ async function requireContact(tx: StorageOps, site: string, id: string) {
 async function membership(tx: StorageOps, site: string, id: string) {
   const row = await tx.getDocument(memberships, id);
   if (!row) {
-    return { tagIds: [] as string[], revision: 0 };
+    return { tagIds: [] as Array<string>, revision: 0 };
   }
   if (row.doc.siteId !== site || row.doc.contactId !== id) {
     throw new CmsError("Tag membership unavailable.", "NOT_FOUND");
@@ -183,7 +183,7 @@ async function writeMembership(
   site: string,
   actor: string,
   contactId: string,
-  tagIds: string[],
+  tagIds: Array<string>,
   revision: number,
 ) {
   const now = new Date().toISOString();
@@ -253,7 +253,7 @@ export async function mergeTagSnapshot(
 ) {
   const primary = await membership(tx, site, primaryId);
   const secondary = await membership(tx, site, secondaryId);
-  const activeIds: string[] = [];
+  const activeIds: Array<string> = [];
   const versions: Array<[string, number]> = [];
   for (const id of [...new Set([...primary.tagIds, ...secondary.tagIds])].sort()) {
     const row = await tx.getDocument(tags, id);
@@ -290,7 +290,7 @@ export async function addContactTagsInTransaction(
   site: string,
   actor: string,
   contactId: string,
-  tagIds: string[],
+  tagIds: Array<string>,
 ) {
   await requireContact(tx, site, contactId);
   const current = await membership(tx, site, contactId);
@@ -305,7 +305,7 @@ export async function addContactTagsInTransaction(
 export async function validateContactTagsInTransaction(
   tx: StorageOps,
   site: string,
-  ids: string[],
+  ids: Array<string>,
 ) {
   for (const id of new Set(ids)) {
     await activeTag(tx, site, id);

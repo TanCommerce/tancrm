@@ -482,7 +482,7 @@ export function tancrm(options: TancrmOptions) {
         )),
     );
   }
-  function collectionsAvailable(ctx: CmsOpContext, names: string[]) {
+  function collectionsAvailable(ctx: CmsOpContext, names: Array<string>) {
     const scope = ctx.session.scope?.collections;
     return Boolean(
       options.resolveSiteId && (!scope || names.every((name) => scope.includes(name))),

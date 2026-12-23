@@ -76,8 +76,8 @@ const labels: Record<(typeof editable)[number], string> = {
 export function ClientPortal({ endpoint }: { endpoint: string }) {
   const [person, setPerson] = useState<z.infer<typeof profile>>();
   const [draft, setDraft] = useState<Record<string, string>>();
-  const [quotes, setQuotes] = useState<z.infer<typeof proposal>[]>([]);
-  const [invoices, setInvoices] = useState<z.infer<typeof invoice>[]>([]);
+  const [quotes, setQuotes] = useState<Array<z.infer<typeof proposal>>>([]);
+  const [invoices, setInvoices] = useState<Array<z.infer<typeof invoice>>>([]);
   const [history, setHistory] = useState<z.infer<typeof transactions>>();
   const [more, setMore] = useState(false);
   const [tab, setTab] = useState<"profile" | "proposals" | "invoices">("profile");

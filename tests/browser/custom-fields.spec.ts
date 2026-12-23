@@ -34,7 +34,7 @@ test("readers cannot edit and denied sessions see no field settings", async ({ p
   await expect(page.getByRole("group")).toHaveCount(0);
 });
 
-const seeded: Array<{ family: string; keys: string[] }> = [];
+const seeded: Array<{ family: string; keys: Array<string> }> = [];
 test.afterEach(async ({ context }) => {
   for (const { family, keys } of seeded.splice(0)) {
     const get = await context.request.post(

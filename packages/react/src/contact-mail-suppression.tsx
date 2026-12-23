@@ -31,7 +31,7 @@ export function ContactMailSuppression({
   onDenied: () => void;
 }) {
   const [state, setState] = useState<State>();
-  const [history, setHistory] = useState<Event[]>([]);
+  const [history, setHistory] = useState<Array<Event>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [evidence, setEvidence] = useState("");
   const [reviewed, setReviewed] = useState(false);

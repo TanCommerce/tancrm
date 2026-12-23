@@ -61,7 +61,7 @@ const initial = { query: "", status: "", offset: 0 };
 const limit = 25;
 type Page = {
   kind: "list";
-  items: Contact[];
+  items: Array<Contact>;
   hasMore: boolean;
   canWrite: boolean;
   reportsAvailable?: boolean;

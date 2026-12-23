@@ -54,7 +54,7 @@ export const mailEventSchema = z.enum([
   "portal-password-reset",
 ]);
 export type MailEvent = z.output<typeof mailEventSchema>;
-export function eventMailFields(event: MailEvent): readonly string[] {
+export function eventMailFields(event: MailEvent): ReadonlyArray<string> {
   return [...events[mailEventSchema.parse(event)].fields];
 }
 export const eventTemplateSchema = z.strictObject({
@@ -65,7 +65,11 @@ export function defaultEventMailTemplate(event: MailEvent) {
   const { subject, body } = events[mailEventSchema.parse(event)];
   return { subject, body };
 }
-function substitute(template: string, fields: readonly string[], context?: Record<string, string>) {
+function substitute(
+  template: string,
+  fields: ReadonlyArray<string>,
+  context?: Record<string, string>,
+) {
   const result = template.replace(/\{\{([a-z][a-z0-9.]*)\}\}/g, (_match, field: string) => {
     if (!fields.includes(field)) {
       throw new Error("Placeholder is unavailable for this event.");
@@ -99,7 +103,7 @@ export function validateEventMailTemplate(event: MailEvent, input: unknown) {
   ) {
     throw new Error("Contact message content belongs in the body.");
   }
-  const fields: readonly string[] = events[type].fields;
+  const fields: ReadonlyArray<string> = events[type].fields;
   contactMailInput.pick({ subject: true, body: true }).parse({
     subject: substitute(template.subject, fields),
     body: substitute(template.body, fields),
@@ -109,7 +113,7 @@ export function validateEventMailTemplate(event: MailEvent, input: unknown) {
 export function renderEventMail(event: MailEvent, input: unknown, values: Record<string, string>) {
   const type = mailEventSchema.parse(event);
   const template = validateEventMailTemplate(type, input);
-  const fields: readonly string[] = events[type].fields;
+  const fields: ReadonlyArray<string> = events[type].fields;
   for (const [field, value] of Object.entries(values)) {
     if (!fields.includes(field) || typeof value !== "string") {
       throw new Error("Unexpected event context.");

@@ -37,7 +37,7 @@ type Family = (typeof families)[number];
 
 export function CustomFieldSettings() {
   const [family, setFamily] = useState<Family>("contact");
-  const [fields, setFields] = useState<Field[]>([]);
+  const [fields, setFields] = useState<Array<Field>>([]);
   const [revision, setRevision] = useState(0);
   const [canWrite, setCanWrite] = useState(false);
   const [companiesDisabled, setCompaniesDisabled] = useState(false);

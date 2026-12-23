@@ -25,7 +25,6 @@ export default defineConfig({
       "react/refs": "off",
       "react/set-state-in-effect": "off",
       "react-hooks/exhaustive-deps": "off",
-      "typescript/array-type": "off",
       "typescript/consistent-type-imports": "off",
       "typescript/no-misused-promises": "off",
       "typescript/no-non-null-assertion": "off",

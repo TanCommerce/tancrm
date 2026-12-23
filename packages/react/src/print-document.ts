@@ -1,5 +1,5 @@
 /** Open a print-only view using text nodes for all private document content. */
-export function printDocument(title: string, lines: string[]) {
+export function printDocument(title: string, lines: Array<string>) {
   const popup = window.open("", "_blank");
   if (!popup) {
     throw new Error("The print window was blocked.");

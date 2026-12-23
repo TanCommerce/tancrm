@@ -60,7 +60,7 @@ async function templateId(site: string, key: string) {
   ].join("-");
 }
 async function revisions(tx: StorageOps, site: string, id?: string) {
-  const records: z.output<typeof proposalTemplateRevision>[] = [];
+  const records: Array<z.output<typeof proposalTemplateRevision>> = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
       collections: [collection],
@@ -79,7 +79,7 @@ async function revisions(tx: StorageOps, site: string, id?: string) {
   }
   return records;
 }
-function history(records: z.output<typeof proposalTemplateRevision>[]) {
+function history(records: Array<z.output<typeof proposalTemplateRevision>>) {
   const sorted = [...records].sort((a, b) => a.revision - b.revision);
   if (sorted.some((record, index) => record.revision !== index + 1)) {
     throw conflict();
@@ -129,7 +129,7 @@ export async function initializeProposalTemplate(site: string, actor: string) {
 }
 export async function listProposalTemplates(site: string) {
   return transaction(site, async (tx) => {
-    const groups = new Map<string, z.output<typeof proposalTemplateRevision>[]>();
+    const groups = new Map<string, Array<z.output<typeof proposalTemplateRevision>>>();
     for (const record of await revisions(tx, site)) {
       const group = groups.get(record.templateId) ?? [];
       group.push(record);

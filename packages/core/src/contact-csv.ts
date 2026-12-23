@@ -43,13 +43,13 @@ export const exportInput = z
   .refine((v) => !(v.segment && v.segmentId), "Choose one segment.");
 const invalid = () => new CmsError("Invalid or unsupported CSV.", "BAD_REQUEST");
 
-export function parseCsv(input: string): string[][] {
+export function parseCsv(input: string): Array<Array<string>> {
   if (new TextEncoder().encode(input).length > 1_000_000) {
     throw invalid();
   }
   const text = input.replace(/^\uFEFF/, "");
-  const rows: string[][] = [];
-  let row: string[] = [],
+  const rows: Array<Array<string>> = [];
+  let row: Array<string> = [],
     field = "",
     state: "start" | "plain" | "quoted" | "closed" = "start";
   const cell = () => {
@@ -109,7 +109,7 @@ export function parseCsv(input: string): string[][] {
 export function preflightCsv(
   csv: string,
   mapping: z.input<typeof csvMapping>,
-  statuses: readonly string[],
+  statuses: ReadonlyArray<string>,
 ) {
   const map = csvMapping.parse(mapping);
   const [headers, ...rows] = parseCsv(csv);
@@ -132,7 +132,7 @@ export function preflightCsv(
     headers,
     rows: rows.map((cells, index) => {
       const values: Partial<Record<CsvField, string>> = {};
-      const errors: string[] = [];
+      const errors: Array<string> = [];
       if (cells.length !== headers.length) {
         errors.push("Column count differs from the header.");
       }
@@ -152,7 +152,10 @@ export function preflightCsv(
   };
 }
 
-export function encodeCsv(headers: readonly string[], rows: readonly (readonly string[])[]) {
+export function encodeCsv(
+  headers: ReadonlyArray<string>,
+  rows: ReadonlyArray<ReadonlyArray<string>>,
+) {
   const escape = (raw: string) => {
     const normalized = raw.normalize("NFKC");
     const value =
@@ -195,7 +198,7 @@ export async function exportContactCsv(site: string, input: z.input<typeof expor
       }
       segment = segmentDefinition.parse(row.doc.definition);
     }
-    const records: string[][] = [];
+    const records: Array<Array<string>> = [];
     for (let offset = 0; ; offset += 100) {
       const ids = segment
         ? (await previewSegment(site, segment, { offset, limit: 100 }, tx)).items.map((r) => r.id)

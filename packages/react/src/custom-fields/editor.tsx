@@ -44,13 +44,13 @@ type Change = {
   key: string;
   revision: number;
   addressSlot?: Slot;
-  value?: string | number | string[] | null;
+  value?: string | number | Array<string> | null;
 };
 type Entry = {
   field: Field;
   slot?: Slot;
   revision: number;
-  raw: string | string[];
+  raw: string | Array<string>;
   dirty: boolean;
 };
 const identity = (key: string, slot?: Slot) => (slot ?? "") + ":" + key;
@@ -62,12 +62,12 @@ export function useCustomFieldEditor(
   secondaryEnabled = true,
   enabled = true,
 ) {
-  const [entries, setEntries] = useState<Entry[]>([]);
+  const [entries, setEntries] = useState<Array<Entry>>([]);
   const [ownerRevision, setOwnerRevision] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "error" | "denied">("loading");
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
-  const entriesRef = useRef<Entry[]>([]);
+  const entriesRef = useRef<Array<Entry>>([]);
   const readyRef = useRef<Promise<boolean>>(Promise.resolve(false));
   const denyRef = useRef(onDenied);
   denyRef.current = onDenied;
@@ -107,8 +107,8 @@ export function useCustomFieldEditor(
           return false;
         }
         setOwnerRevision("ownerRevision" in saved ? saved.ownerRevision : 0);
-        const rows: Entry[] = [];
-        function add(fields: Field[], slot?: Slot) {
+        const rows: Array<Entry> = [];
+        function add(fields: Array<Field>, slot?: Slot) {
           for (const f of fields
             .filter((f) => f.state === "active" && f.visibility === "visible")
             .sort((a, b) => a.position - b.position)) {
@@ -159,7 +159,7 @@ export function useCustomFieldEditor(
     };
   }, [ownerType, ownerId, secondaryEnabled, enabled, reload]);
 
-  function change(key: string, slot: Slot | undefined, raw: string | string[]) {
+  function change(key: string, slot: Slot | undefined, raw: string | Array<string>) {
     const next = entriesRef.current.map((e) =>
       identity(e.field.key, e.slot) === identity(key, slot) ? { ...e, raw, dirty: true } : e,
     );
@@ -167,8 +167,8 @@ export function useCustomFieldEditor(
     setEntries(next);
     setMessage("");
   }
-  function changes(): Change[] | undefined {
-    const result: Change[] = [];
+  function changes(): Array<Change> | undefined {
+    const result: Array<Change> = [];
     for (const e of entriesRef.current) {
       if (e.field.type === "autonumber") {
         if (!e.revision) {
@@ -243,7 +243,7 @@ export function CustomFieldControls({ editor, disabled }: { editor: Editor; disa
       {editor.entries.map(({ field: f, slot, raw, revision }) => {
         const label = f.label + (slot ? " (" + slot + ")" : "");
         const key = identity(f.key, slot);
-        const set = (v: string | string[]) => editor.change(f.key, slot, v);
+        const set = (v: string | Array<string>) => editor.change(f.key, slot, v);
         if (f.type === "autonumber") {
           return (
             <p key={key}>

@@ -155,7 +155,7 @@ it("queues a server-rendered snapshot and replays it after a template edit", asy
   expect(
     (await call("ScheduleTemplatedContactMail", { ...input, content: "Different" })).status,
   ).toBe(409);
-  const sent: { subject: string; body: string }[] = [];
+  const sent: Array<{ subject: string; body: string }> = [];
   await processContactMail({
     siteId: "site-a",
     transportId: "test-mail",

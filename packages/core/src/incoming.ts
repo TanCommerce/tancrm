@@ -495,7 +495,7 @@ async function requireActiveContact(tx: StorageOps, siteId: string, contactId: s
 export async function listPortalGrants(
   siteId: string,
   options: { contactId: string; offset: number; limit: number },
-): Promise<{ items: PortalGrant[]; hasMore: boolean }> {
+): Promise<{ items: Array<PortalGrant>; hasMore: boolean }> {
   const storage = await getStorage();
   assertStorage(storage);
   const contact = await storage.getDocument(contactCollection.name, options.contactId);
@@ -630,7 +630,7 @@ export interface RecordMarketingConsentInput {
 export async function listMarketingConsentEvents(
   siteId: string,
   options: { contactId: string; offset: number; limit: number },
-): Promise<{ items: MarketingConsentEvent[]; hasMore: boolean }> {
+): Promise<{ items: Array<MarketingConsentEvent>; hasMore: boolean }> {
   const storage = await getStorage();
   assertStorage(storage);
   const contact = await storage.getDocument(contactCollection.name, options.contactId);
@@ -904,7 +904,7 @@ export async function acceptIncoming(
   source: SourceContext,
   envelope: IncomingEnvelope,
   isSourceActive: (scope: SourceContext, tx: StorageOps) => Promise<boolean>,
-  options: { lockCollections?: string[]; unverified?: boolean; transaction?: StorageOps } = {},
+  options: { lockCollections?: Array<string>; unverified?: boolean; transaction?: StorageOps } = {},
 ): Promise<IncomingReceipt> {
   const storage = await getStorage();
   assertStorage(storage);

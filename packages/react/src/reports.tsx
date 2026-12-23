@@ -28,7 +28,7 @@ export function CRMReports({ onClose, onDenied }: { onClose: () => void; onDenie
   const [start, setStart] = useState(() => date(Date.now() - 30 * 86400000));
   const [end, setEnd] = useState(() => date(Date.now() + 86400000));
   const [report, setReport] = useState<z.infer<typeof growth>>();
-  const [items, setItems] = useState<z.infer<typeof value>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof value>>>([]);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

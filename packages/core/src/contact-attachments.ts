@@ -75,7 +75,7 @@ function validateFile(filename: string, type: z.output<typeof attachmentType>, b
     throw invalid();
   }
   const extension = filename.toLowerCase().split(".").at(-1);
-  const starts = (...prefix: number[]) => prefix.every((v, i) => bytes[i] === v);
+  const starts = (...prefix: Array<number>) => prefix.every((v, i) => bytes[i] === v);
   if (type === "application/pdf" && extension === "pdf" && starts(0x25, 0x50, 0x44, 0x46, 0x2d)) {
     return;
   }

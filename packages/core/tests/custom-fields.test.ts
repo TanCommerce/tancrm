@@ -74,7 +74,7 @@ async function call(name: string, input: object, user = "writer") {
 }
 const get = (objectType: string, user?: string) =>
   call("tancrmGetCustomFieldSettings", { objectType }, user);
-const save = (objectType: string, revision: number, fields: object[], user?: string) =>
+const save = (objectType: string, revision: number, fields: Array<object>, user?: string) =>
   call("tancrmUpdateCustomFieldSettings", { objectType, revision, fields }, user);
 
 it("isolates family settings, validates revisions and preserves other families", async () => {

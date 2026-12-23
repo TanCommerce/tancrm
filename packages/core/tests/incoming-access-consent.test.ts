@@ -334,7 +334,7 @@ it("does not publish grant or consent data to CMS event handlers or webhook outb
   fixture.setGrants(staff.userId, ["read", "write"]);
   const storage = await getStorage();
   const auditBefore = await storage.listAudit();
-  const events: unknown[] = [];
+  const events: Array<unknown> = [];
   const unsubscribe = onCmsEvent((event) => events.push(event));
   try {
     const grant = await fixture.call(

@@ -149,7 +149,7 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
   const config = await rows(tx, customFieldConfigurationCollection.name, [
     { field: "siteId", value: site, scalar: true },
   ]);
-  const definitions = new Map<string, z.output<typeof customFieldDefinitionSchema>[]>();
+  const definitions = new Map<string, Array<z.output<typeof customFieldDefinitionSchema>>>();
   for (const row of config) {
     if (row.doc.objectType !== "contact" && row.doc.objectType !== "address") {
       continue;
@@ -174,7 +174,7 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     valuesFor(primary.id),
     valuesFor(secondary.id),
   ]);
-  const customChanges: CustomFieldChange[] = [];
+  const customChanges: Array<CustomFieldChange> = [];
   for (const value of secondaryValues) {
     if (value.objectType !== "contact" && value.objectType !== "address") {
       continue;

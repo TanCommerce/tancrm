@@ -193,8 +193,8 @@ type Settlement = NonNullable<StoreEvent["settlements"]>[number];
 
 /** Cumulative provider evidence can grow, but recorded captures and refunds cannot change. */
 function settlementContinuation(
-  previous: Settlement[] | undefined,
-  next: Settlement[] | undefined,
+  previous: Array<Settlement> | undefined,
+  next: Array<Settlement> | undefined,
   allowNew: boolean,
 ) {
   if (!previous?.length) {

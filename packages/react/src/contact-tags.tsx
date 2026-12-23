@@ -22,10 +22,10 @@ export function ContactTags({
   onDenied: () => void;
 }) {
   const [data, setData] = useState<{
-    tags: z.infer<typeof tag>[];
+    tags: Array<z.infer<typeof tag>>;
     membership: z.infer<typeof membership>;
   }>();
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Array<string>>([]);
   const [label, setLabel] = useState("");
   const [editing, setEditing] = useState<string>();
   const [busy, setBusy] = useState(false);

@@ -56,7 +56,7 @@ export function ContactAttachments({
   canWrite: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<z.infer<typeof file>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof file>>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [selected, setSelected] = useState<File>();
   const [pending, setPending] = useState<Upload>();

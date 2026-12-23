@@ -9,7 +9,7 @@ const base = {
   state: "active",
   position: 0,
 } as const;
-function validate(type: CustomFieldDefinition["type"], value: unknown, options?: string[]) {
+function validate(type: CustomFieldDefinition["type"], value: unknown, options?: Array<string>) {
   return validateCustomFieldValue({ ...base, type, ...(options ? { options } : {}) }, value);
 }
 it("validates each descriptive field type using the configured constraints", () => {
@@ -405,7 +405,7 @@ it("clears a value without resetting its revision or reusing an auto number", as
 it("keeps field values out of generic reads, events, revisions, audit and public transfer", async () => {
   const secret = "private-value-9f82c1";
   const storage = await getStorage();
-  const events: unknown[] = [];
+  const events: Array<unknown> = [];
   const unsubscribe = onCmsEvent((event) => events.push(event));
   try {
     const saved = await call("CreateContact", {
@@ -416,7 +416,7 @@ it("keeps field values out of generic reads, events, revisions, audit and public
     expect(saved.status).toBe(200);
     const owner = saved.body.result as { id: string; revision: number };
     const existing = (await call("GetCustomFieldSettings", { objectType: "contact" })).body
-      .result as { revision: number; fields: object[] };
+      .result as { revision: number; fields: Array<object> };
     const config = await call("UpdateCustomFieldSettings", {
       objectType: "contact",
       revision: existing.revision,
@@ -495,7 +495,7 @@ it("binds an explicitly selected legacy contact once before allowing custom valu
 it("rejects auto-number collisions after formatting changes without consuming the counter", async () => {
   const current = (await call("GetCustomFieldSettings", { objectType: "company" })).body.result as {
     revision: number;
-    fields: object[];
+    fields: Array<object>;
   };
   const field = {
     ...base,
@@ -552,7 +552,7 @@ it("rejects auto-number collisions after formatting changes without consuming th
 it("retains values through retirement and rejects incompatible definition changes", async () => {
   const current = (await call("GetCustomFieldSettings", { objectType: "contact" })).body.result as {
     revision: number;
-    fields: Array<{ key: string; type: string; state: string; options?: string[] }>;
+    fields: Array<{ key: string; type: string; state: string; options?: Array<string> }>;
   };
   const invalid = current.fields.map((f) =>
     f.key === "category" ? { ...f, options: ["silver"] } : f,
@@ -661,7 +661,7 @@ it("validates every supported type through a record operation and rolls back mal
   expect(created.status).toBe(200);
   const owner = created.body.result as { id: string; revision: number };
   const read = await call("GetCustomFieldValues", { ownerType: "company", ownerId: owner.id });
-  expect((read.body.result.fields as unknown[]).length).toBe(12);
+  expect((read.body.result.fields as Array<unknown>).length).toBe(12);
   for (const [type, , invalid] of cases) {
     const rejected = await call("UpdateCustomFieldValues", {
       ownerType: "company",

@@ -19,7 +19,7 @@ export function ContactPortalGrants({
   canWrite: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<z.infer<typeof grant>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof grant>>>([]);
   const [more, setMore] = useState(false);
   const [principal, setPrincipal] = useState("");
   const [busy, setBusy] = useState(false);

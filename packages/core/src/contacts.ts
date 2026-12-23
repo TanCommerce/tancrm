@@ -110,7 +110,7 @@ export async function searchContacts(
   if (status && !(await getStatusSettings(siteId)).statuses.some((s) => s.key === status)) {
     throw new CmsError("Unknown contact status.", "BAD_REQUEST");
   }
-  const where: WhereClause[] = [];
+  const where: Array<WhereClause> = [];
   where.push({
     or: [
       ...(siteId ? [{ field: "siteId", value: siteId, scalar: true } as const] : []),
@@ -213,8 +213,8 @@ export async function saveContact(
   actor: string,
   edit?: { id: string; revision: number },
   siteId?: string,
-  customFields?: CustomFieldChange[],
-  aliases?: string[],
+  customFields?: Array<CustomFieldChange>,
+  aliases?: Array<string>,
   allowEmailFree = false,
   transactionContext?: StorageOps,
 ) {

@@ -22,7 +22,7 @@ export async function save(context: BrowserContext, name: string, email: string,
   expect(response.status()).toBe(200);
 }
 
-export async function checkPrivacy(page: import("@playwright/test").Page, values: string[]) {
+export async function checkPrivacy(page: import("@playwright/test").Page, values: Array<string>) {
   const state = await page.evaluate(async () => ({
     path: location.href,
     history: history.state,

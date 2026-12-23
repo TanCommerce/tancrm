@@ -62,7 +62,12 @@ async function call(op: string, data: object, user = "writer", site = "site-a") 
   return {
     status: response.status,
     body: (await response.json()) as {
-      result: { id: string; revision: number; aliases?: string[]; items?: Array<{ id: string }> };
+      result: {
+        id: string;
+        revision: number;
+        aliases?: Array<string>;
+        items?: Array<{ id: string }>;
+      };
     },
   };
 }

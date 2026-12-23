@@ -118,7 +118,7 @@ export async function saveLeadForm(site: string, actor: string, input: unknown) 
 export async function listLeadForms(site: string) {
   return transaction(async (tx) => {
     await assertFeatureEnabled(site, "forms", tx);
-    const items: ReturnType<typeof view>[] = [];
+    const items: Array<ReturnType<typeof view>> = [];
     for (let offset = 0; ; offset += 1000) {
       const page = await tx.queryDocuments({
         collections: [collection],
@@ -156,7 +156,7 @@ async function boundedBody(request: Request) {
     return undefined;
   }
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
+  const chunks: Array<Uint8Array> = [];
   let size = 0;
   try {
     for (;;) {

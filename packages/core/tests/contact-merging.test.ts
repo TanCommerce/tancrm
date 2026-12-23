@@ -195,7 +195,7 @@ it("fills visible custom fields while retaining conflicts and source provenance"
     undefined,
     "site-a",
   );
-  const set = async (ownerId: string, ownerRevision: number, fields: object[]) => {
+  const set = async (ownerId: string, ownerRevision: number, fields: Array<object>) => {
     const response = await fixture.call("tancrmUpdateCustomFieldValues", {
       ownerType: "contact",
       ownerId,

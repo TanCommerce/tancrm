@@ -37,7 +37,7 @@ const index = (id: string) => ({
   deletedAt: null,
 });
 const json = (value: unknown) => z.record(z.string(), z.json()).parse(value);
-async function transaction<T>(names: string[], fn: (tx: StorageOps) => Promise<T>) {
+async function transaction<T>(names: Array<string>, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
@@ -298,7 +298,7 @@ export async function handleProposalAcceptance(
       return response(400, { ok: false });
     }
     const reader = request.body.getReader();
-    const chunks: Uint8Array[] = [];
+    const chunks: Array<Uint8Array> = [];
     let size = 0;
     for (;;) {
       const part = await reader.read();

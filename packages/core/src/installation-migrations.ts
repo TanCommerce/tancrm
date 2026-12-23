@@ -105,7 +105,7 @@ async function prepare(tx: StorageOps, bindings: Bindings) {
   if (version.version !== 0) {
     throw new CmsError("Installation is already upgraded.", "CONFLICT");
   }
-  const unbound: IndexedDocumentRecord[] = [];
+  const unbound: Array<IndexedDocumentRecord> = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
       collections: [contactCollection.name],
@@ -188,7 +188,7 @@ export async function applyInstallationMigration(input: {
       throw new CmsError("Migration preview changed.", "CONFLICT");
     }
     const now = new Date().toISOString();
-    const entries: Entry[] = [];
+    const entries: Array<Entry> = [];
     for (let i = 0; i < plan.records.length; i++) {
       const row = plan.records[i]!;
       const binding = plan.sorted[i]!;

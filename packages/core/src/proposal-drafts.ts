@@ -100,7 +100,7 @@ export function proposalView(id: string, raw: Record<string, unknown>) {
   };
 }
 async function templateAt(tx: StorageOps, site: string, ref: { id: string; revision: number }) {
-  const records: z.output<typeof proposalTemplateRevision>[] = [];
+  const records: Array<z.output<typeof proposalTemplateRevision>> = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
       collections: [proposalTemplateCollection.name],

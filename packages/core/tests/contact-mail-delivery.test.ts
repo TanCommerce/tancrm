@@ -25,7 +25,7 @@ async function person(name: string) {
 }
 function provider() {
   const receipts = new Map<string, string>();
-  const sent: string[] = [];
+  const sent: Array<string> = [];
   let interrupt = false;
   return {
     sent,

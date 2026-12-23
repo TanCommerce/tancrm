@@ -51,7 +51,7 @@ export async function readEventMailTemplateInTransaction(
   siteId: string,
   event: MailEvent,
 ) {
-  const records: z.output<typeof eventTemplateDocument>[] = [];
+  const records: Array<z.output<typeof eventTemplateDocument>> = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
       collections: [collection],

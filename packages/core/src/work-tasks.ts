@@ -34,7 +34,7 @@ const index = (id: string) => ({
 });
 export async function withWorkTaskTransaction<T>(
   fn: (tx: StorageOps) => Promise<T>,
-  extra: string[] = [],
+  extra: Array<string> = [],
 ) {
   const storage = await getStorage();
   if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
@@ -335,7 +335,7 @@ export async function listWorkTasks(site: string, input: unknown) {
     if (data.target) {
       await targetAvailable(tx, site, data.target, false);
     }
-    const items: ReturnType<typeof view>[] = [];
+    const items: Array<ReturnType<typeof view>> = [];
     for (let offset = 0; ; offset += 1000) {
       const page = await tx.queryDocuments({
         collections: [tasks],

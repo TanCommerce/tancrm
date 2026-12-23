@@ -27,7 +27,7 @@ export function ContactTimeline({
   canWrite: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Entry[]>([]);
+  const [items, setItems] = useState<Array<Entry>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [body, setBody] = useState("");
   const [pending, setPending] = useState<{ contactId: string; noteKey: string; body: string }>();

@@ -46,7 +46,7 @@ export async function revokePortalGrantsInTransaction(
   actor: string,
   shouldRevoke: (contactId: string) => boolean | Promise<boolean>,
 ) {
-  const grants: { id: string; doc: Record<string, unknown> }[] = [];
+  const grants: Array<{ id: string; doc: Record<string, unknown> }> = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
       collections: [portalGrantCollection.name],

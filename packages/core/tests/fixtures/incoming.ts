@@ -21,7 +21,7 @@ import { tancrm } from "../../src/index.ts";
 type SourcePayload = {
   itemKey: string;
   subject: string;
-  additionalSubjects?: string[];
+  additionalSubjects?: Array<string>;
   email?: string;
   activityKind: "enquiry" | "import-row" | "store-event";
   summary: string;

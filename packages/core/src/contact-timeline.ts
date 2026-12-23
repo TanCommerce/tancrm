@@ -55,7 +55,7 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
 }
 async function rows(
   tx: StorageOps,
-  collections: string[],
+  collections: Array<string>,
   where: NonNullable<Parameters<StorageOps["queryDocuments"]>[0]["where"]>,
 ) {
   const result: Awaited<ReturnType<StorageOps["queryDocuments"]>>["items"] = [];

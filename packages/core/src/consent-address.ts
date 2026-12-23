@@ -9,7 +9,7 @@ export function consentAddressHash(site: string, contact: string, email: string)
     .digest("hex");
 }
 export function effectiveEmailConsent(
-  events: MarketingConsentEvent[],
+  events: Array<MarketingConsentEvent>,
   site: string,
   contact: string,
   email: string,

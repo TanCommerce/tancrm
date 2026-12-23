@@ -112,7 +112,7 @@ function ensureNoCompanyWebhook() {
   }
 }
 
-async function lockCollections(tx: StorageOps, names: string[]) {
+async function lockCollections(tx: StorageOps, names: Array<string>) {
   if (!tx.lockCollection) {
     throw new CmsError("Company writes require collection locking.", "STORAGE_CAPABILITY_MISSING");
   }
@@ -148,7 +148,7 @@ export async function getCompany(siteId: string, id: string) {
 export async function searchCompanies(siteId: string, input: CompanySearch) {
   const storage = await getStorage();
   assertStorage(storage);
-  const where: WhereClause[] = [
+  const where: Array<WhereClause> = [
     { field: "siteId", value: siteId, scalar: true },
     { field: "deletedAt", op: "exists", value: false },
   ];
@@ -181,7 +181,7 @@ export async function saveCompany(
   actor: string,
   details: CompanyDetails | CompanyPatch,
   edit?: { id: string; revision: number },
-  customFields?: CustomFieldChange[],
+  customFields?: Array<CustomFieldChange>,
 ) {
   ensureNoCompanyWebhook();
   const storage = await getStorage();
@@ -276,7 +276,7 @@ export async function listCompanyBusinessActivity(
     if (!company || company.deletedAt || company.doc.siteId !== site || company.doc.deletedAt) {
       throw recordNotFound();
     }
-    const events: ReturnType<typeof businessActivityView>[] = [];
+    const events: Array<ReturnType<typeof businessActivityView>> = [];
     for (let start = 0; ; start += 1000) {
       const rows = await tx.queryDocuments({
         collections: [businessActivityCollection.name],
@@ -542,7 +542,7 @@ export async function removeCompany(
       });
     }
 
-    const where: WhereClause[] = [
+    const where: Array<WhereClause> = [
       { field: "siteId", value: siteId, scalar: true },
       { field: "companyId", value: current.id, scalar: true },
       { field: "state", value: "active", scalar: true },

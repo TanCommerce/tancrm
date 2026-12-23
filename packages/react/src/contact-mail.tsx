@@ -51,7 +51,7 @@ export function ContactMail({
   templatesAvailable: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Mail[]>([]);
+  const [items, setItems] = useState<Array<Mail>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [composing, setComposing] = useState(false);
   const [kind, setKind] = useState<Input["kind"]>("transactional");

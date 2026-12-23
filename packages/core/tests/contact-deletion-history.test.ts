@@ -182,7 +182,7 @@ it("keeps deletion and tombstone data private across generic CMS surfaces", asyn
   );
   const storage = await getStorage();
   const revisions = await storage.listRevisions("tancrm_contact", contact.id);
-  const events: unknown[] = [];
+  const events: Array<unknown> = [];
   const unsubscribe = onCmsEvent((event) => events.push(event));
   try {
     expect(

@@ -22,7 +22,7 @@ export function EventMailTemplates({
   onClose: () => void;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Entry[]>([]);
+  const [items, setItems] = useState<Array<Entry>>([]);
   const [selected, setSelected] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");

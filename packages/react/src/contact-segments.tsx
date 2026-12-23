@@ -44,7 +44,7 @@ const preview = z.object({
   evaluatedAt: z.iso.datetime().optional(),
   segmentRevision: z.int().positive().optional(),
 });
-const operators: Record<Field, string[]> = {
+const operators: Record<Field, Array<string>> = {
   name: ["equal", "notEqual", "contains"],
   email: ["equal", "notEqual", "contains"],
   status: ["equal", "notEqual"],
@@ -109,8 +109,8 @@ export function ContactSegments({
   onDenied: () => void;
   canWrite: boolean;
 }) {
-  const [segments, setSegments] = useState<Segment[]>([]);
-  const [tags, setTags] = useState<z.infer<typeof tag>[]>([]);
+  const [segments, setSegments] = useState<Array<Segment>>([]);
+  const [tags, setTags] = useState<Array<z.infer<typeof tag>>>([]);
   const [statuses, setStatuses] = useState<z.infer<typeof statusSettings>["statuses"]>([]);
   const [draft, setDraft] = useState(initial);
   const [selected, setSelected] = useState<Segment>();

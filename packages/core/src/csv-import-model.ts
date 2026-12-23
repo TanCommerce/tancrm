@@ -6,7 +6,7 @@ export const csvSourceInput = z.strictObject({
   evidence: opaqueReferenceSchema(128),
   attest: z.literal(true),
 });
-const collection = (name: string, label: string, titleField: string, fields: string[]) =>
+const collection = (name: string, label: string, titleField: string, fields: Array<string>) =>
   privateSystemCollection({
     name,
     label,

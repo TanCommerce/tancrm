@@ -63,7 +63,7 @@ export function WorkTasks({
 }) {
   const [date, setDate] = useState(() => day(new Date()));
   const [state, setState] = useState<"all" | "open" | "completed">("all");
-  const [items, setItems] = useState<Task[]>([]);
+  const [items, setItems] = useState<Array<Task>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -466,7 +466,7 @@ function TaskReminders({
   onDenied: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<z.infer<typeof reminder>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof reminder>>>([]);
   const [due, setDue] = useState(() => local(new Date(Date.parse(task.startsAt) - 15 * 60000)));
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);

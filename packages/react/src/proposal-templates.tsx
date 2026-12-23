@@ -32,7 +32,7 @@ export function ProposalTemplates({
   onClose: () => void;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Entry[]>([]);
+  const [items, setItems] = useState<Array<Entry>>([]);
   const [selected, setSelected] = useState<Entry>();
   const [draft, setDraft] = useState<z.infer<typeof template>>(blank);
   const [amount, setAmount] = useState("0");

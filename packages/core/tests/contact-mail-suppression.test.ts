@@ -21,7 +21,7 @@ async function state(contactId: string) {
     suppressed: boolean;
     version: string;
     revision: number;
-    inherited: string[];
+    inherited: Array<string>;
   };
 }
 async function change(

@@ -25,12 +25,12 @@ export function IncomingReview({
   onClose: () => void;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<z.infer<typeof item>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof item>>>([]);
   const [more, setMore] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [detail, setDetail] = useState<z.infer<typeof detailSchema>>();
   const [query, setQuery] = useState("");
-  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [contacts, setContacts] = useState<Array<Contact>>([]);
   const [chosen, setChosen] = useState("");
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);

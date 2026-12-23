@@ -87,7 +87,7 @@ async function call(op: string, data: object, user = "writer", site = "site-a") 
         revision: number;
         ownerId?: string;
         ownerAssignedBy?: string;
-        aliases?: string[];
+        aliases?: Array<string>;
       };
     },
   };

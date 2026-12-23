@@ -51,7 +51,7 @@ export function ContactCsv({
     email: "email",
     status: "status",
   });
-  const [selected, setSelected] = useState<Field[]>(["name", "email", "status"]);
+  const [selected, setSelected] = useState<Array<Field>>(["name", "email", "status"]);
   const [saved, setSaved] = useState<z.infer<typeof segments>>([]);
   const [segment, setSegment] = useState("");
   const [result, setResult] = useState<z.infer<typeof checked>>();

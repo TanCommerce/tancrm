@@ -61,7 +61,7 @@ async function json(request: Request) {
     throw new SyntaxError();
   }
   const reader = request.body.getReader(),
-    chunks: Uint8Array[] = [];
+    chunks: Array<Uint8Array> = [];
   let size = 0;
   for (;;) {
     const part = await reader.read();

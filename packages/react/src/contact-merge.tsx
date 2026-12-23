@@ -15,7 +15,7 @@ export function ContactMerge({
   onDenied: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Contact[]>([]);
+  const [matches, setMatches] = useState<Array<Contact>>([]);
   const [preview, setPreview] = useState<ReturnType<typeof mergePreview.parse>>();
   const [secondaryId, setSecondaryId] = useState<string>();
   const [state, setState] = useState<

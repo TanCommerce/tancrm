@@ -39,7 +39,7 @@ test("uploads, retries and downloads a private attachment", async ({ page, conte
   ]);
   expect(download.suggestedFilename()).toBe("private.txt");
   const stream = await download.createReadStream();
-  const chunks: Buffer[] = [];
+  const chunks: Array<Buffer> = [];
   for await (const chunk of stream) {
     chunks.push(Buffer.from(chunk));
   }

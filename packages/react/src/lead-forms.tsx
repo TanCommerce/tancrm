@@ -218,7 +218,7 @@ export function LeadForms({
   onClose: () => void;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Form[]>([]);
+  const [items, setItems] = useState<Array<Form>>([]);
   const [draft, setDraft] = useState<Form>();
   const [pending, setPending] = useState<Form>();
   const [busy, setBusy] = useState(false);

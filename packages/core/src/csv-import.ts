@@ -116,7 +116,7 @@ const scope = (site: string, id: string): SourceContext => ({
   instanceId: id,
   state: "active",
 });
-async function rows(tx: StorageOps, collection: string, where: [string, string][]) {
+async function rows(tx: StorageOps, collection: string, where: Array<[string, string]>) {
   const result: Awaited<ReturnType<StorageOps["queryDocuments"]>>["items"] = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
@@ -299,7 +299,7 @@ async function recordRow(
   createdId?: string,
   created = false,
   subject = key,
-  additionalSubjects: string[] = [],
+  additionalSubjects: Array<string> = [],
 ) {
   const itemKey = createHash("sha256")
     .update(key + ":" + digest)

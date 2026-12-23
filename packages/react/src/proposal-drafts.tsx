@@ -50,7 +50,7 @@ export function ProposalDrafts({
   canInvoice: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Proposal[]>([]);
+  const [items, setItems] = useState<Array<Proposal>>([]);
   const [available, setAvailable] = useState<z.infer<typeof templates>["items"]>([]);
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(false);

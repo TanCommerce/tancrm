@@ -78,7 +78,7 @@ async function call(op: string, input: object, user = "writer", site = "site-a")
       result: {
         id: string;
         revision: number;
-        columns: string[];
+        columns: Array<string>;
         sort: { field: string; dir: string };
         items: Array<{ id: string; name: string }>;
       };
