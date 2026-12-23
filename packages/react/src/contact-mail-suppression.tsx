@@ -145,7 +145,7 @@ export function ContactMailSuppression({
                 checked={reviewed}
                 onChange={(event) => setReviewed(event.target.checked)}
               />
-              I reviewed the merged contact's suppression decisions
+              I reviewed the merged contact&apos;s suppression decisions
             </label>
           ) : null}
           <button

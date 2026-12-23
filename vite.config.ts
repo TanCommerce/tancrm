@@ -17,7 +17,6 @@ export default defineConfig({
       "quality/no-unknown-returns": "off",
       "quality/no-unsafe-dictionary-type": "off",
       "react/button-has-type": "off",
-      "react/no-unescaped-entities": "off",
       "react/refs": "off",
       "react/set-state-in-effect": "off",
       "react-hooks/exhaustive-deps": "off",
