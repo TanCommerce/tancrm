@@ -456,6 +456,8 @@ export async function confirmContactMerge(
           siteId: site,
           primaryId: input.primaryId,
           secondaryId: input.secondaryId,
+          // Normalize to JSON before persistence, including omission of undefined fields.
+          // eslint-disable-next-line unicorn/prefer-structured-clone
           receipt: z.json().parse(JSON.parse(JSON.stringify(receipt))),
           _revision: 1,
           _updatedAt: now,
