@@ -6,7 +6,7 @@ Keep both aligned when recording a decision. Use `reviewer · YYYY-MM-DD` in the
 
 Use the [outcome evidence map](../evidence/outcome-map.md) to locate specific test subcases and missing stages. It provides review leads and does not record independent decisions.
 
-The [selected candidate](../candidates/0.1.0-verification-9.md) identifies the publishable archives for this ledger. Record released evidence only after verifying the published artifacts.
+The [selected candidate](../candidates/0.1.0-verification-9.md) identifies the publishable archives for this ledger. The [released archive evidence](../evidence/released-0.1.0.md) records verification of the published artifacts.
 
 The optional `candidateReview` record captures an independent review of the documented candidate scope. It does not satisfy the final outcome or release gates. Update the record when the candidate revision changes.
 
