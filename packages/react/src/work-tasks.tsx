@@ -536,7 +536,7 @@ function TaskReminders({
             task.state === "open" &&
             task.assigneeId &&
             !items.some((item) => item.taskRevision === task.revision) && (
-              <form className="tc-editor" onSubmit={schedule}>
+              <form className="tc-editor" onSubmit={(event) => void schedule(event)}>
                 <label>
                   Remind at
                   <input
