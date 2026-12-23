@@ -70,7 +70,9 @@ export function useCustomFieldEditor(
   const entriesRef = useRef<Array<Entry>>([]);
   const readyRef = useRef<Promise<boolean>>(Promise.resolve(false));
   const denyRef = useRef(onDenied);
-  denyRef.current = onDenied;
+  useEffect(() => {
+    denyRef.current = onDenied;
+  }, [onDenied]);
   useEffect(() => {
     let active = true;
     const deny = () => {
