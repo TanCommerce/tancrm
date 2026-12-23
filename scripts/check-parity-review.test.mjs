@@ -32,6 +32,27 @@ const fixture = () => ({
 });
 const ids = ["H01", "A03"];
 
+test("records candidate review without granting release or outcome acceptance", () => {
+  const review = fixture();
+  review.outcomes = { H01: { decision: "pending" }, A03: { decision: "pending" } };
+  review.candidateReview = {
+    decision: "approved",
+    reviewer: "reviewer",
+    date: "2026-12-23",
+    sourceRevision: revision,
+    scope: "Documented configurations",
+    limitations: "Release evidence pending",
+    outcomes: [...ids],
+  };
+  assert.deepEqual(validateReview(review, ids), []);
+  assert.ok(validateReview(review, ids, { requireRelease: true }).length);
+  review.candidateReview.sourceRevision = "b".repeat(40);
+  assert.ok(validateReview(review, ids).some((error) => error.includes("Candidate review")));
+  review.candidateReview.sourceRevision = revision;
+  review.candidateReview.outcomes = ["H01", "H01"];
+  assert.ok(validateReview(review, ids).some((error) => error.includes("Candidate review")));
+});
+
 test("pending review is valid and cannot pass the release gate", () => {
   const review = fixture();
   review.outcomes.H01 = { decision: "pending" };
