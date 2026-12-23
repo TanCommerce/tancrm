@@ -7,6 +7,11 @@ export default defineConfig({
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
     overrides: [
+      // Test helpers return untyped HTTP fixture results for assertions.
+      {
+        files: ["tests/**", "packages/*/tests/**"],
+        rules: { "typescript/no-unsafe-return": "off" },
+      },
       // Test fixtures exercise untyped HTTP responses and mock interfaces.
       {
         files: ["tests/**", "packages/*/tests/**"],
@@ -124,7 +129,6 @@ export default defineConfig({
     ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
     rules: {
-      "typescript/no-unsafe-return": "off",
       "typescript/no-unsafe-type-assertion": "off",
       "unicorn/consistent-function-scoping": "off",
     },
