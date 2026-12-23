@@ -30,7 +30,7 @@ export const subscriberDataCollections = [
 export const subscriberQuery = z.strictObject({
   purpose: normalizedIdentifierSchema,
   segmentId: z.uuid().optional(),
-  offset: z.int().min(0).max(10000).default(0),
+  offset: z.int().min(0).max(10_000).default(0),
   limit: z.int().min(1).max(100).default(25),
 });
 export const subscriberExport = subscriberQuery.pick({ purpose: true, segmentId: true });
@@ -51,15 +51,19 @@ export const subscriberConsent = z
   );
 async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Subscriber workflow requires atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Subscriber locking unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of subscriberDataCollections.toSorted()) await tx.lockCollection(name);
+    }
+    for (const name of subscriberDataCollections.toSorted()) {
+      await tx.lockCollection(name);
+    }
     await assertFeatureEnabled(site, "mailpoet", tx);
     return fn(tx);
   });
@@ -68,8 +72,9 @@ async function evaluate(tx: StorageOps, site: string, input: z.output<typeof sub
   let definition: z.infer<typeof segmentDefinition> | undefined;
   if (input.segmentId) {
     const row = await tx.getDocument(segmentCollection.name, input.segmentId);
-    if (!row || row.deletedAt || row.doc.siteId !== site)
+    if (!row || row.deletedAt || row.doc.siteId !== site) {
       throw new CmsError("Segment not found.", "NOT_FOUND");
+    }
     definition = segmentDefinition.parse(row.doc.definition);
   }
   let members: Set<string> | undefined;
@@ -77,10 +82,15 @@ async function evaluate(tx: StorageOps, site: string, input: z.output<typeof sub
     members = new Set();
     for (let offset = 0; ; offset += 100) {
       const page = await previewSegment(site, definition, { offset, limit: 100 }, tx);
-      for (const item of page.items) members.add(item.id);
-      if (!page.hasMore) break;
-      if (members.size >= 10000)
+      for (const item of page.items) {
+        members.add(item.id);
+      }
+      if (!page.hasMore) {
+        break;
+      }
+      if (members.size >= 10_000) {
         throw new CmsError("Subscriber segment exceeds the supported limit.", "CONFLICT");
+      }
     }
   }
   const grouped = new Map<string, Array<z.infer<typeof marketingConsentEventSchema>>>();
@@ -99,16 +109,20 @@ async function evaluate(tx: StorageOps, site: string, input: z.output<typeof sub
         event.channel !== "email" ||
         event.purpose !== input.purpose ||
         (members && !members.has(event.contactId))
-      )
+      ) {
         continue;
+      }
       const prior = grouped.get(event.contactId) ?? [];
       prior.push(event);
       grouped.set(event.contactId, prior);
     }
     count += page.items.length;
-    if (count > 10000)
+    if (count > 10_000) {
       throw new CmsError("Subscriber history exceeds the supported limit.", "CONFLICT");
-    if (page.items.length < 1000) break;
+    }
+    if (page.items.length < 1000) {
+      break;
+    }
   }
   const now = new Date().toISOString();
   const result: Array<{ id: string; name: string; email: string; status: string }> = [];
@@ -122,18 +136,20 @@ async function evaluate(tx: StorageOps, site: string, input: z.output<typeof sub
       typeof contact.doc.email !== "string" ||
       typeof contact.doc.name !== "string" ||
       typeof contact.doc.status !== "string"
-    )
+    ) {
       continue;
+    }
     if (
       !(await getContactMailSuppressionInTransaction(tx, site, id)).suppressed &&
       effectiveEmailConsent(events, site, id, contact.doc.email, input.purpose, now)
-    )
+    ) {
       result.push({
         id,
         name: contact.doc.name,
         email: contact.doc.email,
         status: contact.doc.status,
       });
+    }
   }
   return result.sort((a, b) => a.name.localeCompare(b.name, "en-US") || a.id.localeCompare(b.id));
 }
@@ -152,8 +168,9 @@ export async function exportSubscribers(site: string, input: z.input<typeof subs
   const filter = subscriberExport.parse(input);
   return transaction(site, async (tx) => {
     const all = await evaluate(tx, site, filter);
-    if (all.length > 5000)
+    if (all.length > 5000) {
       throw new CmsError("Subscriber export exceeds the supported limit.", "CONFLICT");
+    }
     return {
       count: all.length,
       csv: encodeCsv(

@@ -15,7 +15,9 @@ function allowed(request: Request) {
   );
 }
 async function run({ request }: { request: Request }) {
-  if (!allowed(request)) return new Response(null, { status: 403 });
+  if (!allowed(request)) {
+    return new Response(null, { status: 403 });
+  }
   await processContactMail({
     siteId: fixtureSiteId,
     transportId: "fixture-mail",
@@ -39,7 +41,9 @@ async function run({ request }: { request: Request }) {
       {
         authorize: () => true,
         verify: async (original) => {
-          if (!allowed(original)) throw new Error("Denied");
+          if (!allowed(original)) {
+            throw new Error("Denied");
+          }
           const data = (await original.json()) as { mailId: string; observedAt: string };
           return {
             eventKey: "fixture-open:" + data.mailId,

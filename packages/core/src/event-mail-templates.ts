@@ -1,15 +1,15 @@
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { StorageOps } from "@tanstack/cms-core/storage";
-import { z } from "zod";
+import type { z } from "zod";
 import {
   defaultEventMailTemplate,
   eventMailFields,
   mailEventSchema,
   renderEventMail,
   validateEventMailTemplate,
-  type MailEvent,
 } from "./event-mail-renderer.ts";
+import type { MailEvent } from "./event-mail-renderer.ts";
 import {
   eventTemplateCollection,
   eventTemplateDocument,
@@ -31,14 +31,16 @@ const index = (id: string) => ({
 });
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Mail templates require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Mail template locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     await tx.lockCollection(collection);
     return fn(tx);
   });
@@ -49,7 +51,7 @@ export async function readEventMailTemplateInTransaction(
   siteId: string,
   event: MailEvent,
 ) {
-  const records: z.output<typeof eventTemplateDocument>[] = [];
+  const records: Array<z.output<typeof eventTemplateDocument>> = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
       collections: [collection],
@@ -62,10 +64,14 @@ export async function readEventMailTemplateInTransaction(
       limit: 1000,
     });
     records.push(...page.items.map((row) => eventTemplateDocument.parse(row.doc)));
-    if (page.items.length < 1000) break;
+    if (page.items.length < 1000) {
+      break;
+    }
   }
   records.sort((a, b) => a.revision - b.revision);
-  if (records.some((record, index) => record.revision !== index + 1)) throw conflict();
+  if (records.some((record, index) => record.revision !== index + 1)) {
+    throw conflict();
+  }
   const latest = records.at(-1);
   return {
     event,
@@ -77,8 +83,9 @@ export async function readEventMailTemplateInTransaction(
 export async function listEventMailTemplates(siteId: string) {
   return transaction(async (tx) => {
     const items = [];
-    for (const event of mailEventSchema.options)
+    for (const event of mailEventSchema.options) {
       items.push(await readEventMailTemplateInTransaction(tx, siteId, event));
+    }
     return { items };
   });
 }
@@ -98,7 +105,7 @@ export function previewEventMailTemplate(input: z.input<typeof eventTemplatePrev
     return renderEventMail(
       event,
       template,
-      Object.fromEntries(eventMailFields(event).map((key) => [key, samples[key]!])),
+      Object.fromEntries(eventMailFields(event).map((key) => [key, samples[key]])),
     );
   } catch {
     throw new CmsError("Mail template contains invalid placeholders or content.", "BAD_REQUEST");
@@ -132,11 +139,14 @@ export async function saveEventMailTemplate(
       });
       if (
         previous.items.length === 1 &&
-        eventTemplateDocument.parse(previous.items[0]!.doc).actor === actor
-      )
+        eventTemplateDocument.parse(previous.items[0].doc).actor === actor
+      ) {
         return current;
+      }
     }
-    if (current.revision !== data.revision) throw conflict();
+    if (current.revision !== data.revision) {
+      throw conflict();
+    }
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     const doc = eventTemplateDocument.parse({

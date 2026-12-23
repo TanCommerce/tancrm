@@ -44,7 +44,7 @@ const preview = z.object({
   evaluatedAt: z.iso.datetime().optional(),
   segmentRevision: z.int().positive().optional(),
 });
-const operators: Record<Field, string[]> = {
+const operators: Record<Field, Array<string>> = {
   name: ["equal", "notEqual", "contains"],
   email: ["equal", "notEqual", "contains"],
   status: ["equal", "notEqual"],
@@ -92,11 +92,11 @@ function clean(c: Condition) {
     operator: c.operator,
     ...(!["missing", "present", "isTrue", "isFalse"].includes(c.operator)
       ? { value: c.value ?? "" }
-      : {}),
-    ...(c.operator === "range" ? { end: c.end ?? "" } : {}),
+      : null),
+    ...(c.operator === "range" ? { end: c.end ?? "" } : null),
     ...(c.field === "storeCustomer" || c.field === "storeOrderCount"
       ? { connectionId: c.connectionId ?? "" }
-      : {}),
+      : null),
   };
 }
 
@@ -109,8 +109,8 @@ export function ContactSegments({
   onDenied: () => void;
   canWrite: boolean;
 }) {
-  const [segments, setSegments] = useState<Segment[]>([]);
-  const [tags, setTags] = useState<z.infer<typeof tag>[]>([]);
+  const [segments, setSegments] = useState<Array<Segment>>([]);
+  const [tags, setTags] = useState<Array<z.infer<typeof tag>>>([]);
   const [statuses, setStatuses] = useState<z.infer<typeof statusSettings>["statuses"]>([]);
   const [draft, setDraft] = useState(initial);
   const [selected, setSelected] = useState<Segment>();
@@ -129,13 +129,17 @@ export function ContactSegments({
       post("GetStatusSettings", {}, statusSettings, onDenied),
     ])
       .then(([saved, vocabulary, settings]) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setSegments(saved);
         setTags(vocabulary.filter((t) => t.state === "active"));
         setStatuses(settings.statuses);
       })
       .catch(() => {
-        if (active) setError("Could not load segment settings.");
+        if (active) {
+          setError("Could not load segment settings.");
+        }
       });
     return () => {
       active = false;
@@ -153,7 +157,9 @@ export function ContactSegments({
     setError("");
   }
   async function runPreview(offset = 0, savedId?: string) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     setResult(undefined);
@@ -172,15 +178,18 @@ export function ContactSegments({
           );
       setResult(next);
       setResultOffset(offset);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Preview failed. Check the conditions and available tags.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function save() {
-    if (busy || !name.trim()) return;
+    if (busy || !name.trim()) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -191,7 +200,7 @@ export function ContactSegments({
           mode: draft.mode,
           conditions: draft.conditions.map(clean),
           revision: selected?.revision ?? 0,
-          ...(selected ? { id: selected.id } : {}),
+          ...(selected ? { id: selected.id } : null),
         },
         segment,
         onDenied,
@@ -201,9 +210,10 @@ export function ContactSegments({
       );
       setSelected(next);
       setError("Segment saved.");
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Save failed or is uncertain. Reload saved segments before trying again.");
+      }
     } finally {
       setBusy(false);
     }
@@ -272,11 +282,11 @@ export function ContactSegments({
                 const field = e.target.value as Field;
                 changeCondition(i, {
                   field,
-                  operator: operators[field][0]!,
+                  operator: operators[field][0],
                   value: field === "storeOrderCount" ? "0" : defaultValue(field),
                   ...(field === "storeCustomer" || field === "storeOrderCount"
                     ? { connectionId: "" }
-                    : {}),
+                    : null),
                 });
               }}
             >

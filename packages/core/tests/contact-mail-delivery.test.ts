@@ -25,7 +25,7 @@ async function person(name: string) {
 }
 function provider() {
   const receipts = new Map<string, string>();
-  const sent: string[] = [];
+  const sent: Array<string> = [];
   let interrupt = false;
   return {
     sent,
@@ -85,7 +85,7 @@ it("reconciles a lost provider response without duplicate delivery", async () =>
     transportId: "test-mail",
     provider: mail,
     authorizeSender: async () => true,
-    now: new Date(Date.now() + 120000).toISOString(),
+    now: new Date(Date.now() + 120_000).toISOString(),
   });
   expect(mail.sent).toEqual([contact.email]);
   const history = await call("ListContactMail", { contactId: contact.id });
@@ -294,7 +294,7 @@ it("stops retrying a definitively rejected message after the attempt limit", asy
       transportId: "test-mail",
       provider: transport,
       authorizeSender: async () => true,
-      now: new Date(start + n * 120000).toISOString(),
+      now: new Date(start + n * 120_000).toISOString(),
     });
   }
   const item = (await call("ListContactMail", { contactId: contact.id })).body.result.items[0];

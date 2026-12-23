@@ -75,7 +75,7 @@ export const reversalDocument = z.object({
   createdBy: z.string().min(1).max(128),
   recordedAt: z.iso.datetime(),
 });
-function collection(name: string, label: string, texts: string[], numbers: string[]) {
+function collection(name: string, label: string, texts: Array<string>, numbers: Array<string>) {
   return privateSystemCollection({
     name,
     label,

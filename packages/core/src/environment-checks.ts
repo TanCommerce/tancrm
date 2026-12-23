@@ -1,4 +1,5 @@
-import { getCmsConfig, type CmsWebhook } from "@tanstack/cms-core";
+import { getCmsConfig } from "@tanstack/cms-core";
+import type { CmsWebhook } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import { tancrmDefinition } from "./definition.ts";
 
@@ -7,8 +8,8 @@ type HookScope = Pick<CmsWebhook, "collections" | "events">;
 type EnvironmentInput = {
   authentication: boolean;
   site: boolean;
-  collections: readonly string[];
-  webhooks?: readonly HookScope[];
+  collections: ReadonlyArray<string>;
+  webhooks?: ReadonlyArray<HookScope>;
   storage: () => Promise<StorageCapabilities>;
 };
 

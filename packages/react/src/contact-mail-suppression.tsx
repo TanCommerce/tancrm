@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
@@ -30,7 +31,7 @@ export function ContactMailSuppression({
   onDenied: () => void;
 }) {
   const [state, setState] = useState<State>();
-  const [history, setHistory] = useState<Event[]>([]);
+  const [history, setHistory] = useState<Array<Event>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [evidence, setEvidence] = useState("");
   const [reviewed, setReviewed] = useState(false);
@@ -56,7 +57,9 @@ export function ContactMailSuppression({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load mail preferences.");
+        if (active) {
+          setError("Could not load mail preferences.");
+        }
       });
     return () => {
       active = false;
@@ -70,8 +73,9 @@ export function ContactMailSuppression({
       busy ||
       !evidence.trim() ||
       (state.suppressed && state.inherited.length && !reviewed)
-    )
+    ) {
       return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -89,8 +93,10 @@ export function ContactMailSuppression({
         onDenied,
       );
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
       setError("The change could not be confirmed. Reload to check the current preference.");
       setState(undefined);
     } finally {
@@ -98,7 +104,9 @@ export function ContactMailSuppression({
     }
   }
   async function more() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const page = await post(
@@ -137,7 +145,7 @@ export function ContactMailSuppression({
                 checked={reviewed}
                 onChange={(event) => setReviewed(event.target.checked)}
               />
-              I reviewed the merged contact's suppression decisions
+              I reviewed the merged contact&apos;s suppression decisions
             </label>
           ) : null}
           <button

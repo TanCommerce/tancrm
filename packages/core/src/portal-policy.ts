@@ -1,4 +1,5 @@
 import { CmsError } from "@tanstack/cms-core";
+import type { StorageOps } from "@tanstack/cms-core/storage";
 import { getStorage } from "@tanstack/cms-core/server";
 import { contactCollection } from "./definition.ts";
 import { portalGrantCollection } from "./incoming-model.ts";
@@ -9,24 +10,25 @@ import {
   revokePortalGrantsInTransaction,
 } from "./portal-policy-store.ts";
 
-async function transaction<T>(
-  fn: (tx: import("@tanstack/cms-core/storage").StorageOps) => Promise<T>,
-) {
+async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Portal policy requires writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Portal policy locking unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       portalGrantCollection.name,
       portalPolicyCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }

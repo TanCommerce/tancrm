@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it, afterAll, beforeAll } from "vite-plus/test";
 import { validateCustomFieldValue } from "../src/custom-fields.ts";
 import type { CustomFieldDefinition } from "../src/custom-field-model.ts";
 
@@ -9,12 +9,12 @@ const base = {
   state: "active",
   position: 0,
 } as const;
-function validate(type: CustomFieldDefinition["type"], value: unknown, options?: string[]) {
-  return validateCustomFieldValue({ ...base, type, ...(options ? { options } : {}) }, value);
+function validate(type: CustomFieldDefinition["type"], value: unknown, options?: Array<string>) {
+  return validateCustomFieldValue({ ...base, type, ...(options ? { options } : null) }, value);
 }
 it("validates each descriptive field type using the configured constraints", () => {
   expect(validate("text", "hello")).toBe("hello");
-  expect(validate("textarea", "x".repeat(32768))).toHaveLength(32768);
+  expect(validate("textarea", "x".repeat(32_768))).toHaveLength(32_768);
   expect(validate("date", "2024-02-29")).toBe("2024-02-29");
   expect(validate("tel", " +123 ")).toBe("+123");
   expect(validate("email", " A@EXAMPLE.TEST ")).toBe("a@example.test");
@@ -26,7 +26,7 @@ it("validates each descriptive field type using the configured constraints", () 
   expect(validate("checkbox", ["two"], ["one", "two"])).toEqual(["two"]);
   for (const [type, value, options] of [
     ["text", "é".repeat(2049)],
-    ["textarea", "x".repeat(32769)],
+    ["textarea", "x".repeat(32_769)],
     ["date", "2023-02-29"],
     ["tel", "x".repeat(65)],
     ["email", "invalid"],
@@ -37,8 +37,9 @@ it("validates each descriptive field type using the configured constraints", () 
     ["select", "other", ["one"]],
     ["radio", "other", ["one"]],
     ["checkbox", ["one", "one"], ["one"]],
-  ] as const)
+  ] as const) {
     expect(() => validate(type, value, options ? [...options] : undefined)).toThrow();
+  }
 });
 
 import { mkdtemp, rm } from "node:fs/promises";
@@ -49,7 +50,6 @@ import { defineCms } from "@tanstack/cms-core";
 import { defineCmsDefinition } from "@tanstack/cms-core/definition";
 import { closeStore, getStorage, listCollectionsMeta, onCmsEvent } from "@tanstack/cms-core/server";
 import { createPgliteStorage } from "@tanstack/cms-store-postgres/pglite";
-import { afterAll, beforeAll } from "vite-plus/test";
 import { tancrmDefinition } from "../src/definition.ts";
 import { tancrm } from "../src/index.ts";
 import { exportPublicCmsContent } from "../src/public-transfer.ts";
@@ -69,7 +69,9 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request.headers.get("x-user");
-        if (id === "writer") return { id, role: "admin" };
+        if (id === "writer") {
+          return { id, role: "admin" };
+        }
         const matrix = id?.match(/^matrix-([01])([01])-([01])([01])$/);
         return matrix
           ? {
@@ -98,7 +100,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(name: string, data: object, user = "writer", site = "site-a") {
   const origin = "https://host.example.test";
@@ -247,9 +251,9 @@ it("checks current grants before disclosing owner or field existence", async () 
     email: "permission@example.test",
   });
   const id = (owner.body.result as { id: string }).id;
-  for (const cr of [0, 1])
-    for (const cw of [0, 1])
-      for (const rr of [0, 1])
+  for (const cr of [0, 1]) {
+    for (const cw of [0, 1]) {
+      for (const rr of [0, 1]) {
         for (const rw of [0, 1]) {
           const user = `matrix-${cr}${cw}-${rr}${rw}`;
           const read = await call(
@@ -273,6 +277,9 @@ it("checks current grants before disclosing owner or field existence", async () 
             expect(JSON.stringify(write.body)).not.toContain("gold");
           }
         }
+      }
+    }
+  }
 });
 
 it("allocates distinct numbers for concurrent owners and rejects caller-supplied numbers", async () => {
@@ -398,7 +405,7 @@ it("clears a value without resetting its revision or reusing an auto number", as
 it("keeps field values out of generic reads, events, revisions, audit and public transfer", async () => {
   const secret = "private-value-9f82c1";
   const storage = await getStorage();
-  const events: unknown[] = [];
+  const events: Array<unknown> = [];
   const unsubscribe = onCmsEvent((event) => events.push(event));
   try {
     const saved = await call("CreateContact", {
@@ -409,7 +416,7 @@ it("keeps field values out of generic reads, events, revisions, audit and public
     expect(saved.status).toBe(200);
     const owner = saved.body.result as { id: string; revision: number };
     const existing = (await call("GetCustomFieldSettings", { objectType: "contact" })).body
-      .result as { revision: number; fields: object[] };
+      .result as { revision: number; fields: Array<object> };
     const config = await call("UpdateCustomFieldSettings", {
       objectType: "contact",
       revision: existing.revision,
@@ -449,12 +456,13 @@ it("keeps field values out of generic reads, events, revisions, audit and public
       collections: ["tancrm_custom_field_value"],
       where: [{ field: "ownerId", value: owner.id, scalar: true }],
     });
-    for (const row of rows.items)
+    for (const row of rows.items) {
       expect(await storage.listRevisions(row.collection, row.id)).toEqual([]);
+    }
     expect(JSON.stringify(await storage.listAudit())).not.toContain(secret);
     expect(JSON.stringify(events)).not.toContain(secret);
     expect(
-      JSON.stringify(await storage.claimEvents?.(new Date(Date.now() + 60000).toISOString(), 100)),
+      JSON.stringify(await storage.claimEvents?.(new Date(Date.now() + 60_000).toISOString(), 100)),
     ).not.toContain(secret);
     expect(JSON.stringify(await exportPublicCmsContent([]))).not.toContain(secret);
   } finally {
@@ -487,7 +495,7 @@ it("binds an explicitly selected legacy contact once before allowing custom valu
 it("rejects auto-number collisions after formatting changes without consuming the counter", async () => {
   const current = (await call("GetCustomFieldSettings", { objectType: "company" })).body.result as {
     revision: number;
-    fields: object[];
+    fields: Array<object>;
   };
   const field = {
     ...base,
@@ -544,7 +552,7 @@ it("rejects auto-number collisions after formatting changes without consuming th
 it("retains values through retirement and rejects incompatible definition changes", async () => {
   const current = (await call("GetCustomFieldSettings", { objectType: "contact" })).body.result as {
     revision: number;
-    fields: Array<{ key: string; type: string; state: string; options?: string[] }>;
+    fields: Array<{ key: string; type: string; state: string; options?: Array<string> }>;
   };
   const invalid = current.fields.map((f) =>
     f.key === "category" ? { ...f, options: ["silver"] } : f,
@@ -629,8 +637,8 @@ it("validates every supported type through a record operation and rolls back mal
     key: "typed_" + type,
     type,
     position: position + i,
-    ...(["select", "radio", "checkbox"].includes(type) ? { options: ["one", "two"] } : {}),
-    ...(type === "autonumber" ? { autoNumber: { prefix: "T-", nextNumber: 1, suffix: "" } } : {}),
+    ...(["select", "radio", "checkbox"].includes(type) ? { options: ["one", "two"] } : null),
+    ...(type === "autonumber" ? { autoNumber: { prefix: "T-", nextNumber: 1, suffix: "" } } : null),
   }));
   expect(
     (
@@ -647,13 +655,13 @@ it("validates every supported type through a record operation and rolls back mal
       key: "typed_" + type,
       addressSlot: "primary",
       revision: 0,
-      ...(value !== undefined ? { value } : {}),
+      ...(value !== undefined ? { value } : null),
     })),
   });
   expect(created.status).toBe(200);
   const owner = created.body.result as { id: string; revision: number };
   const read = await call("GetCustomFieldValues", { ownerType: "company", ownerId: owner.id });
-  expect((read.body.result.fields as unknown[]).length).toBe(12);
+  expect((read.body.result.fields as Array<unknown>).length).toBe(12);
   for (const [type, , invalid] of cases) {
     const rejected = await call("UpdateCustomFieldValues", {
       ownerType: "company",

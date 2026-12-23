@@ -39,7 +39,7 @@ export const donationListInput = z.strictObject({
   offset: z.int().min(0).max(1_000_000).default(0),
   limit: z.int().min(1).max(100).default(25),
 });
-const collection = (name: string, label: string, titleField: string, fields: string[]) =>
+const collection = (name: string, label: string, titleField: string, fields: Array<string>) =>
   privateSystemCollection({
     name,
     label,

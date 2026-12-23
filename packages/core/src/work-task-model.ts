@@ -8,7 +8,9 @@ const zone = z
   .max(100)
   .refine((s) => {
     try {
-      if (s !== "UTC" && !s.includes("/")) return false;
+      if (s !== "UTC" && !s.includes("/")) {
+        return false;
+      }
       new Intl.DateTimeFormat("en", { timeZone: s });
       return true;
     } catch {

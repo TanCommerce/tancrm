@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
@@ -21,7 +22,7 @@ export function EventMailTemplates({
   onClose: () => void;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Entry[]>([]);
+  const [items, setItems] = useState<Array<Entry>>([]);
   const [selected, setSelected] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -41,19 +42,27 @@ export function EventMailTemplates({
     let active = true;
     post("ListEventMailTemplates", {}, eventMailTemplatesPage, onDenied)
       .then((page) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setItems(page.items);
-        if (page.items[0]) select(page.items[0]);
+        if (page.items[0]) {
+          select(page.items[0]);
+        }
       })
       .catch(() => {
-        if (active) setError("Could not load mail templates.");
+        if (active) {
+          setError("Could not load mail templates.");
+        }
       });
     return () => {
       active = false;
     };
   }, [reload, onDenied]);
   async function showPreview() {
-    if (!current || busy) return;
+    if (!current || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -74,7 +83,9 @@ export function EventMailTemplates({
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!current || busy || !canWrite) return;
+    if (!current || busy || !canWrite) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -90,9 +101,9 @@ export function EventMailTemplates({
       );
       setItems((prior) => prior.map((item) => (item.event === saved.event ? saved : item)));
       setPreview(undefined);
-    } catch (cause) {
+    } catch (error_) {
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "The template changed. Reload before saving."
           : "The template could not be saved.",
       );
@@ -115,7 +126,9 @@ export function EventMailTemplates({
               disabled={busy}
               onChange={(event) => {
                 const item = items.find((value) => value.event === event.target.value);
-                if (item) select(item);
+                if (item) {
+                  select(item);
+                }
               }}
             >
               {items.map((item) => (
@@ -146,7 +159,7 @@ export function EventMailTemplates({
             Template body
             <textarea
               value={body}
-              maxLength={32768}
+              maxLength={32_768}
               disabled={!canWrite || busy}
               onChange={(event) => {
                 setBody(event.target.value);

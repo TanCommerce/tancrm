@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 import { origin, save, signIn } from "./fixture.ts";
 
 async function reset(context: BrowserContext) {
@@ -21,8 +22,9 @@ test("saves private columns and sorting across reloads", async ({ page, context 
   await signIn(context, "second");
   await reset(context);
   const token = crypto.randomUUID().slice(0, 8);
-  for (const name of ["Alpha", "Beta", "Gamma"])
+  for (const name of ["Alpha", "Beta", "Gamma"]) {
     await save(context, token + " " + name, crypto.randomUUID() + "@example.test");
+  }
   try {
     await page.goto("/staff/contacts");
     await page.getByRole("button", { name: "List preferences" }).click();

@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { contactListPreferences, post, RequestError, type ContactListPreferences } from "./api.ts";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { contactListPreferences, post, RequestError } from "./api.ts";
+import type { ContactListPreferences } from "./api.ts";
 
 export function ContactListSettings({
   settings,
@@ -28,7 +30,9 @@ export function ContactListSettings({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || stale) return;
+    if (busy || stale) {
+      return;
+    }
     setBusy(true);
     try {
       await post(
@@ -39,9 +43,14 @@ export function ContactListSettings({
       );
       onSaved();
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
-      if (error instanceof RequestError && error.status === 409) setStale(true);
-      else onUncertain();
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
+      if (error instanceof RequestError && error.status === 409) {
+        setStale(true);
+      } else {
+        onUncertain();
+      }
     } finally {
       setBusy(false);
     }
@@ -51,7 +60,7 @@ export function ContactListSettings({
       <fieldset disabled={busy || stale}>
         <legend>Visible columns</legend>
         <label className="tc-check">
-          <input type="checkbox" checked disabled /> Name
+          <input type="checkbox" checked disabled readOnly /> Name
         </label>
         {(["email", "status"] as const).map((column) => (
           <label className="tc-check" key={column}>

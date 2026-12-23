@@ -67,8 +67,11 @@ try {
     run("tar", ["-xzf", archive, "--strip-components=1", "-C", join(output, name)]);
   }
   writeFileSync(join(output, "revision"), revision + "\n");
-  if (extending) renameSync(join(output, "ui-react"), join(destination, "ui-react"));
-  else renameSync(output, destination);
+  if (extending) {
+    renameSync(join(output, "ui-react"), join(destination, "ui-react"));
+  } else {
+    renameSync(output, destination);
+  }
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

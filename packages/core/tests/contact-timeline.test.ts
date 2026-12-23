@@ -68,7 +68,7 @@ it("preserves original note attribution across chained contact merges", async ()
   );
   const [a, b, c] = contacts;
   await createContactNote("site-a", "staff", {
-    contactId: c!.id,
+    contactId: c.id,
     noteKey: crypto.randomUUID(),
     body: "Source history",
   });
@@ -82,14 +82,14 @@ it("preserves original note attribution across chained contact merges", async ()
       previewHash: preview.previewHash,
     });
   }
-  await merge(b!.id, c!.id);
-  await merge(a!.id, b!.id);
-  const page = await getContactTimeline("site-a", { contactId: a!.id, offset: 0, limit: 10 });
+  await merge(b.id, c.id);
+  await merge(a.id, b.id);
+  const page = await getContactTimeline("site-a", { contactId: a.id, offset: 0, limit: 10 });
   expect(page.items.filter((item) => item.kind === "note")).toMatchObject([
-    { kind: "note", contactId: c!.id, body: "Source history" },
+    { kind: "note", contactId: c.id, body: "Source history" },
   ]);
   await expect(
-    getContactTimeline("site-a", { contactId: c!.id, offset: 0, limit: 10 }),
+    getContactTimeline("site-a", { contactId: c.id, offset: 0, limit: 10 }),
   ).rejects.toThrow();
 });
 

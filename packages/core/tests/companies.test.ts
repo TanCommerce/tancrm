@@ -76,9 +76,13 @@ function setup() {
     auth: {
       getUser: ({ request }) => {
         const id = request?.headers.get("x-test-staff");
-        if (!id) return null;
+        if (!id) {
+          return null;
+        }
         const matrix = /^matrix-(none|read|write|both)-(none|read|write|both)$/.exec(id);
-        if (matrix) return { id, role: cmsRole[matrix[1] as keyof typeof cmsRole] };
+        if (matrix) {
+          return { id, role: cmsRole[matrix[1] as keyof typeof cmsRole] };
+        }
         if (id === "company-only") {
           return {
             user: { id, role: "admin" },
@@ -122,7 +126,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dataDir) await rm(dataDir, { recursive: true, force: true });
+  if (dataDir) {
+    await rm(dataDir, { recursive: true, force: true });
+  }
 });
 
 function call(name: string, input: object, user = "writer", siteId = "site-one") {
@@ -355,7 +361,9 @@ it("rejects unsupported atomic storage before changing the company collection", 
     limit: 1000,
   });
   const descriptor = Object.getOwnPropertyDescriptor(storage, "transactionMode");
-  if (!descriptor) throw new Error("Fixture needs an explicit transaction mode.");
+  if (!descriptor) {
+    throw new Error("Fixture needs an explicit transaction mode.");
+  }
   try {
     Object.defineProperty(storage, "transactionMode", { value: "batch", configurable: true });
     const response = await call("tancrmCreateCompany", { name: "Must not save" });

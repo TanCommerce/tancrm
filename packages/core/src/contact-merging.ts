@@ -9,11 +9,8 @@ import { contactView, assertNoContactWebhook } from "./contacts.ts";
 import { deleteContactInTransaction } from "./contact-deletion.ts";
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { applyMergedTags, mergeTagSnapshot } from "./contact-tags.ts";
-import {
-  contactMergeCollection,
-  confirmMergeInput,
-  mergePairInput,
-} from "./contact-merge-model.ts";
+import type { confirmMergeInput, mergePairInput } from "./contact-merge-model.ts";
+import { contactMergeCollection } from "./contact-merge-model.ts";
 import {
   companyCollection,
   companyAssociationCollection,
@@ -30,8 +27,8 @@ import {
   applyCustomFieldValues,
   lockCustomCollections,
   validateCustomFieldValue,
-  type CustomFieldChange,
 } from "./custom-fields.ts";
+import type { CustomFieldChange } from "./custom-fields.ts";
 
 const collection = contactMergeCollection.name;
 const index = (id: string): DocumentIndex => ({
@@ -92,18 +89,22 @@ async function rows(
       limit: 1000,
     });
     result.push(...page.items);
-    if (page.items.length < 1000) return result;
+    if (page.items.length < 1000) {
+      return result;
+    }
   }
 }
 async function activeContact(tx: StorageOps, site: string, id: string) {
   const record = await tx.getDocument(contactCollection.name, id);
-  if (!record || record.deletedAt || record.doc.siteId !== site)
+  if (!record || record.deletedAt || record.doc.siteId !== site) {
     throw new CmsError("Contact not found.", "NOT_FOUND");
+  }
   return record;
 }
 async function prepare(tx: StorageOps, site: string, input: z.output<typeof mergePairInput>) {
-  if (input.primaryId === input.secondaryId)
+  if (input.primaryId === input.secondaryId) {
     throw new CmsError("Choose two different contacts.", "BAD_REQUEST");
+  }
   const [primaryRecord, secondaryRecord] = await Promise.all([
     activeContact(tx, site, input.primaryId),
     activeContact(tx, site, input.secondaryId),
@@ -118,7 +119,9 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
   }> = [];
   const updates: Record<string, string> = {};
   for (const field of ordinaryFields) {
-    if (empty(secondary[field])) continue;
+    if (empty(secondary[field])) {
+      continue;
+    }
     const fill = empty(primary[field]);
     fields.push({
       field,
@@ -126,25 +129,31 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
       primary: primary[field] ?? null,
       secondary: secondary[field],
     });
-    if (fill) updates[field] = secondary[field]!;
+    if (fill) {
+      updates[field] = secondary[field]!;
+    }
   }
   for (const field of ["aliases", "ownerId"] as const) {
-    if (!empty(secondary[field]))
+    if (!empty(secondary[field])) {
       fields.push({
         field,
         action: "retain",
         primary: primary[field] ?? null,
         secondary: secondary[field],
       });
+    }
   }
   const config = await rows(tx, customFieldConfigurationCollection.name, [
     { field: "siteId", value: site, scalar: true },
   ]);
-  const definitions = new Map<string, z.output<typeof customFieldDefinitionSchema>[]>();
+  const definitions = new Map<string, Array<z.output<typeof customFieldDefinitionSchema>>>();
   for (const row of config) {
-    if (row.doc.objectType !== "contact" && row.doc.objectType !== "address") continue;
-    if (definitions.has(row.doc.objectType))
+    if (row.doc.objectType !== "contact" && row.doc.objectType !== "address") {
+      continue;
+    }
+    if (definitions.has(row.doc.objectType)) {
       throw new CmsError("Custom field configuration is conflicting.", "CONFLICT");
+    }
     definitions.set(row.doc.objectType, z.array(customFieldDefinitionSchema).parse(row.doc.fields));
   }
   const valuesFor = async (id: string) =>
@@ -162,11 +171,15 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     valuesFor(primary.id),
     valuesFor(secondary.id),
   ]);
-  const customChanges: CustomFieldChange[] = [];
+  const customChanges: Array<CustomFieldChange> = [];
   for (const value of secondaryValues) {
-    if (value.objectType !== "contact" && value.objectType !== "address") continue;
+    if (value.objectType !== "contact" && value.objectType !== "address") {
+      continue;
+    }
     const definition = definitions.get(value.objectType)?.find((f) => f.key === value.fieldKey);
-    if (!definition || definition.visibility !== "visible" || empty(value.value)) continue;
+    if (!definition || definition.visibility !== "visible" || empty(value.value)) {
+      continue;
+    }
     const existing = primaryValues.find(
       (v) =>
         v.objectType === value.objectType &&
@@ -189,13 +202,14 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
       primary: existing?.value ?? null,
       secondary: value.value,
     });
-    if (fill)
+    if (fill) {
       customChanges.push({
         key: value.fieldKey,
         value: value.value,
         revision: existing?.revision ?? 0,
-        ...(value.addressSlot ? { addressSlot: value.addressSlot } : {}),
+        ...(value.addressSlot ? { addressSlot: value.addressSlot } : null),
       });
+    }
   }
   const associationsFor = (id: string) =>
     rows(tx, companyAssociationCollection.name, [
@@ -207,23 +221,28 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     associationsFor(primary.id),
     associationsFor(secondary.id),
   ]);
-  if (secondaryLinks.length) await assertFeatureEnabled(site, "b2bmode", tx);
+  if (secondaryLinks.length) {
+    await assertFeatureEnabled(site, "b2bmode", tx);
+  }
   const seen = new Set<string>();
   for (const row of primaryLinks) {
     const companyId = z.uuid().parse(row.doc.companyId);
-    if (seen.has(companyId))
+    if (seen.has(companyId)) {
       throw new CmsError("Company relationships are conflicting.", "CONFLICT");
+    }
     seen.add(companyId);
   }
   const companyIds = new Set<string>();
   for (const row of secondaryLinks) {
     const companyId = z.uuid().parse(row.doc.companyId);
-    if (companyIds.has(companyId))
+    if (companyIds.has(companyId)) {
       throw new CmsError("Company relationships are conflicting.", "CONFLICT");
+    }
     companyIds.add(companyId);
     const company = await tx.getDocument(companyCollection.name, companyId);
-    if (!company || company.deletedAt || company.doc.siteId !== site)
+    if (!company || company.deletedAt || company.doc.siteId !== site) {
       throw new CmsError("Company relationship is unavailable.", "CONFLICT");
+    }
   }
   const securityRows = await Promise.all(
     [identityLinkCollection.name, portalGrantCollection.name].map((name) =>
@@ -264,17 +283,18 @@ async function prepare(tx: StorageOps, site: string, input: z.output<typeof merg
     secondaryLinks,
     tagPlan,
     previewHash,
-    sourceIdentityLinks: securityRows[0]!.length,
-    sourcePortalGrants: securityRows[1]!.length,
+    sourceIdentityLinks: securityRows[0].length,
+    sourcePortalGrants: securityRows[1].length,
   };
 }
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Contact merging requires writable atomic CMS Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
     await lockCustomCollections(tx, locks);
     return fn(tx);
@@ -299,8 +319,9 @@ export async function previewContactMerge(site: string, input: z.output<typeof m
 }
 export async function getContactMergeReceipt(site: string, secondaryId: string) {
   const record = await (await getStorage()).getDocument(collection, secondaryId);
-  if (!record || record.deletedAt || record.doc.siteId !== site)
+  if (!record || record.deletedAt || record.doc.siteId !== site) {
     throw new CmsError("Merge receipt not found.", "NOT_FOUND");
+  }
   return z
     .object({
       primaryId: z.uuid(),
@@ -319,15 +340,18 @@ export async function confirmContactMerge(
   return transaction(async (tx) => {
     const prior = await tx.getDocument(collection, input.secondaryId);
     if (prior) {
-      if (prior.doc.siteId !== site) throw new CmsError("Contact not found.", "NOT_FOUND");
+      if (prior.doc.siteId !== site) {
+        throw new CmsError("Contact not found.", "NOT_FOUND");
+      }
       const receipt = prior.doc.receipt as Record<string, unknown>;
       if (
         receipt.primaryId !== input.primaryId ||
         receipt.primaryRevision !== input.primaryRevision ||
         receipt.secondaryRevision !== input.secondaryRevision ||
         receipt.previewHash !== input.previewHash
-      )
+      ) {
         throw new CmsError("Contact was already merged.", "CONFLICT");
+      }
       return {
         primaryId: input.primaryId,
         secondaryId: input.secondaryId,
@@ -341,10 +365,11 @@ export async function confirmContactMerge(
       plan.primary.revision !== input.primaryRevision ||
       plan.secondary.revision !== input.secondaryRevision ||
       plan.previewHash !== input.previewHash
-    )
+    ) {
       throw new CmsError("Contacts changed. Preview again.", "CONFLICT", {
         reason: "STALE_REVISION",
       });
+    }
     const now = new Date().toISOString();
     await applyMergedTags(tx, site, actor, input.primaryId, plan.tagPlan);
     const existingCompanies = new Map(plan.primaryLinks.map((row) => [row.doc.companyId, row.id]));
@@ -379,8 +404,9 @@ export async function confirmContactMerge(
       id: input.secondaryId,
       revision: input.secondaryRevision,
     });
-    if (plan.customChanges.length)
+    if (plan.customChanges.length) {
       await applyCustomFieldValues(tx, site, actor, "contact", input.primaryId, plan.customChanges);
+    }
     const { id: _id, revision: _revision, ...primary } = plan.primary;
     const details = Object.fromEntries(
       Object.entries(primary).filter(([, value]) => value !== undefined),
@@ -394,7 +420,7 @@ export async function confirmContactMerge(
         siteId: site,
         ...(typeof plan.primaryRecord.doc.aliasSearch === "string"
           ? { aliasSearch: plan.primaryRecord.doc.aliasSearch }
-          : {}),
+          : null),
         published: false,
       },
       {
@@ -419,7 +445,7 @@ export async function confirmContactMerge(
       sourceTagIds: plan.tagPlan.secondary.tagIds,
       customCopied: plan.customChanges.map(({ key, addressSlot }) => ({
         key,
-        ...(addressSlot ? { addressSlot } : {}),
+        ...(addressSlot ? { addressSlot } : null),
       })),
     };
     await tx.putDocument(
@@ -430,6 +456,8 @@ export async function confirmContactMerge(
           siteId: site,
           primaryId: input.primaryId,
           secondaryId: input.secondaryId,
+          // Normalize to JSON before persistence, including omission of undefined fields.
+          // eslint-disable-next-line unicorn/prefer-structured-clone
           receipt: z.json().parse(JSON.parse(JSON.stringify(receipt))),
           _revision: 1,
           _updatedAt: now,

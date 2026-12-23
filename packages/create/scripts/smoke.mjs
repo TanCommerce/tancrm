@@ -22,8 +22,9 @@ try {
     "src/routes/contacts.tsx",
     "scripts/prepare-cms.mjs",
     "scripts/seed-demo.mjs",
-  ])
+  ]) {
     assert.ok(readFileSync(join(target, path), "utf8").length > 0);
+  }
   console.log("Packed creator scaffold verified.");
 } finally {
   rmSync(temporary, { recursive: true, force: true });

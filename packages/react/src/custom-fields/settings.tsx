@@ -37,7 +37,7 @@ type Family = (typeof families)[number];
 
 export function CustomFieldSettings() {
   const [family, setFamily] = useState<Family>("contact");
-  const [fields, setFields] = useState<Field[]>([]);
+  const [fields, setFields] = useState<Array<Field>>([]);
   const [revision, setRevision] = useState(0);
   const [canWrite, setCanWrite] = useState(false);
   const [companiesDisabled, setCompaniesDisabled] = useState(false);
@@ -68,7 +68,9 @@ export function CustomFieldSettings() {
       ),
     ])
       .then(([data, access]) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setFields(data.fields);
         setRevision(data.revision);
         setCanWrite(access.canWrite);
@@ -76,9 +78,14 @@ export function CustomFieldSettings() {
         setState("ready");
       })
       .catch((error: unknown) => {
-        if (!active) return;
-        if (error instanceof RequestError && (error.status === 401 || error.status === 403)) deny();
-        else setState("error");
+        if (!active) {
+          return;
+        }
+        if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+          deny();
+        } else {
+          setState("error");
+        }
       });
     return () => {
       active = false;
@@ -96,7 +103,9 @@ export function CustomFieldSettings() {
       return;
     }
     let n = 1;
-    while (fields.some((f) => f.key === "field" + n)) n++;
+    while (fields.some((f) => f.key === "field" + n)) {
+      n++;
+    }
     setFields([
       ...fields,
       {
@@ -128,7 +137,9 @@ export function CustomFieldSettings() {
       setState("ready");
       setMessage("Settings saved.");
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       setState("ready");
       setMessage(
         error instanceof RequestError && error.status === 409
@@ -149,11 +160,9 @@ export function CustomFieldSettings() {
             setFamily(e.target.value as Family);
           }}
         >
-          {families
-            .filter((f) => f !== "company" || !companiesDisabled)
-            .map((f) => (
-              <option key={f}>{f}</option>
-            ))}
+          {families.flatMap((f) =>
+            f !== "company" || !companiesDisabled ? [<option key={f}>{f}</option>] : [],
+          )}
         </select>
       </label>
       {["quote", "invoice", "transaction"].includes(family) && (
@@ -278,10 +287,10 @@ export function CustomFieldSettings() {
           ))}
           {canWrite && (
             <div className="tc-tools">
-              <button disabled={state === "saving"} onClick={add}>
+              <button type="button" disabled={state === "saving"} onClick={add}>
                 Add field
               </button>
-              <button disabled={state === "saving"} onClick={() => void save()}>
+              <button type="button" disabled={state === "saving"} onClick={() => void save()}>
                 Save field settings
               </button>
             </div>
@@ -289,6 +298,7 @@ export function CustomFieldSettings() {
         </>
       )}
       <button
+        type="button"
         onClick={() => {
           setMessage("");
           setReload((n) => n + 1);

@@ -1,6 +1,11 @@
 import { recordDonation, listDonations, listDonationEvents } from "./donations.ts";
 import { donationCollections, donationInput, donationListInput } from "./donation-model.ts";
-import { storeMappingInput } from "./store-sync-model.ts";
+import {
+  storeMappingInput,
+  storeConnectionInput,
+  storeBindingInput,
+  storeReviewInput,
+} from "./store-sync-model.ts";
 import {
   getStoreMapping,
   saveStoreMapping,
@@ -15,7 +20,6 @@ import {
   listStorePending,
   storeDataCollections,
 } from "./store-sync.ts";
-import { storeConnectionInput, storeBindingInput, storeReviewInput } from "./store-sync-model.ts";
 import {
   subscriberDataCollections,
   subscriberQuery,
@@ -86,7 +90,26 @@ import {
   getProposalTemplate,
   saveProposalTemplate,
 } from "./proposal-templates.ts";
-import { listCompanyBusinessActivity } from "./companies.ts";
+import {
+  listCompanyBusinessActivity,
+  associateCompany,
+  associateCompanyInput,
+  companyContactsInput,
+  companyCreateInput,
+  companyGetInput,
+  companySearchOperationInput,
+  companyUpdateInput,
+  contactCompaniesInput,
+  getCompany,
+  listCompanyContacts,
+  listContactCompanies,
+  removeCompany,
+  removeCompanyInput,
+  saveCompany,
+  searchCompanies,
+  unlinkCompany,
+  unlinkCompanyInput,
+} from "./companies.ts";
 import { businessActivityCollection } from "./business-activity.ts";
 import { mailOpenCollection } from "./mail-open-model.ts";
 import {
@@ -99,17 +122,27 @@ import {
   previewEventMailTemplate,
   saveEventMailTemplate,
 } from "./event-mail-templates.ts";
-import { contactMailTemplateInput } from "./contact-mail-model.ts";
-import { scheduleTemplatedContactMail } from "./contact-mail.ts";
 import {
+  contactMailTemplateInput,
   contactMailCollection,
   contactMailInput,
   contactMailListInput,
 } from "./contact-mail-model.ts";
-import { scheduleContactMail, listContactMail } from "./contact-mail.ts";
+import {
+  scheduleTemplatedContactMail,
+  scheduleContactMail,
+  listContactMail,
+} from "./contact-mail.ts";
 import {
   marketingConsentCollection,
   opaqueReferenceSchema as mailReference,
+  activityCollection,
+  incomingCollection,
+  identityLinkCollection,
+  portalGrantCollection,
+  normalizedIdentifierSchema,
+  opaqueReferenceSchema,
+  sourceContextSchema,
 } from "./incoming-model.ts";
 import {
   suppressionCollection,
@@ -166,12 +199,6 @@ import {
 } from "./contact-list-model.ts";
 import { setContactOwner, setContactOwnerInput } from "./contact-ownership.ts";
 import { checkEnvironment } from "./environment-checks.ts";
-import {
-  activityCollection,
-  incomingCollection,
-  identityLinkCollection,
-  portalGrantCollection,
-} from "./incoming-model.ts";
 import { contactNoteCollection, noteInput, timelineInput } from "./contact-timeline-model.ts";
 import { createContactNote, getContactTimeline } from "./contact-timeline.ts";
 import {
@@ -206,11 +233,8 @@ import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
 import { z } from "zod";
-import {
-  verifyIncomingIdentityProof,
-  type IncomingIdentityProofVerifier,
-  type IncomingSourceScope,
-} from "./incoming-adapter.ts";
+import { verifyIncomingIdentityProof } from "./incoming-adapter.ts";
+import type { IncomingIdentityProofVerifier, IncomingSourceScope } from "./incoming-adapter.ts";
 import {
   contactAddressSettingsCollection,
   contactCollection,
@@ -255,33 +279,9 @@ import {
   resolveIncoming,
   revokeIdentityLink,
   revokePortalGrant,
-  type RecordMarketingConsentInput,
 } from "./incoming.ts";
-import {
-  normalizedIdentifierSchema,
-  opaqueReferenceSchema,
-  sourceContextSchema,
-} from "./incoming-model.ts";
+import type { RecordMarketingConsentInput } from "./incoming.ts";
 import { companyAssociationCollection, companyCollection } from "./company-model.ts";
-import {
-  associateCompany,
-  associateCompanyInput,
-  companyContactsInput,
-  companyCreateInput,
-  companyGetInput,
-  companySearchOperationInput,
-  companyUpdateInput,
-  contactCompaniesInput,
-  getCompany,
-  listCompanyContacts,
-  listContactCompanies,
-  removeCompany,
-  removeCompanyInput,
-  saveCompany,
-  searchCompanies,
-  unlinkCompany,
-  unlinkCompanyInput,
-} from "./companies.ts";
 
 type Action = "read" | "write";
 export interface TancrmOptions {
@@ -371,14 +371,18 @@ export function tancrm(options: TancrmOptions) {
         requiredCollections.every((name) => session.scope?.collections?.includes(name))) &&
       (await options?.authorize?.({ userId, action: "read" })) === true &&
       (action === "read" || (await canWrite(session, userId)));
-    if (!allowed || !userId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
+    if (!allowed || !userId) {
+      throw new CmsError("CRM staff access required.", "FORBIDDEN");
+    }
     return userId;
   }
 
   async function staffSite(ctx: CmsOpContext, userId: string) {
     try {
       const siteId = await options.resolveSiteId?.({ userId, request: ctx.request });
-      if (!siteId) throw new Error("Missing site scope.");
+      if (!siteId) {
+        throw new Error("Missing site scope.");
+      }
       return sourceContextSchema.parse({
         siteId,
         sourceId: "tancrm-staff",
@@ -401,7 +405,9 @@ export function tancrm(options: TancrmOptions) {
   }
 
   async function sourceIsActive(scope: IncomingSourceScope) {
-    if (scope.sourceId === "csv-import") return false;
+    if (scope.sourceId === "csv-import") {
+      return false;
+    }
     try {
       return (
         (await options.resolveSourceState?.({
@@ -476,7 +482,7 @@ export function tancrm(options: TancrmOptions) {
         )),
     );
   }
-  function collectionsAvailable(ctx: CmsOpContext, names: string[]) {
+  function collectionsAvailable(ctx: CmsOpContext, names: Array<string>) {
     const scope = ctx.session.scope?.collections;
     return Boolean(
       options.resolveSiteId && (!scope || names.every((name) => scope.includes(name))),
@@ -1548,7 +1554,9 @@ export function tancrm(options: TancrmOptions) {
         const userId = await staff(ctx, "write");
         const siteId = await staffSite(ctx, userId);
         const resolver = options.resolveContactOwnerId;
-        if (!resolver) throw new CmsError("Staff owner assignment is unavailable.", "FORBIDDEN");
+        if (!resolver) {
+          throw new CmsError("Staff owner assignment is unavailable.", "FORBIDDEN");
+        }
         return setContactOwner(siteId, userId, input, async (ownerRef) =>
           resolver({ userId, siteId, contactId: input.id, ownerRef, request: ctx.request }),
         );
@@ -1631,7 +1639,7 @@ export function tancrm(options: TancrmOptions) {
         return {
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
-            : {}),
+            : null),
           canWrite:
             (await canWrite(ctx.session, user)) &&
             (!ctx.session.scope?.collections ||
@@ -1709,15 +1717,15 @@ export function tancrm(options: TancrmOptions) {
           customFieldsAvailable: customFieldsAvailable(ctx),
           ...(collectionsAvailable(ctx, [companyCollection.name, businessActivityCollection.name])
             ? { companyBusinessActivityAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, taskCollections)
             ? { workTasksAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
-            : {}),
+            : null),
         };
       },
     }),
@@ -1891,10 +1899,10 @@ export function tancrm(options: TancrmOptions) {
           : undefined;
         return {
           canWrite: writable,
-          ...(statusSettings?.revision ? { statusSettings } : {}),
+          ...(statusSettings?.revision ? { statusSettings } : null),
           ...(controls && !controls.features.find((feature) => feature.key === "b2bmode")?.enabled
             ? { companiesDisabled: true }
-            : {}),
+            : null),
           ...(options.resolvePortalPrincipalId &&
           collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1903,13 +1911,13 @@ export function tancrm(options: TancrmOptions) {
             featureControlsCollection.name,
           ])
             ? { portalGrantsAvailable: true }
-            : {}),
+            : null),
           ...(options.enableDocumentPdf &&
           controls?.features.find((f) => f.key === "pdfinv")?.enabled &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [contactCollection.name, proposalCollection.name])
             ? { proposalPdfAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1918,7 +1926,7 @@ export function tancrm(options: TancrmOptions) {
             reversalCollection.name,
           ])
             ? { reportsAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "transactions")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1929,7 +1937,7 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { receiptLedgerAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "invbuilder")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1939,7 +1947,7 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { invoicesAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveContactMailTransport &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1950,7 +1958,7 @@ export function tancrm(options: TancrmOptions) {
             businessActivityCollection.name,
           ])
             ? { proposalIssuanceAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [
@@ -1959,30 +1967,30 @@ export function tancrm(options: TancrmOptions) {
             proposalTemplateCollection.name,
           ])
             ? { proposalDraftsAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "quotebuilder")?.enabled &&
           collectionsAvailable(ctx, [contactCollection.name, proposalTemplateCollection.name])
             ? { proposalTemplatesAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [contactCollection.name, eventTemplateCollection.name])
             ? { eventMailTemplatesAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId && collectionsAvailable(ctx, mailHistoryCollections)
             ? {
                 contactMailAvailable: true,
                 contactMailConfigured: Boolean(options.resolveContactMailTransport),
               }
-            : {}),
+            : null),
           ...(options.resolveSiteId && collectionsAvailable(ctx, suppressionCollections)
             ? { contactMailSuppressionAvailable: true }
-            : {}),
-          ...(collectionsAvailable(ctx, mergeCollections) ? { contactMergeAvailable: true } : {}),
+            : null),
+          ...(collectionsAvailable(ctx, mergeCollections) ? { contactMergeAvailable: true } : null),
           ...(collectionsAvailable(ctx, [tagCollection.name, tagMembershipCollection.name])
             ? { contactTagsAvailable: true }
-            : {}),
-          ...(options.resolveSiteId ? { contactListAvailable: true } : {}),
+            : null),
+          ...(options.resolveSiteId ? { contactListAvailable: true } : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, [
             contactCollection.name,
@@ -1991,43 +1999,43 @@ export function tancrm(options: TancrmOptions) {
           ]) &&
           controls?.features.find((f) => f.key === "givewp")?.enabled
             ? { donationsAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, storeDataCollections) &&
           controls?.features.find((f) => f.key === "woo-sync")?.enabled
             ? { storeSyncAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           controls?.features.find((f) => f.key === "csvimporterlite")?.enabled &&
           collectionsAvailable(ctx, csvImportDataCollections)
             ? { csvImportAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId &&
           collectionsAvailable(ctx, subscriberDataCollections) &&
           controls?.features.find((f) => f.key === "mailpoet")?.enabled
             ? { subscribersAvailable: true }
-            : {}),
+            : null),
           ...(options.resolveSiteId && collectionsAvailable(ctx, segmentDataCollections)
             ? { contactCsvAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, segmentDataCollections)
             ? { contactSegmentsAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, incomingReviewCollections)
             ? { incomingReviewAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "forms")?.enabled &&
           collectionsAvailable(ctx, [leadFormCollection.name, featureControlsCollection.name])
             ? { leadFormsAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, taskCollections)
             ? { workTasksAvailable: true }
-            : {}),
+            : null),
           ...(controls?.features.find((f) => f.key === "cal")?.enabled &&
           collectionsAvailable(ctx, [...taskCollections, taskReminderCollection.name])
             ? { taskRemindersAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactMergeCollection.name,
@@ -2035,7 +2043,7 @@ export function tancrm(options: TancrmOptions) {
             attachmentBlobCollection.name,
           ])
             ? { contactAttachmentsAvailable: true }
-            : {}),
+            : null),
           ...(collectionsAvailable(ctx, [
             contactCollection.name,
             contactNoteCollection.name,
@@ -2044,14 +2052,14 @@ export function tancrm(options: TancrmOptions) {
             contactMergeCollection.name,
           ])
             ? { contactTimelineAvailable: true }
-            : {}),
+            : null),
           ...(options.allowEmailFreeContacts && options.resolveSiteId
             ? { emailFreeAllowed: true }
-            : {}),
+            : null),
           ...(options.resolveContactOwnerId && options.resolveSiteId
             ? { canAssignOwner: writable }
-            : {}),
-          ...(options.resolveSiteId ? { customFieldsAvailable: customFieldsAvailable(ctx) } : {}),
+            : null),
+          ...(options.resolveSiteId ? { customFieldsAvailable: customFieldsAvailable(ctx) } : null),
         };
       },
     }),
@@ -2268,7 +2276,9 @@ export function tancrm(options: TancrmOptions) {
         } catch {
           throw new CmsError("CRM staff access required.", "FORBIDDEN");
         }
-        if (!principalId) throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        if (!principalId) {
+          throw new CmsError("CRM staff access required.", "FORBIDDEN");
+        }
         return createPortalGrant(siteId, input.contactId, principalId, userId);
       },
     }),

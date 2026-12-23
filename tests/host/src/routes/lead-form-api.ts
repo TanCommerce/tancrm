@@ -10,9 +10,11 @@ function run({ request, params }: { request: Request; params: { formId: string }
     formId: params.formId,
     allowedOrigin: "http://127.0.0.1:4179",
     allowSubmission: () => {
-      const minute = Math.floor(Date.now() / 60000);
+      const minute = Math.floor(Date.now() / 60_000);
       const key = params.formId + ":" + minute;
-      if (attempts.size > 1000) attempts.clear();
+      if (attempts.size > 1000) {
+        attempts.clear();
+      }
       const count = (attempts.get(key) ?? 0) + 1;
       attempts.set(key, count);
       return count <= 100;

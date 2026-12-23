@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
@@ -26,7 +27,7 @@ export function ContactTimeline({
   canWrite: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Entry[]>([]);
+  const [items, setItems] = useState<Array<Entry>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [body, setBody] = useState("");
   const [pending, setPending] = useState<{ contactId: string; noteKey: string; body: string }>();
@@ -46,7 +47,9 @@ export function ContactTimeline({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load the timeline.");
+        if (active) {
+          setError("Could not load the timeline.");
+        }
       });
     return () => {
       active = false;
@@ -54,7 +57,9 @@ export function ContactTimeline({
   }, [contactId, reload, onDenied]);
 
   async function more() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const result = await post(
@@ -68,15 +73,18 @@ export function ContactTimeline({
         ...result.items.filter((item) => !prior.some((old) => old.id === item.id)),
       ]);
       setHasMore(result.hasMore);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Could not load more activity. Reload the timeline.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function save(input: { contactId: string; noteKey: string; body: string }) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setPending(input);
     setError("");
@@ -85,9 +93,11 @@ export function ContactTimeline({
       setPending(undefined);
       setBody("");
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
-      if (cause instanceof RequestError && cause.status < 500) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
+      if (error_ instanceof RequestError && error_.status < 500) {
         setPending(undefined);
         setError("The note was rejected. Reload the timeline before editing.");
         return;
@@ -99,8 +109,9 @@ export function ContactTimeline({
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (body.trim() && !pending)
+    if (body.trim() && !pending) {
       void save({ contactId, noteKey: crypto.randomUUID(), body: body.trim() });
+    }
   }
   return (
     <section aria-label="Contact timeline">

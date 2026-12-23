@@ -38,7 +38,9 @@ async function setup(accepted = true) {
     content: "Work",
     pricing,
   });
-  if (!accepted) return { contact, proposal: draft };
+  if (!accepted) {
+    return { contact, proposal: draft };
+  }
   const issued = await issueProposal("site-a", "staff", "mail", {
     id: draft.id,
     revision: draft.revision,
@@ -73,7 +75,7 @@ it("issues one linked invoice from the accepted server snapshot across staff ret
     contactId: contact.id,
     proposalId: proposal.id,
     proposalRevision: proposal.revision,
-    total: { currency: "USD", totalMinor: 10000 },
+    total: { currency: "USD", totalMinor: 10_000 },
   });
   expect((await listInvoices("site-a", contact.id)).items).toEqual([first]);
   expect(await issueProposalInvoice("site-a", "staff-a", input)).toEqual(first);

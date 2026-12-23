@@ -24,7 +24,7 @@ it("deduplicates donation events and preserves refund and site boundaries", asyn
     donationKey: "donation-1",
     eventKey: "event-1",
     currency: "USD",
-    amountMinor: 10000,
+    amountMinor: 10_000,
     refundedMinor: 0,
     status: "completed" as const,
     occurredAt: "2025-01-01T00:00:00.000Z",
@@ -36,7 +36,7 @@ it("deduplicates donation events and preserves refund and site boundaries", asyn
     id: first.id,
     replayed: true,
   });
-  await expect(recordDonation(site, "staff", { ...input, amountMinor: 20000 })).rejects.toThrow();
+  await expect(recordDonation(site, "staff", { ...input, amountMinor: 20_000 })).rejects.toThrow();
   const refund = {
     ...input,
     eventKey: "refund-1",
@@ -53,7 +53,7 @@ it("deduplicates donation events and preserves refund and site boundaries", asyn
     ...refund,
     eventKey: "refund-2",
     status: "refunded" as const,
-    refundedMinor: 10000,
+    refundedMinor: 10_000,
     occurredAt: "2025-03-01T00:00:00.000Z",
   };
   await recordDonation(site, "staff", full);

@@ -31,30 +31,34 @@ it("keeps row replay keys separate from conflicting source identities", async ()
   const south = await saveCompany(site, "staff", { name: "South" });
   async function importAndAssociate(row: (typeof rows)[number], companyId?: string) {
     expect(await importCsvRow(site, "staff", source.id, row)).toMatchObject({ state: "linked" });
-    if (!companyId) return;
+    if (!companyId) {
+      return;
+    }
     const storage = await getStorage();
     const contacts = await storage.queryDocuments({
       collections: [contactCollection.name],
       where: [{ field: "email", value: row.values.email, scalar: true }],
       limit: 1,
     });
-    await associateCompany(site, "staff", { contactId: contacts.items[0]!.id, companyId });
+    await associateCompany(site, "staff", { contactId: contacts.items[0].id, companyId });
   }
-  await importAndAssociate(rows[0]!, north.id);
-  await importAndAssociate(rows[1]!, north.id);
+  await importAndAssociate(rows[0], north.id);
+  await importAndAssociate(rows[1], north.id);
   await fixture.restart();
-  await importAndAssociate(rows[2]!, south.id);
-  await importAndAssociate(rows[3]!);
-  for (const row of rows)
+  await importAndAssociate(rows[2], south.id);
+  await importAndAssociate(rows[3]);
+  for (const row of rows) {
     expect(await importCsvRow(site, "staff", source.id, row)).toMatchObject({
       state: "linked",
       replayed: true,
     });
-  for (const row of rows)
+  }
+  for (const row of rows) {
     expect(await importCsvRow(site, "staff", source.id, row)).toMatchObject({
       state: "linked",
       replayed: true,
     });
+  }
   const conflict = {
     key: "row-E",
     subject: "person-B",

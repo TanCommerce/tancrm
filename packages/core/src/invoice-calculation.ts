@@ -47,8 +47,9 @@ function rounded(numerator: bigint, denominator: bigint) {
   return (numerator + denominator / 2n) / denominator;
 }
 function safe(value: bigint) {
-  if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER))
+  if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new RangeError("Invoice amount exceeds the supported range.");
+  }
   return Number(value);
 }
 function discountAmount(base: bigint, choice: z.output<typeof discount> | undefined) {
@@ -57,7 +58,9 @@ function discountAmount(base: bigint, choice: z.output<typeof discount> | undefi
     : choice.type === "fixed"
       ? BigInt(choice.minor)
       : rounded(base * BigInt(choice.bps), 10_000n);
-  if (amount > base) throw new RangeError("Discount exceeds the eligible amount.");
+  if (amount > base) {
+    throw new RangeError("Discount exceeds the eligible amount.");
+  }
   return amount;
 }
 
@@ -80,12 +83,14 @@ export function calculateInvoice(input: unknown) {
   for (const allocation of [...allocations].sort((a, b) =>
     a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1,
   )) {
-    if (!remaining) break;
+    if (!remaining) {
+      break;
+    }
     allocation.amount += 1n;
     remaining -= 1n;
   }
   const calculated = lines.map((line, index) => {
-    const allocated = allocations[index]!.amount;
+    const allocated = allocations[index].amount;
     const net = line.gross - line.reduction - allocated;
     const tax = rounded(net * BigInt(line.taxBps), 10_000n);
     return {
@@ -93,7 +98,7 @@ export function calculateInvoice(input: unknown) {
       kind: line.kind,
       quantity: line.quantity,
       unitMinor: line.unitMinor,
-      ...(line.discount ? { discount: line.discount } : {}),
+      ...(line.discount ? { discount: line.discount } : null),
       taxBps: line.taxBps,
       grossMinor: safe(line.gross),
       lineDiscountMinor: safe(line.reduction),
@@ -112,8 +117,8 @@ export function calculateInvoice(input: unknown) {
   return {
     currency: data.currency,
     lines: calculated,
-    ...(data.discount ? { discount: data.discount } : {}),
-    ...(data.shipping ? { shipping: data.shipping } : {}),
+    ...(data.discount ? { discount: data.discount } : null),
+    ...(data.shipping ? { shipping: data.shipping } : null),
     subtotalMinor: safe(subtotal),
     lineDiscountMinor: safe(lineDiscount),
     invoiceDiscountMinor: safe(invoiceDiscount),

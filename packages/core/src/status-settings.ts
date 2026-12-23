@@ -1,12 +1,8 @@
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { DocumentIndex, StorageOps } from "@tanstack/cms-core/storage";
-import {
-  defaultStatuses,
-  statusSettingsCollection,
-  statusSettingsInput,
-  type StatusSettings,
-} from "./status-model.ts";
+import { defaultStatuses, statusSettingsCollection, statusSettingsInput } from "./status-model.ts";
+import type { StatusSettings } from "./status-model.ts";
 
 const collection = statusSettingsCollection.name;
 const index = (id: string): DocumentIndex => ({
@@ -31,10 +27,16 @@ async function siteKey(site: string) {
   );
 }
 export async function getStatusSettings(site?: string, tx?: StorageOps): Promise<StatusSettings> {
-  if (!site) return defaults();
+  if (!site) {
+    return defaults();
+  }
   const record = await (tx ?? (await getStorage())).getDocument(collection, await siteKey(site));
-  if (!record || record.deletedAt) return defaults();
-  if (record.doc.siteId !== site) throw new CmsError("Status settings unavailable.", "NOT_FOUND");
+  if (!record || record.deletedAt) {
+    return defaults();
+  }
+  if (record.doc.siteId !== site) {
+    throw new CmsError("Status settings unavailable.", "NOT_FOUND");
+  }
   const settings = record.doc.settings as Record<string, unknown>;
   const parsed = statusSettingsInput.parse({ ...settings, revision: record.doc._revision });
   return { ...parsed, display: parsed.display ?? defaults().display };
@@ -42,26 +44,30 @@ export async function getStatusSettings(site?: string, tx?: StorageOps): Promise
 export async function saveStatusSettings(site: string, actor: string, input: StatusSettings) {
   const settings = statusSettingsInput.parse(input);
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Status settings require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   const id = await siteKey(site);
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError(
         "Status settings require collection locking.",
         "STORAGE_CAPABILITY_MISSING",
       );
+    }
     await tx.lockCollection(collection);
     const current = await getStatusSettings(site, tx);
-    if (current.revision !== settings.revision)
+    if (current.revision !== settings.revision) {
       throw new CmsError("Status settings changed. Reload before saving.", "CONFLICT", {
         reason: "STALE_REVISION",
       });
-    if (current.statuses.some((old) => !settings.statuses.some((s) => s.key === old.key)))
+    }
+    if (current.statuses.some((old) => !settings.statuses.some((s) => s.key === old.key))) {
       throw new CmsError("Retire existing statuses instead of removing them.", "VALIDATION_FAILED");
+    }
     const now = new Date().toISOString();
     const next = {
       statuses: settings.statuses,

@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
@@ -21,10 +22,10 @@ export function ContactTags({
   onDenied: () => void;
 }) {
   const [data, setData] = useState<{
-    tags: z.infer<typeof tag>[];
+    tags: Array<z.infer<typeof tag>>;
     membership: z.infer<typeof membership>;
   }>();
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Array<string>>([]);
   const [label, setLabel] = useState("");
   const [editing, setEditing] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -40,12 +41,16 @@ export function ContactTags({
       post("GetContactTags", { id: contactId }, membership, onDenied),
     ])
       .then(([tags, current]) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setData({ tags, membership: current });
         setSelected(current.tags.map((item) => item.id));
       })
       .catch(() => {
-        if (active) setError("Could not load tags. Try again.");
+        if (active) {
+          setError("Could not load tags. Try again.");
+        }
       });
     return () => {
       active = false;
@@ -53,7 +58,9 @@ export function ContactTags({
   }, [contactId, reload, onDenied]);
 
   async function change(action: () => Promise<unknown>) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -61,10 +68,12 @@ export function ContactTags({
       setLabel("");
       setEditing(undefined);
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "Tags changed or the label is already used. Reload before trying again."
           : "The result is uncertain. Reload tags before trying again.",
       );
@@ -75,14 +84,16 @@ export function ContactTags({
   function saveLabel(event: FormEvent) {
     event.preventDefault();
     const current = data?.tags.find((item) => item.id === editing);
-    if (!label.trim()) return;
+    if (!label.trim()) {
+      return;
+    }
     void change(() =>
       post(
         "SaveContactTag",
         {
           label: label.trim(),
           revision: current?.revision ?? 0,
-          ...(current ? { id: current.id } : {}),
+          ...(current ? { id: current.id } : null),
         },
         tag,
         onDenied,
@@ -171,7 +182,7 @@ export function ContactTags({
                       type="button"
                       onClick={() => {
                         const current = activeTags.find((item) => item.id === editing);
-                        if (current)
+                        if (current) {
                           void change(() =>
                             post(
                               "SaveContactTag",
@@ -185,6 +196,7 @@ export function ContactTags({
                               onDenied,
                             ),
                           );
+                        }
                       }}
                     >
                       Archive tag

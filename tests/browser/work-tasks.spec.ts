@@ -20,7 +20,9 @@ test("schedules, retries, edits and completes private work", async ({ page, cont
       interrupted = true;
       expect((await route.fetch()).status()).toBe(200);
       await route.abort();
-    } else await route.continue();
+    } else {
+      await route.continue();
+    }
   });
   await tasks.getByRole("button", { name: "Save task" }).press("Enter");
   await expect(tasks.getByRole("alert")).toContainText("uncertain");

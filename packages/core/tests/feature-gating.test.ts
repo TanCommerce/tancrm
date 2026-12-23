@@ -42,7 +42,9 @@ it("blocks each disabled workflow independently", async () => {
     () => getInvoiceLedger(site, id),
     () => getProposalPdf(site, id, { enabled: true }),
   ];
-  for (const call of calls) await expect(call()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  for (const call of calls) {
+    await expect(call()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  }
   expect(await listCsvSources("another-site")).toEqual([]);
   const restored = await updateFeatureControls(site, "staff", {
     key: "quotebuilder",

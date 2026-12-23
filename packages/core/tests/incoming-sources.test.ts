@@ -20,7 +20,9 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
   for (const definition of incomingSourceDefinitions) {
     const sources = createIncomingSourceFixtures(fixture);
     const source = sources.find((candidate) => candidate.name === definition.name);
-    if (!source) throw new Error(`Missing source fixture for ${definition.name}.`);
+    if (!source) {
+      throw new Error(`Missing source fixture for ${definition.name}.`);
+    }
 
     await source.seedLink("verified-subject", fixture.contactA.id);
     await source.seedLink("other-contact-subject", fixture.contactB.id);
@@ -170,7 +172,9 @@ it("runs the linked, email-only, contradictory, ambiguous and revoked S5 cases f
     const row = afterRestartReplay.items.find(
       (item) => item.doc.itemKey === `${source.sourceId}-email-only`,
     );
-    if (!row) throw new Error(`Missing pending ${source.name} S5 item.`);
+    if (!row) {
+      throw new Error(`Missing pending ${source.name} S5 item.`);
+    }
     return { sourceId: source.sourceId, id: row.id, itemKey: row.doc.itemKey };
   });
 

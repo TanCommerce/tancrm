@@ -9,14 +9,16 @@ export function consentAddressHash(site: string, contact: string, email: string)
     .digest("hex");
 }
 export function effectiveEmailConsent(
-  events: MarketingConsentEvent[],
+  events: Array<MarketingConsentEvent>,
   site: string,
   contact: string,
   email: string,
   purpose: string,
   now: string,
 ) {
-  if (!consentEmail.safeParse(email).success) return false;
+  if (!consentEmail.safeParse(email).success) {
+    return false;
+  }
   const relevant = events.filter(
     (e) =>
       e.siteId === site &&
@@ -24,8 +26,9 @@ export function effectiveEmailConsent(
       e.purpose === purpose &&
       e.channel === "email",
   );
-  if (!relevant.length || relevant.some((e) => Date.parse(e.occurredAt) > Date.parse(now)))
+  if (!relevant.length || relevant.some((e) => Date.parse(e.occurredAt) > Date.parse(now))) {
     return false;
+  }
   const latest = relevant.reduce((time, e) => Math.max(time, Date.parse(e.occurredAt)), -Infinity);
   const decisions = relevant.filter((e) => Date.parse(e.occurredAt) === latest);
   const hash = consentAddressHash(site, contact, email);

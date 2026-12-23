@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 // Run against installed tarballs in the isolated consumer, with synthetic data only.
 export async function verifyPackedWorkflows({ post, server }) {
   const today = new Date().toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
   const range = { start: today, end: tomorrow };
   const growthBefore = await post("tancrmGetGrowthReport", range);
   const contact = await post("tancrmCreateContact", {
@@ -24,7 +24,7 @@ export async function verifyPackedWorkflows({ post, server }) {
     content: "Work",
     pricing: {
       currency: "USD",
-      lines: [{ label: "Work", kind: "item", quantity: "1", unitMinor: 10000, taxBps: 0 }],
+      lines: [{ label: "Work", kind: "item", quantity: "1", unitMinor: 10_000, taxBps: 0 }],
     },
   });
   const issued = await post("tancrmIssueProposal", { id: draft.id, revision: draft.revision });
@@ -81,7 +81,7 @@ export async function verifyPackedWorkflows({ post, server }) {
     contactId,
     pricing: {
       currency: "USD",
-      lines: [{ label: "Work", kind: "item", quantity: "1", unitMinor: 10000, taxBps: 0 }],
+      lines: [{ label: "Work", kind: "item", quantity: "1", unitMinor: 10_000, taxBps: 0 }],
     },
   };
   const linkedInput = { id: acceptedProposal.id, revision: acceptedProposal.revision };

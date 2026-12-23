@@ -54,8 +54,8 @@ async function eventId(event: z.output<typeof eventSchema>) {
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
   );
   const bytes = digest.slice(0, 16);
-  bytes[6] = (bytes[6]! & 15) | 128;
-  bytes[8] = (bytes[8]! & 63) | 128;
+  bytes[6] = (bytes[6] & 15) | 128;
+  bytes[8] = (bytes[8] & 63) | 128;
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return [
     hex.slice(0, 8),
@@ -73,8 +73,9 @@ export async function appendBusinessActivity(tx: StorageOps, input: z.input<type
   const existing = await tx.getDocument(businessActivityCollection.name, id);
   if (existing) {
     const prior = eventSchema.parse(existing.doc);
-    if (JSON.stringify(prior) !== JSON.stringify(event))
+    if (JSON.stringify(prior) !== JSON.stringify(event)) {
       throw new CmsError("Business event conflicts with recorded activity.", "CONFLICT");
+    }
     return id;
   }
   await tx.putDocument(

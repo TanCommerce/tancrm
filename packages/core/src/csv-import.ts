@@ -16,8 +16,8 @@ import {
   identityLinkCollection,
   incomingCollection,
   portalGrantCollection,
-  type SourceContext,
 } from "./incoming-model.ts";
+import type { SourceContext } from "./incoming-model.ts";
 import {
   acceptIncoming,
   createIdentityLink,
@@ -56,14 +56,16 @@ const conflict = () => new CmsError("CSV identity requires review.", "CONFLICT")
 const denied = () => new CmsError("CSV source is disabled.", "FORBIDDEN");
 async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "CSV import requires atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("CSV import locking unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       statusSettingsCollection.name,
@@ -76,8 +78,9 @@ async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) 
       csvSourceCollection.name,
       csvRowCollection.name,
       featureControlsCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     await assertFeatureEnabled(site, "csvimporterlite", tx);
     return fn(tx);
   });
@@ -87,8 +90,12 @@ async function put(tx: StorageOps, collection: string, id: string, doc: Document
 }
 async function sourceRecord(tx: StorageOps, site: string, id: string, active = true) {
   const row = await tx.getDocument(csvSourceCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
-  if (active && row.doc.state !== "active") throw denied();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
+  if (active && row.doc.state !== "active") {
+    throw denied();
+  }
   return row;
 }
 export const csvImportDataCollections = [
@@ -109,7 +116,7 @@ const scope = (site: string, id: string): SourceContext => ({
   instanceId: id,
   state: "active",
 });
-async function rows(tx: StorageOps, collection: string, where: [string, string][]) {
+async function rows(tx: StorageOps, collection: string, where: Array<[string, string]>) {
   const result: Awaited<ReturnType<StorageOps["queryDocuments"]>>["items"] = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
@@ -120,9 +127,12 @@ async function rows(tx: StorageOps, collection: string, where: [string, string][
       limit: 1000,
     });
     result.push(...page.items);
-    if (result.length > 10000)
+    if (result.length > 10_000) {
       throw new CmsError("CSV source exceeds the supported limit.", "CONFLICT");
-    if (page.items.length < 1000) return result;
+    }
+    if (page.items.length < 1000) {
+      return result;
+    }
   }
 }
 export async function createCsvSource(
@@ -184,7 +194,9 @@ export async function importCsvRow(
       ["key", key],
     ]);
     const same = prior.find((r) => r.doc.digest === digest);
-    if (same) return receipt(same, true);
+    if (same) {
+      return receipt(same, true);
+    }
     const capacity = await tx.queryDocuments({
       collections: [csvRowCollection.name],
       where: [
@@ -194,7 +206,9 @@ export async function importCsvRow(
       offset: 9999,
       limit: 1,
     });
-    if (capacity.items.length) throw new CmsError("CSV source exceeds 10000 receipts.", "CONFLICT");
+    if (capacity.items.length) {
+      throw new CmsError("CSV source exceeds 10000 receipts.", "CONFLICT");
+    }
     const links = await rows(tx, identityLinkCollection.name, [
       ["siteId", site],
       ["sourceId", "csv-import"],
@@ -285,7 +299,7 @@ async function recordRow(
   createdId?: string,
   created = false,
   subject = key,
-  additionalSubjects: string[] = [],
+  additionalSubjects: Array<string> = [],
 ) {
   const itemKey = createHash("sha256")
     .update(key + ":" + digest)
@@ -298,7 +312,7 @@ async function recordRow(
       itemKey,
       subject,
       additionalSubjects,
-      ...(email ? { email } : {}),
+      ...(email ? { email } : null),
       activityKind: "import-row",
       summary: "CSV contact import",
     },
@@ -311,16 +325,20 @@ async function recordRow(
     ["instanceId", sourceId],
     ["itemKey", itemKey],
   ]);
-  if (incoming.length !== 1) throw conflict();
+  if (incoming.length !== 1) {
+    throw conflict();
+  }
   const id = crypto.randomUUID();
   const state = result.disposition === "linked" ? "linked" : "pending";
   let contactId = createdId;
   if (state === "linked" && !contactId) {
     const activity = await tx.getDocument(
       activityCollection.name,
-      z.uuid().parse(incoming[0]!.doc.activityId),
+      z.uuid().parse(incoming[0].doc.activityId),
     );
-    if (!activity || activity.doc.siteId !== site) throw conflict();
+    if (!activity || activity.doc.siteId !== site) {
+      throw conflict();
+    }
     contactId = z.uuid().parse(activity.doc.contactId);
   }
   const doc = {
@@ -329,9 +347,9 @@ async function recordRow(
     key,
     subject,
     digest,
-    incomingId: incoming[0]!.id,
+    incomingId: incoming[0].id,
     state,
-    ...(contactId ? { contactId } : {}),
+    ...(contactId ? { contactId } : null),
     createdContact: created,
   };
   await put(tx, csvRowCollection.name, id, doc);
@@ -350,14 +368,19 @@ export async function resolveCsvRow(
   return transaction(site, async (tx) => {
     await sourceRecord(tx, site, sourceId);
     const row = await tx.getDocument(csvRowCollection.name, rowId);
-    if (!row || row.doc.siteId !== site || row.doc.sourceId !== sourceId) throw missing();
+    if (!row || row.doc.siteId !== site || row.doc.sourceId !== sourceId) {
+      throw missing();
+    }
     if (row.doc.state === "linked") {
-      if (row.doc.contactId !== contactId) throw conflict();
+      if (row.doc.contactId !== contactId) {
+        throw conflict();
+      }
       return receipt(row, true);
     }
     const contact = await tx.getDocument(contactCollection.name, contactId);
-    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site)
+    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site) {
       throw missing();
+    }
     const subject = z.string().parse(row.doc.subject ?? row.doc.key);
     const incoming = await tx.getDocument(
       incomingCollection.name,
@@ -369,8 +392,9 @@ export async function resolveCsvRow(
       incoming.doc.sourceId !== "csv-import" ||
       incoming.doc.instanceId !== sourceId ||
       incoming.doc.subject !== subject
-    )
+    ) {
       throw missing();
+    }
     const additionalSubjects = z.array(csvIdentity).parse(incoming.doc.additionalSubjects ?? []);
     for (const identity of [subject, ...additionalSubjects]) {
       const links = await rows(tx, identityLinkCollection.name, [
@@ -382,8 +406,9 @@ export async function resolveCsvRow(
       if (
         links.length > 1 ||
         links.some((l) => l.doc.state !== "active" || l.doc.contactId !== contactId)
-      )
+      ) {
         throw conflict();
+      }
     }
     await createIdentityLink(
       scope(site, sourceId),
@@ -414,12 +439,13 @@ export async function rollbackCsvSource(site: string, actor: string, sourceId: s
   z.uuid().parse(sourceId);
   return transaction(site, async (tx) => {
     const source = await sourceRecord(tx, site, sourceId, false);
-    if (source.doc.state === "revoked")
+    if (source.doc.state === "revoked") {
       return {
         revokedLinks: Number(source.doc.revokedLinks),
         retainedCreatedContacts: Number(source.doc.retainedCreatedContacts),
         replayed: true,
       };
+    }
     const links = await rows(tx, identityLinkCollection.name, [
       ["siteId", site],
       ["sourceId", "csv-import"],
@@ -433,7 +459,9 @@ export async function rollbackCsvSource(site: string, actor: string, sourceId: s
     const retainedCreatedContacts = new Set(
       receipts.filter((r) => r.doc.createdContact === true).map((r) => r.doc.contactId),
     ).size;
-    for (const link of links) await revokeIdentityLink(site, link.id, actor, tx);
+    for (const link of links) {
+      await revokeIdentityLink(site, link.id, actor, tx);
+    }
     const doc = {
       ...source.doc,
       state: "revoked",
@@ -472,19 +500,23 @@ export async function importCsvBatch(
     !mapping.email ||
     new Set(identityHeaders).size !== identityHeaders.length ||
     identityHeaders.some((header) => Object.values(mapping).includes(header))
-  )
+  ) {
     throw new CmsError("Map a separate source key and email.", "BAD_REQUEST");
+  }
   const checked = await preflightSiteCsv(site, { csv, mapping });
   const [headers, ...cells] = parseCsv(csv);
   const indexes = identityHeaders.map((header) => headers?.indexOf(header) ?? -1);
-  if (indexes.some((index) => index < 0))
+  if (indexes.some((index) => index < 0)) {
     throw new CmsError("Source identity header not found.", "BAD_REQUEST");
-  const keyIndex = indexes[0]!;
-  const subjectIndex = subjectHeader ? headers!.indexOf(subjectHeader) : keyIndex;
-  const additionalIndexes = additionalSubjectHeaders.map((header) => headers!.indexOf(header));
+  }
+  const keyIndex = indexes[0];
+  const subjectIndex = subjectHeader ? headers.indexOf(subjectHeader) : keyIndex;
+  const additionalIndexes = additionalSubjectHeaders.map((header) => headers.indexOf(header));
   const keys = cells.map((row) => (row[keyIndex] ?? "").trim());
   const counts = new Map<string, number>();
-  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+  for (const key of keys) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   const result: Array<{
     row: number;
     state: "linked" | "pending" | "invalid";
@@ -492,7 +524,7 @@ export async function importCsvBatch(
     replayed?: boolean;
   }> = [];
   for (let i = offset; i < Math.min(offset + 25, checked.rows.length); i++) {
-    const row = checked.rows[i]!,
+    const row = checked.rows[i],
       key = keys[i] ?? "";
     const subject = (cells[i]?.[subjectIndex] ?? "").trim();
     const additionalSubjects = additionalIndexes

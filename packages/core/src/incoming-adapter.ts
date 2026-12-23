@@ -4,11 +4,14 @@ import {
   incomingEnvelopeSchema,
   verifiedMarketingConsentSchema,
   sourceContextSchema,
-  type SourceContext,
-  type VerifiedMarketingConsent,
-  type VerifiedIdentityProof,
 } from "./incoming-model.ts";
-import { acceptIncoming, recordSourceMarketingConsent, type IncomingReceipt } from "./incoming.ts";
+import type {
+  SourceContext,
+  VerifiedMarketingConsent,
+  VerifiedIdentityProof,
+} from "./incoming-model.ts";
+import { acceptIncoming, recordSourceMarketingConsent } from "./incoming.ts";
+import type { IncomingReceipt } from "./incoming.ts";
 
 export interface IncomingSourceScope {
   siteId: string;
@@ -95,7 +98,9 @@ export async function recordVerifiedMarketingConsent(
   } catch {
     throw safeSourceDenial();
   }
-  if (source.state !== "active") throw safeSourceDenial();
+  if (source.state !== "active") {
+    throw safeSourceDenial();
+  }
   const verified = await verifyIncomingMarketingConsent(request, scope, verify);
   return recordSourceMarketingConsent(source, verified, async (current) => {
     try {
@@ -123,8 +128,9 @@ export function createIncomingSourceAdapter(
     options.sourceId === "native-form" ||
     options.sourceId === "csv-import" ||
     options.sourceId === "native-store"
-  )
+  ) {
     throw new TypeError("The source is reserved for native CRM workflows.");
+  }
   if (typeof options.verifyRequest !== "function" || typeof options.getSourceState !== "function") {
     throw new TypeError("Incoming source verification and state callbacks are required.");
   }
@@ -156,7 +162,9 @@ export function createIncomingSourceAdapter(
       } catch {
         throw safeSourceDenial();
       }
-      if (source.state !== "active") throw safeSourceDenial();
+      if (source.state !== "active") {
+        throw safeSourceDenial();
+      }
       return acceptIncoming(source, envelope, async (scope) => {
         return (
           (await options.getSourceState({

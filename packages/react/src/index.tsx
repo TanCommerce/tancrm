@@ -31,20 +31,23 @@ import { Editor } from "./editor.tsx";
 import { EnvironmentChecks } from "./environment-checks.tsx";
 import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
 import { ContactCompanies } from "./companies.tsx";
-import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import {
   access,
   defaultStatusSettings,
-  type StatusSettings,
   contact,
   contactAddressSettings,
   contactListPreferences,
-  type ContactListPreferences,
   post,
   RequestError,
   results,
-  type Contact,
-  type ContactAddressSettings,
+} from "./api.ts";
+import type {
+  StatusSettings,
+  ContactListPreferences,
+  Contact,
+  ContactAddressSettings,
 } from "./api.ts";
 
 export { CompanyDirectory } from "./companies.tsx";
@@ -58,7 +61,7 @@ const initial = { query: "", status: "", offset: 0 };
 const limit = 25;
 type Page = {
   kind: "list";
-  items: Contact[];
+  items: Array<Contact>;
   hasMore: boolean;
   canWrite: boolean;
   reportsAvailable?: boolean;
@@ -209,7 +212,9 @@ function AddressSettingsEditor({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current) {
+      return;
+    }
     const normalizedLabel = label.trim();
     if (!normalizedLabel || normalizedLabel.length > 80) {
       setError("Enter a label of 1 to 80 characters.");
@@ -230,10 +235,11 @@ function AddressSettingsEditor({
         onDenied,
       );
       onSaved();
-    } catch (failure) {
-      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403))
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
-      if (failure instanceof RequestError && failure.reason === "STALE_REVISION") {
+      }
+      if (error_ instanceof RequestError && error_.reason === "STALE_REVISION") {
         setSaving(false);
         setStale(true);
         return;
@@ -319,12 +325,16 @@ export function ContactDirectory() {
     setView({ kind: id ? "opening" : "loading" });
     try {
       const permission = await post("ContactAccess", {}, access, deny);
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       const preferences =
         !id && permission.contactListAvailable
           ? await post("GetContactListPreferences", {}, contactListPreferences, deny)
           : undefined;
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       const [data, settings] = await Promise.all([
         id
           ? post("GetContact", { id }, contact, deny)
@@ -336,7 +346,9 @@ export function ContactDirectory() {
             ),
         post("GetContactAddressSettings", {}, contactAddressSettings, deny),
       ]);
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       if ("items" in data) {
         if (next.offset && !data.items.length) {
           return void load({ ...next, offset: next.offset - limit });
@@ -346,9 +358,14 @@ export function ContactDirectory() {
         setView({ kind: "detail", person: data, ...permission, settings });
       }
     } catch (error) {
-      if (request !== version.current) return;
-      if (id && error instanceof RequestError && error.status === 404) setView({ kind: "missing" });
-      else setView({ kind: "error", id });
+      if (request !== version.current) {
+        return;
+      }
+      if (id && error instanceof RequestError && error.status === 404) {
+        setView({ kind: "missing" });
+      } else {
+        setView({ kind: "error", id });
+      }
     }
   }
   useEffect(() => {
@@ -356,6 +373,8 @@ export function ContactDirectory() {
     // Clear private state before a page can enter the browser's back-forward cache.
     window.addEventListener("pagehide", deny);
     return () => {
+      // Invalidate requests started since the effect ran.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       version.current++;
       window.removeEventListener("pagehide", deny);
     };
@@ -371,12 +390,15 @@ export function ContactDirectory() {
       view.kind === "missing" ||
       view.kind === "denied" ||
       view.kind === "uncertain"
-    )
+    ) {
       heading.current?.focus();
+    }
   }, [view.kind]);
 
   function edit(person?: Contact) {
-    if (view.kind !== "list" && view.kind !== "detail") return;
+    if (view.kind !== "list" && view.kind !== "detail") {
+      return;
+    }
     setView({
       kind: "editor",
       person,
@@ -421,7 +443,7 @@ export function ContactDirectory() {
         </h1>
         {view.kind === "list" && view.canWrite ? (
           <>
-            <button ref={action} className="tc-primary" onClick={() => edit()}>
+            <button type="button" ref={action} className="tc-primary" onClick={() => edit()}>
               Add contact
             </button>
             {view.preferences ? (
@@ -592,7 +614,12 @@ export function ContactDirectory() {
         ) : null}
         {view.kind === "detail" && view.canWrite ? (
           <>
-            <button ref={action} className="tc-primary" onClick={() => edit(view.person)}>
+            <button
+              type="button"
+              ref={action}
+              className="tc-primary"
+              onClick={() => edit(view.person)}
+            >
               Edit contact
             </button>
             {view.contactMergeAvailable ? (
@@ -623,13 +650,19 @@ export function ContactDirectory() {
           onReload={() => void load(filter, view.person?.id)}
           onDenied={deny}
           onSaved={(person) => {
-            if (view.request === version.current) void load(filter, person.id);
+            if (view.request === version.current) {
+              void load(filter, person.id);
+            }
           }}
           onMissing={() => {
-            if (view.request === version.current) setView({ kind: "missing" });
+            if (view.request === version.current) {
+              setView({ kind: "missing" });
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}
@@ -708,10 +741,14 @@ export function ContactDirectory() {
           onReload={() => void load(filter)}
           onDenied={deny}
           onSaved={() => {
-            if (view.request === version.current) void load({ ...filter, offset: 0 });
+            if (view.request === version.current) {
+              void load({ ...filter, offset: 0 });
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}
@@ -725,10 +762,14 @@ export function ContactDirectory() {
           onReload={() => void load(filter)}
           onDenied={deny}
           onSaved={() => {
-            if (view.request === version.current) void load(filter);
+            if (view.request === version.current) {
+              void load(filter);
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}
@@ -1009,12 +1050,18 @@ export function ContactDirectory() {
             <nav aria-label="Contact pages">
               <span role="status">Page {filter.offset / limit + 1}</span>
               {filter.offset > 0 ? (
-                <button onClick={() => void load({ ...filter, offset: filter.offset - limit })}>
+                <button
+                  type="button"
+                  onClick={() => void load({ ...filter, offset: filter.offset - limit })}
+                >
                   Previous
                 </button>
               ) : null}
               {view.hasMore && filter.offset < 1_000_000 ? (
-                <button onClick={() => void load({ ...filter, offset: filter.offset + limit })}>
+                <button
+                  type="button"
+                  onClick={() => void load({ ...filter, offset: filter.offset + limit })}
+                >
                   Next
                 </button>
               ) : null}

@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { CsvImport } from "./csv-import.tsx";
 import { post } from "./api.ts";
@@ -50,7 +51,7 @@ export function ContactCsv({
     email: "email",
     status: "status",
   });
-  const [selected, setSelected] = useState<Field[]>(["name", "email", "status"]);
+  const [selected, setSelected] = useState<Array<Field>>(["name", "email", "status"]);
   const [saved, setSaved] = useState<z.infer<typeof segments>>([]);
   const [segment, setSegment] = useState("");
   const [result, setResult] = useState<z.infer<typeof checked>>();
@@ -60,10 +61,14 @@ export function ContactCsv({
     let current = true;
     void post("ListSegments", {}, segments, onDenied)
       .then((data) => {
-        if (current) setSaved(data);
+        if (current) {
+          setSaved(data);
+        }
       })
       .catch(() => {
-        if (current) setMessage("Saved segments could not be loaded.");
+        if (current) {
+          setMessage("Saved segments could not be loaded.");
+        }
       });
     return () => {
       current = false;
@@ -71,7 +76,9 @@ export function ContactCsv({
   }, [onDenied]);
   async function validate(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setResult(undefined);
     setMessage("");
@@ -88,13 +95,15 @@ export function ContactCsv({
   }
   async function download(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
       const result = await post(
         "ExportCsv",
-        { fields: selected, ...(segment ? { segmentId: segment } : {}) },
+        { fields: selected, ...(segment ? { segmentId: segment } : null) },
         exported,
         onDenied,
       );

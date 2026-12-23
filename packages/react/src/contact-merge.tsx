@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { mergePreview, mergeResult, post, RequestError, results, type Contact } from "./api.ts";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { mergePreview, mergeResult, post, RequestError, results } from "./api.ts";
+import type { Contact } from "./api.ts";
 
 export function ContactMerge({
   primary,
@@ -13,7 +15,7 @@ export function ContactMerge({
   onDenied: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Contact[]>([]);
+  const [matches, setMatches] = useState<Array<Contact>>([]);
   const [preview, setPreview] = useState<ReturnType<typeof mergePreview.parse>>();
   const [secondaryId, setSecondaryId] = useState<string>();
   const [state, setState] = useState<
@@ -21,7 +23,9 @@ export function ContactMerge({
   >("ready");
   async function search(event: FormEvent) {
     event.preventDefault();
-    if (!query.trim()) return;
+    if (!query.trim()) {
+      return;
+    }
     setState("busy");
     try {
       const found = await post(
@@ -56,7 +60,9 @@ export function ContactMerge({
     }
   }
   async function confirm() {
-    if (!preview || state !== "ready") return;
+    if (!preview || state !== "ready") {
+      return;
+    }
     setState("busy");
     try {
       await post(
@@ -73,12 +79,17 @@ export function ContactMerge({
       );
       onDone();
     } catch (error) {
-      if (error instanceof RequestError && error.status === 409) setState("stale");
-      else setState("uncertain");
+      if (error instanceof RequestError && error.status === 409) {
+        setState("stale");
+      } else {
+        setState("uncertain");
+      }
     }
   }
   async function check() {
-    if (!secondaryId) return;
+    if (!secondaryId) {
+      return;
+    }
     setState("busy");
     try {
       await post("GetContactMergeReceipt", { secondaryId }, mergeResult, onDenied);

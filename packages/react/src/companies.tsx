@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { WorkTasks } from "./work-tasks.tsx";
 import {
@@ -16,8 +17,8 @@ import {
   results,
   post,
   RequestError,
-  type Company,
 } from "./api.ts";
+import type { Company } from "./api.ts";
 
 interface Filter {
   query: string;
@@ -98,7 +99,9 @@ function CompanyEditor({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current) {
+      return;
+    }
     const name = draft.name.trim();
     const email = draft.email.trim().toLowerCase();
     const nextErrors: FormErrors = {
@@ -136,7 +139,7 @@ function CompanyEditor({
             "UpdateCompany",
             {
               ...profile,
-              ...(customFields.length ? { customFields } : {}),
+              ...(customFields.length ? { customFields } : null),
               name,
               status: draft.status,
               id: existing.id,
@@ -149,7 +152,7 @@ function CompanyEditor({
             "CreateCompany",
             {
               ...profile,
-              ...(customFields.length ? { customFields } : {}),
+              ...(customFields.length ? { customFields } : null),
               name,
               status: draft.status,
             },
@@ -158,7 +161,9 @@ function CompanyEditor({
           );
       onSaved(saved);
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       if (error instanceof RequestError && error.status === 400) {
         busy.current = false;
         setSaving(false);
@@ -268,7 +273,7 @@ function CompanyEditor({
 
 type ListView = {
   kind: "list";
-  items: Company[];
+  items: Array<Company>;
   hasMore: boolean;
   canWrite: boolean;
   customFieldsAvailable?: boolean;
@@ -316,7 +321,7 @@ export function ContactCompanies({
   onDenied: () => void;
 }) {
   const [links, setLinks] = useState<z.infer<typeof companyLinks>["items"]>([]);
-  const [available, setAvailable] = useState<Company[]>([]);
+  const [available, setAvailable] = useState<Array<Company>>([]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
@@ -349,16 +354,20 @@ export function ContactCompanies({
           deny,
         ),
       ]);
-      if (current !== request.current) return;
+      if (current !== request.current) {
+        return;
+      }
       setLinks(related.items);
       setAvailable(companies.items);
       setSelected("");
       setLoading(false);
-    } catch (cause) {
-      if (current !== request.current) return;
+    } catch (error_) {
+      if (current !== request.current) {
+        return;
+      }
       setLoading(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "Company relationships changed. Reload the list before continuing."
           : "Unable to load company relationships.",
       );
@@ -376,27 +385,37 @@ export function ContactCompanies({
     };
     window.addEventListener("pagehide", clear);
     return () => {
+      // Invalidate every outstanding request, including requests started after this effect.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       request.current++;
       window.removeEventListener("pagehide", clear);
     };
+    // The initial load is keyed by the record ID; search changes load explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contactId]);
 
   async function link() {
-    if (!selected || busy) return;
+    if (!selected || busy) {
+      return;
+    }
     setBusy(true);
     try {
       await post("AssociateCompany", { contactId, companyId: selected }, association, deny);
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError("Unable to link this company. Reload the list and check its current state.");
     }
   }
 
   async function unlink(linked: z.infer<typeof companyLinks>["items"][number]) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -408,11 +427,13 @@ export function ContactCompanies({
       );
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "This relationship changed. Reload the list before unlinking it."
           : "Unable to unlink this company. Check the list before trying again.",
       );
@@ -542,16 +563,20 @@ export function CompanyContacts({
         post("CompanyContacts", { companyId, offset: 0, limit: 100 }, contactLinks, deny),
         post("SearchContacts", { query: search.trim() || undefined, limit: 100 }, results, deny),
       ]);
-      if (current !== request.current) return;
+      if (current !== request.current) {
+        return;
+      }
       setLinks(related.items);
       setAvailable(contacts.items);
       setSelected("");
       setLoading(false);
-    } catch (cause) {
-      if (current !== request.current) return;
+    } catch (error_) {
+      if (current !== request.current) {
+        return;
+      }
       setLoading(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "Company relationships changed. Reload the list before continuing."
           : "Unable to load associated people.",
       );
@@ -569,27 +594,37 @@ export function CompanyContacts({
     };
     window.addEventListener("pagehide", clear);
     return () => {
+      // Invalidate every outstanding request, including requests started after this effect.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       request.current++;
       window.removeEventListener("pagehide", clear);
     };
+    // The initial load is keyed by the record ID; search changes load explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
 
   async function link() {
-    if (!selected || busy) return;
+    if (!selected || busy) {
+      return;
+    }
     setBusy(true);
     try {
       await post("AssociateCompany", { companyId, contactId: selected }, association, deny);
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError("Unable to link this person. Reload the list and check its current state.");
     }
   }
 
   async function unlink(linked: z.infer<typeof contactLinks>["items"][number]) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -601,11 +636,13 @@ export function CompanyContacts({
       );
       setBusy(false);
       await load();
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
       setBusy(false);
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "This relationship changed. Reload the list before unlinking it."
           : "Unable to unlink this person. Check the list before trying again.",
       );
@@ -747,20 +784,29 @@ export function CompanyDirectory() {
               deny,
             ),
       ]);
-      if (request !== version.current) return;
+      if (request !== version.current) {
+        return;
+      }
       if ("items" in result) {
-        if (next.offset && !result.items.length)
+        if (next.offset && !result.items.length) {
           return void load({ ...next, offset: next.offset - limit });
+        }
         setView({ kind: "list", ...result, ...permission });
       } else {
         setView({ kind: "detail", company: result, ...permission });
       }
     } catch (error) {
-      if (request !== version.current) return;
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
-      if (companyId && error instanceof RequestError && error.status === 404)
+      if (request !== version.current) {
+        return;
+      }
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
+      if (companyId && error instanceof RequestError && error.status === 404) {
         setView({ kind: "missing" });
-      else setView({ kind: "error", id: companyId });
+      } else {
+        setView({ kind: "error", id: companyId });
+      }
     }
   }
 
@@ -768,6 +814,8 @@ export function CompanyDirectory() {
     void load(initial);
     window.addEventListener("pagehide", deny);
     return () => {
+      // Invalidate outstanding requests during cleanup.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       version.current++;
       window.removeEventListener("pagehide", deny);
     };
@@ -796,7 +844,9 @@ export function CompanyDirectory() {
   }, [view.kind, confirmRemove]);
 
   function edit(record?: Company) {
-    if (view.kind !== "list" && view.kind !== "detail") return;
+    if (view.kind !== "list" && view.kind !== "detail") {
+      return;
+    }
     setView({
       kind: "editor",
       company: record,
@@ -815,7 +865,9 @@ export function CompanyDirectory() {
   }
 
   async function removeCurrentCompany() {
-    if (view.kind !== "detail" || removing) return;
+    if (view.kind !== "detail" || removing) {
+      return;
+    }
     setRemoving(true);
     setRemoveError("");
     try {
@@ -831,7 +883,9 @@ export function CompanyDirectory() {
       focusDirectory.current = true;
       await load(filter);
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       setRemoving(false);
       setRemoveError(
         error instanceof RequestError && error.reason === "STALE_REVISION"
@@ -866,13 +920,18 @@ export function CompanyDirectory() {
           {title}
         </h1>
         {view.kind === "list" && view.canWrite ? (
-          <button ref={action} className="tc-primary" onClick={() => edit()}>
+          <button type="button" ref={action} className="tc-primary" onClick={() => edit()}>
             Add company
           </button>
         ) : null}
         {view.kind === "detail" && view.canWrite ? (
           <>
-            <button ref={action} className="tc-primary" onClick={() => edit(view.company)}>
+            <button
+              type="button"
+              ref={action}
+              className="tc-primary"
+              onClick={() => edit(view.company)}
+            >
               Edit company
             </button>
             <button
@@ -962,11 +1021,13 @@ export function CompanyDirectory() {
           }}
           onReload={() => void load(filter, view.company?.id)}
           onMissing={() => {
-            if (view.request === version.current) setView({ kind: "missing" });
+            if (view.request === version.current) {
+              setView({ kind: "missing" });
+            }
           }}
           onDenied={deny}
           onSaved={(saved) => {
-            if (view.request === version.current)
+            if (view.request === version.current) {
               setView({
                 kind: "detail",
                 company: saved,
@@ -976,9 +1037,12 @@ export function CompanyDirectory() {
                 workTasksAvailable: view.workTasksAvailable,
                 taskRemindersAvailable: view.taskRemindersAvailable,
               });
+            }
           }}
           onUncertain={() => {
-            if (view.request === version.current) setView({ kind: "uncertain" });
+            if (view.request === version.current) {
+              setView({ kind: "uncertain" });
+            }
           }}
         />
       ) : null}
@@ -1130,12 +1194,18 @@ export function CompanyDirectory() {
             <nav aria-label="Company pages">
               <span role="status">Page {filter.offset / limit + 1}</span>
               {filter.offset > 0 ? (
-                <button onClick={() => void load({ ...filter, offset: filter.offset - limit })}>
+                <button
+                  type="button"
+                  onClick={() => void load({ ...filter, offset: filter.offset - limit })}
+                >
                   Previous
                 </button>
               ) : null}
               {view.hasMore && filter.offset < 1_000_000 ? (
-                <button onClick={() => void load({ ...filter, offset: filter.offset + limit })}>
+                <button
+                  type="button"
+                  onClick={() => void load({ ...filter, offset: filter.offset + limit })}
+                >
                   Next
                 </button>
               ) : null}
@@ -1156,6 +1226,13 @@ export function CompanyDirectory() {
   );
 }
 
+const companyActivitySchema = z.object({
+  items: z.array(
+    z.object({ id: z.uuid(), body: z.string(), actor: z.string(), occurredAt: z.string() }),
+  ),
+  hasMore: z.boolean(),
+});
+
 function CompanyBusinessActivity({
   companyId,
   onDenied,
@@ -1163,13 +1240,7 @@ function CompanyBusinessActivity({
   companyId: string;
   onDenied: () => void;
 }) {
-  const schema = z.object({
-    items: z.array(
-      z.object({ id: z.uuid(), body: z.string(), actor: z.string(), occurredAt: z.string() }),
-    ),
-    hasMore: z.boolean(),
-  });
-  const [items, setItems] = useState<z.infer<typeof schema>["items"]>([]);
+  const [items, setItems] = useState<z.infer<typeof companyActivitySchema>["items"]>([]);
   const [more, setMore] = useState(false);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1179,7 +1250,12 @@ function CompanyBusinessActivity({
     setItems([]);
     setError(false);
     setBusy(true);
-    post("ListCompanyBusinessActivity", { companyId, offset: 0, limit: 25 }, schema, onDenied)
+    post(
+      "ListCompanyBusinessActivity",
+      { companyId, offset: 0, limit: 25 },
+      companyActivitySchema,
+      onDenied,
+    )
       .then((result) => {
         if (active) {
           setItems(result.items);
@@ -1187,25 +1263,29 @@ function CompanyBusinessActivity({
         }
       })
       .catch(() => {
-        if (active) setError(true);
+        if (active) {
+          setError(true);
+        }
       })
       .finally(() => {
-        if (active) setBusy(false);
+        if (active) {
+          setBusy(false);
+        }
       });
     return () => {
       active = false;
     };
-    // The schema is constant in shape and the caller supplies a stable denial handler.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId, onDenied, reload]);
   async function loadMore() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const result = await post(
         "ListCompanyBusinessActivity",
         { companyId, offset: items.length, limit: 25 },
-        schema,
+        companyActivitySchema,
         onDenied,
       );
       setItems((prior) => [...prior, ...result.items]);

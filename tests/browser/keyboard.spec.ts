@@ -13,8 +13,9 @@ test("uses Tab, typing and Enter to create, edit and find a contact", async ({
   const add = page.getByRole("button", { name: "Add contact" });
   await expect(add).toBeVisible();
   // Reach the first CRM control from the page, without pointer input.
-  for (let i = 0; i < 25 && !(await add.evaluate((el) => el === document.activeElement)); i++)
+  for (let i = 0; i < 25 && !(await add.evaluate((el) => el === document.activeElement)); i++) {
     await key("Tab");
+  }
   await expect(add).toBeFocused();
   await expect(add).toHaveCSS("outline-style", "solid");
   await key("Enter");
@@ -27,8 +28,9 @@ test("uses Tab, typing and Enter to create, edit and find a contact", async ({
   await key("Tab");
   const submit = page.getByRole("button", { name: "Save contact" });
   await expect(page.getByLabel("Address line 1", { exact: true })).toBeFocused();
-  for (let i = 0; i < 400 && !(await submit.evaluate((el) => el === document.activeElement)); i++)
+  for (let i = 0; i < 400 && !(await submit.evaluate((el) => el === document.activeElement)); i++) {
     await key("Tab");
+  }
   await expect(submit).toBeFocused();
   await key("Enter");
   const title = page.getByRole("heading", { name });
@@ -42,8 +44,9 @@ test("uses Tab, typing and Enter to create, edit and find a contact", async ({
   await key("c");
   await key("Tab");
   await expect(page.getByLabel("Address line 1", { exact: true })).toBeFocused();
-  for (let i = 0; i < 400 && !(await submit.evaluate((el) => el === document.activeElement)); i++)
+  for (let i = 0; i < 400 && !(await submit.evaluate((el) => el === document.activeElement)); i++) {
     await key("Tab");
+  }
   await key("Enter");
   await expect(title).toBeFocused();
   await expect(page.getByText("Customer", { exact: true })).toBeVisible();
@@ -52,8 +55,9 @@ test("uses Tab, typing and Enter to create, edit and find a contact", async ({
   await key("Enter");
   await expect(add).toBeVisible();
   const search = page.getByRole("searchbox");
-  for (let i = 0; i < 25 && !(await search.evaluate((el) => el === document.activeElement)); i++)
+  for (let i = 0; i < 25 && !(await search.evaluate((el) => el === document.activeElement)); i++) {
     await key("Tab");
+  }
   await expect(search).toBeFocused();
   await page.keyboard.type(email);
   await key("Enter");

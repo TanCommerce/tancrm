@@ -1,10 +1,12 @@
 import { FinancialCustomFields } from "./custom-fields/editor.tsx";
 import { printDocument } from "./print-document.ts";
 import { ContactStatement, InvoiceReceipts } from "./receipt-ledger.tsx";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
-import { initialPricing, pricing, PricingEditor, total, type Pricing } from "./pricing-editor.tsx";
+import { initialPricing, pricing, PricingEditor, total } from "./pricing-editor.tsx";
+import type { Pricing } from "./pricing-editor.tsx";
 
 const invoice = z.object({
   id: z.uuid(),
@@ -31,7 +33,7 @@ export function ContactInvoices({
   onDenied: () => void;
 }) {
   const [openLedger, setOpenLedger] = useState<string>();
-  const [items, setItems] = useState<Invoice[]>([]);
+  const [items, setItems] = useState<Array<Invoice>>([]);
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(false);
   const [prices, setPrices] = useState<Pricing>(initialPricing);
@@ -52,7 +54,9 @@ export function ContactInvoices({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load invoices.");
+        if (active) {
+          setError("Could not load invoices.");
+        }
       });
     return () => {
       active = false;
@@ -68,7 +72,9 @@ export function ContactInvoices({
     setEditing(true);
   }
   async function showPreview() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -82,7 +88,9 @@ export function ContactInvoices({
   }
   async function issue(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || busy) return;
+    if (!canWrite || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -103,7 +111,9 @@ export function ContactInvoices({
     }
   }
   async function nextPage() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const result = await post(

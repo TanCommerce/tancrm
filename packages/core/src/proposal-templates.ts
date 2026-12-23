@@ -23,16 +23,19 @@ const index = (id: string) => ({
 });
 async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Proposal templates require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Proposal template locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [collection, featureControlsCollection.name].sort())
+    }
+    for (const name of [collection, featureControlsCollection.name].sort()) {
       await tx.lockCollection(name);
+    }
     await assertFeatureEnabled(site, "quotebuilder", tx);
     return fn(tx);
   });
@@ -45,8 +48,8 @@ async function templateId(site: string, key: string) {
     ),
   );
   const bytes = hash.slice(0, 16);
-  bytes[6] = (bytes[6]! & 15) | 128;
-  bytes[8] = (bytes[8]! & 63) | 128;
+  bytes[6] = (bytes[6] & 15) | 128;
+  bytes[8] = (bytes[8] & 63) | 128;
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   return [
     hex.slice(0, 8),
@@ -57,7 +60,7 @@ async function templateId(site: string, key: string) {
   ].join("-");
 }
 async function revisions(tx: StorageOps, site: string, id?: string) {
-  const records: z.output<typeof proposalTemplateRevision>[] = [];
+  const records: Array<z.output<typeof proposalTemplateRevision>> = [];
   for (let offset = 0; ; offset += 1000) {
     const page = await tx.queryDocuments({
       collections: [collection],
@@ -70,13 +73,17 @@ async function revisions(tx: StorageOps, site: string, id?: string) {
       limit: 1000,
     });
     records.push(...page.items.map((row) => proposalTemplateRevision.parse(row.doc)));
-    if (page.items.length < 1000) break;
+    if (page.items.length < 1000) {
+      break;
+    }
   }
   return records;
 }
-function history(records: z.output<typeof proposalTemplateRevision>[]) {
+function history(records: Array<z.output<typeof proposalTemplateRevision>>) {
   const sorted = [...records].sort((a, b) => a.revision - b.revision);
-  if (sorted.some((record, index) => record.revision !== index + 1)) throw conflict();
+  if (sorted.some((record, index) => record.revision !== index + 1)) {
+    throw conflict();
+  }
   return sorted;
 }
 function view(record: z.output<typeof proposalTemplateRevision>) {
@@ -107,20 +114,22 @@ export async function initializeProposalTemplate(site: string, actor: string) {
   const id = await templateId(site, "default");
   return transaction(site, async (tx) => {
     const existing = history(await revisions(tx, site, id)).at(-1);
-    if (existing) return view(existing);
+    if (existing) {
+      return view(existing);
+    }
     return append(tx, site, actor, id, 1, {
       title: "Website project example",
       content: "Project scope\nDescribe the deliverables, milestones and acceptance criteria.",
       notes: "",
       currency: "USD",
-      valueMinor: 50000,
+      valueMinor: 50_000,
       state: "active",
     });
   });
 }
 export async function listProposalTemplates(site: string) {
   return transaction(site, async (tx) => {
-    const groups = new Map<string, z.output<typeof proposalTemplateRevision>[]>();
+    const groups = new Map<string, Array<z.output<typeof proposalTemplateRevision>>>();
     for (const record of await revisions(tx, site)) {
       const group = groups.get(record.templateId) ?? [];
       group.push(record);
@@ -135,12 +144,16 @@ export async function listProposalTemplates(site: string) {
 }
 export async function getProposalTemplate(site: string, id: string, revision?: number) {
   z.uuid().parse(id);
-  if (revision !== undefined) z.int().positive().parse(revision);
+  if (revision !== undefined) {
+    z.int().positive().parse(revision);
+  }
   return transaction(site, async (tx) => {
     const records = history(await revisions(tx, site, id));
     const record =
       revision === undefined ? records.at(-1) : records.find((r) => r.revision === revision);
-    if (!record) throw new CmsError("Proposal template not found.", "NOT_FOUND");
+    if (!record) {
+      throw new CmsError("Proposal template not found.", "NOT_FOUND");
+    }
     return view(record);
   });
 }
@@ -150,14 +163,19 @@ export async function saveProposalTemplate(site: string, actor: string, input: u
   return transaction(site, async (tx) => {
     const records = history(await revisions(tx, site, id));
     const current = records.at(-1);
-    if ("id" in data && !current) throw new CmsError("Proposal template not found.", "NOT_FOUND");
+    if ("id" in data && !current) {
+      throw new CmsError("Proposal template not found.", "NOT_FOUND");
+    }
     if (
       current?.revision === data.revision + 1 &&
       current.actor === actor &&
       JSON.stringify(current.template) === JSON.stringify(data.template)
-    )
+    ) {
       return view(current);
-    if ((current?.revision ?? 0) !== data.revision) throw conflict();
+    }
+    if ((current?.revision ?? 0) !== data.revision) {
+      throw conflict();
+    }
     return append(tx, site, actor, id, data.revision + 1, data.template);
   });
 }

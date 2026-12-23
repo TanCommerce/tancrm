@@ -26,9 +26,11 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request.headers.get("x-user");
-        if (!id) return null;
+        if (!id) {
+          return null;
+        }
         const matrix = id.match(/^matrix-([01])([01])-([01])([01])$/);
-        if (matrix)
+        if (matrix) {
           return {
             id,
             role:
@@ -40,6 +42,7 @@ beforeAll(async () => {
                   ? "noRead"
                   : "none",
           };
+        }
         return { id, role: id === "reader" ? "reader" : "writer" };
       },
     },
@@ -56,7 +59,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(op: string, input: object, user = "writer", site = "site-a") {
   const origin = "https://host.example.test";
@@ -73,7 +78,7 @@ async function call(op: string, input: object, user = "writer", site = "site-a")
       result: {
         id: string;
         revision: number;
-        columns: string[];
+        columns: Array<string>;
         sort: { field: string; dir: string };
         items: Array<{ id: string; name: string }>;
       };
@@ -103,30 +108,37 @@ it("persists private preferences by staff and site with revision checks", async 
 });
 it("rejects hidden fields and requires all current grants to write", async () => {
   const input = { revision: 0, columns: ["name"], sort: { field: "name", dir: "asc" } };
-  for (const cr of [0, 1])
-    for (const cw of [0, 1])
-      for (const rr of [0, 1])
+  for (const cr of [0, 1]) {
+    for (const cw of [0, 1]) {
+      for (const rr of [0, 1]) {
         for (const rw of [0, 1]) {
-          if (cr && cw && rr && rw) continue;
+          if (cr && cw && rr && rw) {
+            continue;
+          }
           expect(
             (await call("UpdateContactListPreferences", input, `matrix-${cr}${cw}-${rr}${rw}`))
               .status,
           ).toBe(403);
         }
+      }
+    }
+  }
   for (const invalid of [
     { columns: ["name", "ownerId"] },
     { columns: ["email"] },
     { columns: ["name", "name"] },
     { sort: { field: "ownerId", dir: "asc" } },
     { sort: { field: "name", dir: "sideways" } },
-  ])
+  ]) {
     expect(
       (await call("UpdateContactListPreferences", { ...input, ...invalid }, "other")).status,
     ).toBe(400);
+  }
 });
 it("sorts matching contacts before stable pagination", async () => {
-  for (const name of ["List Beta", "List Alpha", "List Gamma", "List Alpha"])
+  for (const name of ["List Beta", "List Alpha", "List Gamma", "List Alpha"]) {
     await call("CreateContact", { name, email: crypto.randomUUID() + "@example.test" });
+  }
   const search = { query: "List ", limit: 2, sort: { field: "name", dir: "desc" } };
   const first = await call("SearchContacts", { ...search, offset: 0 });
   const second = await call("SearchContacts", { ...search, offset: 2 });

@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  defaultStatusSettings,
-  post,
-  RequestError,
-  statusSettings,
-  type StatusSettings,
-} from "./api.ts";
+import { defaultStatusSettings, post, RequestError, statusSettings } from "./api.ts";
+import type { StatusSettings } from "./api.ts";
 
 export function StatusSettingsEditor({
   onClose,
@@ -22,7 +17,9 @@ export function StatusSettingsEditor({
   const [message, setMessage] = useState("");
   const display = settings?.display ?? defaultStatusSettings.display!;
   function setDisplay(next: typeof display) {
-    if (settings) setSettings({ ...settings, display: next });
+    if (settings) {
+      setSettings({ ...settings, display: next });
+    }
   }
   useEffect(() => {
     let active = true;
@@ -36,30 +33,40 @@ export function StatusSettingsEditor({
         }
       })
       .catch(() => {
-        if (active) setState("error");
+        if (active) {
+          setState("error");
+        }
       });
     return () => {
       active = false;
     };
   }, [attempt, onDenied]);
   function update(key: string, patch: { label?: string; active?: boolean }) {
-    if (!settings) return;
+    if (!settings) {
+      return;
+    }
     setSettings({
       ...settings,
       statuses: settings.statuses.map((s) => (s.key === key ? { ...s, ...patch } : s)),
     });
   }
   function add() {
-    if (!settings) return;
+    if (!settings) {
+      return;
+    }
     let n = 1;
-    while (settings.statuses.some((s) => s.key === "status_" + n)) n++;
+    while (settings.statuses.some((s) => s.key === "status_" + n)) {
+      n++;
+    }
     setSettings({
       ...settings,
       statuses: [...settings.statuses, { key: "status_" + n, label: "", active: true }],
     });
   }
   async function save() {
-    if (!settings || state !== "ready") return;
+    if (!settings || state !== "ready") {
+      return;
+    }
     if (settings.statuses.some((s) => !s.label.trim())) {
       setMessage("Enter a label for every status.");
       return;
@@ -72,11 +79,14 @@ export function StatusSettingsEditor({
       setState("ready");
       setMessage("Status settings saved.");
     } catch (error) {
-      if (error instanceof RequestError && error.status === 409) setState("stale");
-      else if (error instanceof RequestError && (error.status === 400 || error.status === 422)) {
+      if (error instanceof RequestError && error.status === 409) {
+        setState("stale");
+      } else if (error instanceof RequestError && (error.status === 400 || error.status === 422)) {
         setState("ready");
         setMessage("Check that labels are unique and the default is active.");
-      } else setState("uncertain");
+      } else {
+        setState("uncertain");
+      }
     }
   }
   return (
@@ -151,7 +161,7 @@ export function StatusSettingsEditor({
                     disabled={i === 0}
                     onClick={() => {
                       const columns = [...display.columns];
-                      [columns[i - 1], columns[i]] = [columns[i]!, columns[i - 1]!];
+                      [columns[i - 1], columns[i]] = [columns[i], columns[i - 1]];
                       setDisplay({ ...display, columns });
                     }}
                   >

@@ -1,13 +1,8 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
-import {
-  contact,
-  post,
-  RequestError,
-  defaultStatusSettings,
-  type StatusSettings,
-  type Contact,
-} from "./api.ts";
+import { contact, post, RequestError, defaultStatusSettings } from "./api.ts";
+import type { StatusSettings, Contact } from "./api.ts";
 import { CustomFieldControls, useCustomFieldEditor } from "./custom-fields/editor.tsx";
 
 interface Props {
@@ -73,13 +68,15 @@ export function Editor({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current) {
+      return;
+    }
     const aliasList = aliases
       .split(/\n/)
       .map((value) => value.trim().toLowerCase())
       .filter(Boolean);
     const draft = {
-      ...(aliases !== (person?.aliases?.join("\n") ?? "") ? { aliases: aliasList } : {}),
+      ...(aliases !== (person?.aliases?.join("\n") ?? "") ? { aliases: aliasList } : null),
       name: name.trim(),
       email: email.trim().toLowerCase(),
       status,
@@ -129,7 +126,7 @@ export function Editor({
             "UpdateContact",
             {
               ...draft,
-              ...(customFields.length ? { customFields } : {}),
+              ...(customFields.length ? { customFields } : null),
               id: person.id,
               revision: person.revision,
             },
@@ -138,13 +135,15 @@ export function Editor({
           )
         : await post(
             "CreateContact",
-            { ...draft, ...(customFields.length ? { customFields } : {}) },
+            { ...draft, ...(customFields.length ? { customFields } : null) },
             contact,
             onDenied,
           );
       onSaved(saved);
     } catch (error) {
-      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+        return;
+      }
       if (error instanceof RequestError && error.status === 400) {
         busy.current = false;
         setSaving(false);
@@ -335,7 +334,7 @@ export function Editor({
         id={id + "aliases"}
         value={aliases}
         readOnly={saving || stale}
-        maxLength={12750}
+        maxLength={12_750}
         onChange={(event) => setAliases(event.target.value)}
       />
       <CustomFieldControls editor={custom} disabled={saving || stale} />

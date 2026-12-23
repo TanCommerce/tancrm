@@ -15,13 +15,13 @@ export default defineConfig({
     {
       command: "pnpm --dir tests/host exec vp preview --host 127.0.0.1 --port 4179 --strictPort",
       url: baseURL,
-      timeout: 45000,
+      timeout: 45_000,
       reuseExistingServer: false,
     },
     {
       command: "pnpm --dir docs-site exec vp preview --host 127.0.0.1 --port 4180 --strictPort",
       url: "http://127.0.0.1:4180",
-      timeout: 45000,
+      timeout: 45_000,
       reuseExistingServer: false,
     },
   ],

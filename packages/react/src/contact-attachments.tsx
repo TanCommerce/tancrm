@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
@@ -35,8 +36,11 @@ function readFile(input: File): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => {
       const result = typeof reader.result === "string" ? reader.result.split(",")[1] : undefined;
-      if (result) resolve(result);
-      else reject(new Error("Could not read file."));
+      if (result) {
+        resolve(result);
+      } else {
+        reject(new Error("Could not read file."));
+      }
     };
     reader.onerror = () => reject(new Error("Could not read file."));
     reader.readAsDataURL(input);
@@ -52,7 +56,7 @@ export function ContactAttachments({
   canWrite: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<z.infer<typeof file>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof file>>>([]);
   const [hasMore, setHasMore] = useState(false);
   const [selected, setSelected] = useState<File>();
   const [pending, setPending] = useState<Upload>();
@@ -72,7 +76,9 @@ export function ContactAttachments({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load attachments.");
+        if (active) {
+          setError("Could not load attachments.");
+        }
       });
     return () => {
       active = false;
@@ -80,7 +86,9 @@ export function ContactAttachments({
   }, [contactId, reload, onDenied]);
 
   async function upload(input: Upload) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setPending(input);
     setError("");
@@ -89,19 +97,25 @@ export function ContactAttachments({
       setPending(undefined);
       setSelected(undefined);
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) return;
-      if (cause instanceof RequestError && cause.status < 500) {
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
+        return;
+      }
+      if (error_ instanceof RequestError && error_.status < 500) {
         setPending(undefined);
         setError("Upload rejected. Check the file type and size.");
-      } else setError("Upload result is uncertain. Retry the same upload safely.");
+      } else {
+        setError("Upload result is uncertain. Retry the same upload safely.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!selected || busy || pending) return;
+    if (!selected || busy || pending) {
+      return;
+    }
     const contentType = byExtension[selected.name.split(".").at(-1)?.toLowerCase() ?? ""];
     if (!contentType || !selected.size || selected.size > maxBytes) {
       setError("Choose a PDF, PNG, JPEG or text file up to 2 MiB.");
@@ -121,7 +135,9 @@ export function ContactAttachments({
     }
   }
   async function fetchFile(id: string) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -134,15 +150,18 @@ export function ContactAttachments({
       link.download = result.filename;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Download failed. Reload attachments and try again.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function more() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       const result = await post(

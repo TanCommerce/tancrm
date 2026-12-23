@@ -29,7 +29,9 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 it("requires complete explicit ownership and restores a versioned upgrade safely", async () => {
   const legacy = await saveContact(
@@ -104,8 +106,9 @@ it("rolls back contact changes when the private journal cannot be written", asyn
     transaction(async (tx) => {
       const put = tx.putDocument.bind(tx);
       const fault = vi.spyOn(tx, "putDocument").mockImplementation(async (record, index) => {
-        if (record.collection === "tancrm_installation_migration")
+        if (record.collection === "tancrm_installation_migration") {
           throw new Error("Injected journal failure");
+        }
         return put(record, index);
       });
       try {

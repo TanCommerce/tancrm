@@ -29,7 +29,9 @@ test("composes private source adapters with staff review through the CMS API", a
   ]);
   const item = seeded.find((row) => row.sourceId === "forms");
   expect(item?.disposition).toBe("pending");
-  if (!item) throw new Error("The host fixture did not seed the form item.");
+  if (!item) {
+    throw new Error("The host fixture did not seed the form item.");
+  }
 
   const detail = await context.request.post(origin + "/api/cms/v1/ops/tancrmGetIncoming", {
     data: { id: item.id },

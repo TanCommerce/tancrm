@@ -19,7 +19,9 @@ test("installs Contacts beside the existing CMS content and public article", asy
 
 for (const user of ["visitor", "client", "staff", "submitter"]) {
   test("protects direct access for " + user, async ({ page, context }) => {
-    if (user !== "visitor") await signIn(context, user);
+    if (user !== "visitor") {
+      await signIn(context, user);
+    }
     await page.goto("/staff/contacts");
     await expect(page.getByRole("main")).toContainText(/access required|access denied/i);
     await expect(page.getByRole("searchbox")).toHaveCount(0);

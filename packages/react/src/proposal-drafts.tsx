@@ -1,7 +1,9 @@
 import { FinancialCustomFields } from "./custom-fields/editor.tsx";
 import { downloadPdf } from "./print-document.ts";
-import { PricingEditor, pricing, total, initialPricing, type Pricing } from "./pricing-editor.tsx";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PricingEditor, pricing, total, initialPricing } from "./pricing-editor.tsx";
+import type { Pricing } from "./pricing-editor.tsx";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
@@ -48,7 +50,7 @@ export function ProposalDrafts({
   canInvoice: boolean;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Proposal[]>([]);
+  const [items, setItems] = useState<Array<Proposal>>([]);
   const [available, setAvailable] = useState<z.infer<typeof templates>["items"]>([]);
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -80,7 +82,9 @@ export function ProposalDrafts({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load proposals.");
+        if (active) {
+          setError("Could not load proposals.");
+        }
       });
     return () => {
       active = false;
@@ -103,7 +107,9 @@ export function ProposalDrafts({
     setPreview(undefined);
   }
   async function showPreview() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -117,7 +123,9 @@ export function ProposalDrafts({
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || busy) return;
+    if (!canWrite || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     const chosen = available.find((t) => t.id === templateId);
@@ -130,7 +138,7 @@ export function ProposalDrafts({
             : {
                 key: key.current,
                 contactId,
-                ...(chosen ? { template: { id: chosen.id, revision: chosen.revision } } : {}),
+                ...(chosen ? { template: { id: chosen.id, revision: chosen.revision } } : null),
               }),
           title,
           content,
@@ -142,9 +150,9 @@ export function ProposalDrafts({
       setItems((prior) => [...prior.filter((p) => p.id !== saved.id), saved]);
       setEditing(false);
       setSelected(undefined);
-    } catch (cause) {
+    } catch (error_) {
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "The proposal or template changed. Reload before editing."
           : "Could not confirm the save. Retry the same draft or reload.",
       );
@@ -153,7 +161,9 @@ export function ProposalDrafts({
     }
   }
   async function pdf(item: Proposal) {
-    if (!canPdf || busy) return;
+    if (!canPdf || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -174,7 +184,9 @@ export function ProposalDrafts({
     }
   }
   async function issue(item: Proposal) {
-    if (!canWrite || !canIssue || busy) return;
+    if (!canWrite || !canIssue || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -192,7 +204,9 @@ export function ProposalDrafts({
     }
   }
   async function issueInvoice(item: Proposal) {
-    if (!canWrite || !canInvoice || busy) return;
+    if (!canWrite || !canInvoice || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -202,7 +216,9 @@ export function ProposalDrafts({
         z.object({ id: z.uuid(), number: z.string().regex(/^I-[1-9]\d*$/), proposalId: z.uuid() }),
         onDenied,
       );
-      if (invoice.proposalId !== item.id) throw new Error("Invoice link does not match.");
+      if (invoice.proposalId !== item.id) {
+        throw new Error("Invoice link does not match.");
+      }
       setInvoices((prior) => ({ ...prior, [item.id]: invoice.number }));
     } catch {
       setError("Could not confirm the linked invoice. Retry or reload the proposal.");
@@ -211,7 +227,9 @@ export function ProposalDrafts({
     }
   }
   async function nextPage() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -340,7 +358,7 @@ export function ProposalDrafts({
               <textarea
                 value={content}
                 required
-                maxLength={12000}
+                maxLength={12_000}
                 onChange={(e) => setContent(e.target.value)}
               />
             </label>

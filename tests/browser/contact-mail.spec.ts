@@ -25,7 +25,9 @@ test("queues private contact mail and recovers an interrupted scheduling respons
       interrupted = true;
       expect((await route.fetch()).status()).toBe(200);
       await route.abort();
-    } else await route.continue();
+    } else {
+      await route.continue();
+    }
   });
   await section.getByRole("button", { name: "Queue message" }).press("Enter");
   await expect(section.getByRole("alert")).toContainText("uncertain");

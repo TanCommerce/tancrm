@@ -82,7 +82,7 @@ it("rejects spam, malformed, oversized, cross-origin and rate-limited requests w
     request({ ...submission(), website: "bot" }),
     request({ ...submission(), ownerId: "staff" }),
     request({ ...submission(), email: "invalid" }),
-    request({ ...submission(), message: "x".repeat(10000) }),
+    request({ ...submission(), message: "x".repeat(10_000) }),
     request(submission(), { origin: "https://evil.example" }),
     request(submission(), { "content-type": "text/plain" }),
   ]) {

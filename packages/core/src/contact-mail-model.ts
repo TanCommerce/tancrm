@@ -13,7 +13,9 @@ const subject = z
   .refine((value) => {
     for (let i = 0; i < value.length; i++) {
       const code = value.charCodeAt(i);
-      if (code < 32 || code === 127) return false;
+      if (code < 32 || code === 127) {
+        return false;
+      }
     }
     return true;
   });
@@ -21,7 +23,7 @@ const body = z
   .string()
   .trim()
   .min(1)
-  .refine((value) => new TextEncoder().encode(value).byteLength <= 32768);
+  .refine((value) => new TextEncoder().encode(value).byteLength <= 32_768);
 export const contactMailInput = z.strictObject({
   contactId: z.uuid(),
   contactRevision: z.int().positive(),

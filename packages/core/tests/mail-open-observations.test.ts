@@ -58,7 +58,9 @@ it("records verified opens separately from acceptance and safely handles replay"
   const verifier = {
     authorize: async () => true,
     verify: async (req: Request) => {
-      if (req.headers.get("x-signature") !== "valid") throw new Error("invalid signature");
+      if (req.headers.get("x-signature") !== "valid") {
+        throw new Error("invalid signature");
+      }
       return event;
     },
   };
@@ -93,7 +95,7 @@ it("rejects unknown receipts, future observations and unverified transport scope
   const event = {
     eventKey: "open:unknown",
     receipt: "unknown:receipt",
-    observedAt: new Date(Date.now() + 60000).toISOString(),
+    observedAt: new Date(Date.now() + 60_000).toISOString(),
     evidenceRef: "evidence:unknown",
   };
   await expect(

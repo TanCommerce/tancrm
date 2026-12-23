@@ -31,8 +31,9 @@ export async function assertPortalContact(tx: StorageOps, site: string, id: stri
     contact.doc.deletedAt ||
     contact.doc.siteId !== site ||
     !(await statusAllowed(tx, site, contact.doc.status))
-  )
+  ) {
     throw portalDenied();
+  }
   return contact;
 }
 /** Caller holds contact, grant, policy and feature-control locks. */
@@ -41,15 +42,18 @@ export async function authorizePortalInTransaction(
   proof: z.output<typeof portalIdentitySchema>,
 ) {
   const row = await tx.getDocument(portalGrantCollection.name, proof.grantId);
-  if (!row || row.deletedAt) throw portalDenied();
+  if (!row || row.deletedAt) {
+    throw portalDenied();
+  }
   const parsed = portalGrantSchema.safeParse({ ...row.doc, id: row.id });
   if (
     !parsed.success ||
     parsed.data.state !== "active" ||
     parsed.data.siteId !== proof.siteId ||
     parsed.data.principalId !== proof.principalId
-  )
+  ) {
     throw portalDenied();
+  }
   const contact = await assertPortalContact(tx, proof.siteId, parsed.data.contactId);
   return { grant: parsed.data, contact };
 }

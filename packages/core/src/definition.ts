@@ -10,8 +10,7 @@ import { apiReceiptCollection } from "./crm-api-model.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
 import { receiptCollection, reversalCollection } from "./receipt-ledger-model.ts";
 import { invoiceCollection, invoiceSequenceCollection } from "./invoice-model.ts";
-import { proposalSequenceCollection } from "./proposal-draft-model.ts";
-import { proposalCollection } from "./proposal-draft-model.ts";
+import { proposalSequenceCollection, proposalCollection } from "./proposal-draft-model.ts";
 import { proposalTemplateCollection } from "./proposal-template-model.ts";
 import { businessActivityCollection } from "./business-activity-model.ts";
 import { mailOpenCollection } from "./mail-open-model.ts";
@@ -31,10 +30,9 @@ import { segmentCollection } from "./contact-segment-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { contactListPreferencesCollection } from "./contact-list-model.ts";
 import { featureControlsCollection } from "./feature-controls-model.ts";
-import { privateSystemCollection } from "./incoming-model.ts";
+import { privateSystemCollection, incomingCollections } from "./incoming-model.ts";
 import { companyCollections } from "./company-model.ts";
 import { customFieldCollections } from "./custom-field-model.ts";
-import { incomingCollections } from "./incoming-model.ts";
 
 export const contactStatuses = ["lead", "customer"] as const;
 const privateField = { read: [], write: [] };
@@ -47,8 +45,9 @@ export const contactCollection = defineCollection({
   access: { read: [], write: [], create: [], update: [], publish: [], delete: [] },
   hooks: {
     preValidate({ doc }) {
-      if (doc.published || doc.publishAt || doc.unpublishAt)
+      if (doc.published || doc.publishAt || doc.unpublishAt) {
         throw new Error("CRM contacts must remain private.");
+      }
     },
   },
   fields: [

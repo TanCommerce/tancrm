@@ -14,8 +14,9 @@ export function validatePublishMetadata(pkg) {
     pkg.repository.url !== "git+https://github.com/TanCommerce/tancrm.git" ||
     pkg.publishConfig?.access !== "public" ||
     pkg.publishConfig?.registry !== "https://registry.npmjs.org/"
-  )
+  ) {
     throw new Error("Archive lacks public npm publishing metadata.");
+  }
 }
 
 export function checkSelectedCandidate(directory, review) {
@@ -29,8 +30,9 @@ export function checkSelectedCandidate(directory, review) {
         entry.version !== review.candidate.version ||
         entry.sha256 !== review.candidate.artifacts[entry.name],
     )
-  )
+  ) {
     throw new Error("Candidate does not match the approved review record.");
+  }
   for (const entry of manifest.packages) {
     const json = execFileSync(
       "tar",
@@ -44,12 +46,15 @@ export function checkSelectedCandidate(directory, review) {
 
 async function main() {
   const [directory, command] = process.argv.slice(2);
-  if (!directory || !["verify", "publish"].includes(command))
+  if (!directory || !["verify", "publish"].includes(command)) {
     throw new Error("Use <directory> verify or publish.");
+  }
   const candidate = resolve(directory);
   const review = JSON.parse(readFileSync(join(root, "parity/reviews/0.1.0.json"), "utf8"));
   const manifest = checkSelectedCandidate(candidate, review);
-  if (command === "verify") return;
+  if (command === "verify") {
+    return;
+  }
   await publishVerifiedCandidate(candidate, manifest);
 }
 
@@ -59,21 +64,24 @@ export async function publishVerifiedCandidate(candidate, manifest) {
     process.env.GITHUB_REF !== "refs/heads/main" ||
     process.env.GITHUB_WORKFLOW_REF !==
       "TanCommerce/tancrm/.github/workflows/publish.yml@refs/heads/main"
-  )
+  ) {
     throw new Error("Publishing requires the main GitHub release workflow.");
+  }
   for (const entry of manifest.packages) {
     const url =
       "https://registry.npmjs.org/" +
       encodeURIComponent(entry.name) +
       "/" +
       encodeURIComponent(entry.version);
-    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30000) });
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
     if (response.ok) {
       await fetchReleasedArchives({ schema: 2, packages: [entry] });
       console.log(entry.name + " already matches the selected archive.");
       continue;
     }
-    if (response.status !== 404) throw new Error("Registry lookup failed for " + entry.name + ".");
+    if (response.status !== 404) {
+      throw new Error("Registry lookup failed for " + entry.name + ".");
+    }
     execFileSync(
       "npm",
       [
@@ -92,4 +100,6 @@ export async function publishVerifiedCandidate(candidate, manifest) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+  await main();
+}

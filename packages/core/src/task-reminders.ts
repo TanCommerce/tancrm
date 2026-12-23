@@ -61,7 +61,7 @@ function view(id: string, doc: z.output<typeof reminderDocument>) {
     dueAt: doc.dueAt,
     state: doc.state,
     attempts: doc.attempts,
-    ...(doc.reason ? { reason: doc.reason } : {}),
+    ...(doc.reason ? { reason: doc.reason } : null),
   };
 }
 async function persist(tx: StorageOps, id: string, doc: z.output<typeof reminderDocument>) {
@@ -84,7 +84,9 @@ async function rows(tx: StorageOps, siteId: string, taskId?: string) {
       limit: 1000,
     });
     items.push(...page.items);
-    if (page.items.length < 1000) return items;
+    if (page.items.length < 1000) {
+      return items;
+    }
   }
 }
 export async function scheduleTaskReminder(siteId: string, actor: string, input: unknown) {
@@ -98,16 +100,20 @@ export async function scheduleTaskReminder(siteId: string, actor: string, input:
       task.state !== "open" ||
       !task.assigneeId ||
       Date.parse(dueAt) >= Date.parse(task.endsAt)
-    )
+    ) {
       throw new CmsError("An open assigned task at the current revision is required.", "CONFLICT");
+    }
     const existing = (await rows(tx, siteId, data.taskId)).filter(
       (r) => r.doc.taskRevision === data.taskRevision,
     );
-    if (existing.length > 1) throw new CmsError("Reminder history needs review.", "CONFLICT");
+    if (existing.length > 1) {
+      throw new CmsError("Reminder history needs review.", "CONFLICT");
+    }
     if (existing[0]) {
       const doc = reminderDocument.parse(existing[0].doc);
-      if (doc.dueAt !== dueAt || doc.createdBy !== actor)
+      if (doc.dueAt !== dueAt || doc.createdBy !== actor) {
         throw new CmsError("A reminder is already scheduled for this revision.", "CONFLICT");
+      }
       return view(existing[0].id, doc);
     }
     const id = crypto.randomUUID();
@@ -138,7 +144,7 @@ export async function listTaskReminders(siteId: string, taskId: string) {
   });
 }
 const ready = new Set(["pending", "processing", "retry", "uncertain"]);
-const signal = () => AbortSignal.timeout(10000);
+const signal = () => AbortSignal.timeout(10_000);
 const lookupResult = z.discriminatedUnion("state", [
   z.object({ state: z.enum(["absent", "unknown"]) }),
   z.object({ state: z.enum(["accepted", "delivered"]), receipt: opaqueReferenceSchema(128) }),
@@ -158,9 +164,13 @@ async function claim(siteId: string, id: string, now: string) {
   return transaction(async (tx) => {
     await assertFeatureEnabled(siteId, "cal", tx);
     const row = await tx.getDocument(collection, id);
-    if (!row || row.doc.siteId !== siteId) return false;
+    if (!row || row.doc.siteId !== siteId) {
+      return false;
+    }
     const doc = reminderDocument.parse(row.doc);
-    if (!eligible(doc, now)) return false;
+    if (!eligible(doc, now)) {
+      return false;
+    }
     const { nextAttemptAt: _next, ...rest } = doc;
     await persist(tx, id, {
       ...rest,
@@ -182,9 +192,13 @@ async function dispatch(siteId: string, id: string, now: string, provider: TaskR
   return transaction(async (tx) => {
     await assertFeatureEnabled(siteId, "cal", tx);
     const row = await tx.getDocument(collection, id);
-    if (!row || row.doc.siteId !== siteId) return;
+    if (!row || row.doc.siteId !== siteId) {
+      return;
+    }
     const doc = reminderDocument.parse(row.doc);
-    if (doc.state !== "processing") return;
+    if (doc.state !== "processing") {
+      return;
+    }
     const found = await providerResult(
       () => provider.lookup({ siteId, effectKey: effectKey(id), signal: signal() }),
       lookupResult,
@@ -199,8 +213,9 @@ async function dispatch(siteId: string, id: string, now: string, provider: TaskR
       try {
         current = await getWorkTaskForUpdate(tx, siteId, doc.taskId);
       } catch (error) {
-        if (!(error instanceof CmsError) || !["NOT_FOUND", "FORBIDDEN"].includes(error.code))
+        if (!(error instanceof CmsError) || !["NOT_FOUND", "FORBIDDEN"].includes(error.code)) {
           throw error;
+        }
       }
       if (
         !current ||
@@ -221,9 +236,11 @@ async function dispatch(siteId: string, id: string, now: string, provider: TaskR
             }),
           z.boolean(),
         );
-        if (authorized === undefined) outcome = { state: "uncertain", reason: "provider-unknown" };
-        else if (!authorized) outcome = { state: "skipped", reason: "recipient-unavailable" };
-        else {
+        if (authorized === undefined) {
+          outcome = { state: "uncertain", reason: "provider-unknown" };
+        } else if (!authorized) {
+          outcome = { state: "skipped", reason: "recipient-unavailable" };
+        } else {
           const task = current.task;
           const sent = await providerResult(
             () =>
@@ -255,8 +272,8 @@ async function dispatch(siteId: string, id: string, now: string, provider: TaskR
       ...rest,
       ...outcome,
       ...(["retry", "uncertain"].includes(outcome.state ?? "")
-        ? { nextAttemptAt: new Date(Date.parse(now) + 60000).toISOString() }
-        : {}),
+        ? { nextAttemptAt: new Date(Date.parse(now) + 60_000).toISOString() }
+        : null),
       updatedAt: now,
     });
   });
@@ -284,9 +301,11 @@ export async function processDueTaskReminders(input: {
       .slice(0, limit)
       .map((r) => r.id);
   });
-  for (const id of ids)
-    if (await claim(siteId, id, now))
+  for (const id of ids) {
+    if (await claim(siteId, id, now)) {
       await dispatch(siteId, id, input.now ? now : new Date().toISOString(), input.provider);
+    }
+  }
   return { considered: ids.length };
 }
 /** Recheck an accepted receipt without ever resending it. */
@@ -299,10 +318,13 @@ export async function reconcileTaskReminderDelivery(input: {
   return transaction(async (tx) => {
     await assertFeatureEnabled(input.siteId, "cal", tx);
     const row = await tx.getDocument(collection, input.id);
-    if (!row || row.doc.siteId !== input.siteId)
+    if (!row || row.doc.siteId !== input.siteId) {
       throw new CmsError("Reminder not found.", "NOT_FOUND");
+    }
     const doc = reminderDocument.parse(row.doc);
-    if (doc.state !== "accepted") return view(row.id, doc);
+    if (doc.state !== "accepted") {
+      return view(row.id, doc);
+    }
     const found = lookupResult.parse(
       await input.provider.lookup({
         siteId: input.siteId,

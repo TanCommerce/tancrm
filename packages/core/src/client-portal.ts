@@ -13,8 +13,8 @@ import {
   authorizePortalInTransaction,
   portalDenied,
   portalIdentitySchema,
-  type PortalIdentityVerifier,
 } from "./portal-access.ts";
+import type { PortalIdentityVerifier } from "./portal-access.ts";
 import { proposalCollection, proposalDraftDocument } from "./proposal-draft-model.ts";
 import { proposalView } from "./proposal-drafts.ts";
 import { acceptProposalInTransaction } from "./proposal-issuance.ts";
@@ -54,14 +54,16 @@ const command = z.discriminatedUnion("action", [
 ]);
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Portal requires writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Portal locking unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       portalGrantCollection.name,
@@ -72,8 +74,9 @@ async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
       receiptCollection.name,
       reversalCollection.name,
       businessActivityCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -95,10 +98,13 @@ function profile(id: string, doc: Record<string, unknown>) {
 async function proposalForClient(tx: StorageOps, site: string, contactId: string, id: string) {
   await assertFeatureEnabled(site, "quotebuilder", tx);
   const row = await tx.getDocument(proposalCollection.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site || row.doc.contactId !== contactId)
+  if (!row || row.deletedAt || row.doc.siteId !== site || row.doc.contactId !== contactId) {
     throw portalDenied();
+  }
   const doc = proposalDraftDocument.parse(row.doc);
-  if (doc.state === "draft" || !doc.number) throw portalDenied();
+  if (doc.state === "draft" || !doc.number) {
+    throw portalDenied();
+  }
   return proposalView(id, doc);
 }
 async function execute(
@@ -114,8 +120,9 @@ async function execute(
         return profile(contactId, contact.doc);
       case "update-profile": {
         assertNoContactWebhook();
-        if (contact.doc._revision !== input.revision)
+        if (contact.doc._revision !== input.revision) {
           throw new CmsError("Contact changed.", "CONFLICT");
+        }
         const current = contactView(contactId, contact.doc);
         const { id: _id, revision: _revision, ...details } = current;
         const saved = await commitDocument(
@@ -146,14 +153,20 @@ async function execute(
         return acceptProposalInTransaction(tx, { id: input.id, revision: input.revision }, proof);
       case "invoice": {
         const invoice = await readInvoiceInTransaction(tx, site, input.id);
-        if (invoice.contactId !== contactId) throw portalDenied();
+        if (invoice.contactId !== contactId) {
+          throw portalDenied();
+        }
         return invoice;
       }
       case "transactions": {
         const invoice = await readInvoiceInTransaction(tx, site, input.id);
-        if (invoice.contactId !== contactId) throw portalDenied();
+        if (invoice.contactId !== contactId) {
+          throw portalDenied();
+        }
         const result = await ledgerInTransaction(tx, site, input.id);
-        if (result.invoice.contactId !== contactId) throw portalDenied();
+        if (result.invoice.contactId !== contactId) {
+          throw portalDenied();
+        }
         return {
           items: result.receipts.map(({ id, amountMinor, currency, occurredAt, status }) => ({
             id,
@@ -194,12 +207,13 @@ async function execute(
           limit: input.limit + 1,
         });
         const items = [];
-        for (const row of rows.items.slice(0, input.limit))
+        for (const row of rows.items.slice(0, input.limit)) {
           items.push(
             proposals
               ? await proposalForClient(tx, site, contactId, row.id)
               : await readInvoiceInTransaction(tx, site, row.id),
           );
+        }
         return { items, hasMore: rows.items.length > input.limit };
       }
     }
@@ -217,7 +231,9 @@ export async function handleClientPortalRequest(
       headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
     });
   try {
-    if (request.method !== "POST") return response(405, { ok: false });
+    if (request.method !== "POST") {
+      return response(405, { ok: false });
+    }
     const url = new URL(request.url);
     if (
       (url.protocol !== "https:" &&
@@ -228,19 +244,25 @@ export async function handleClientPortalRequest(
       request.headers.get("sec-fetch-site") === "cross-site" ||
       request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
         "application/json"
-    )
+    ) {
       return response(403, { ok: false });
+    }
     const proof = portalIdentitySchema.safeParse(await host.verifyIdentity(request));
-    if (!proof.success) return response(403, { ok: false });
+    if (!proof.success) {
+      return response(403, { ok: false });
+    }
     const length = request.headers.get("content-length");
-    if ((length && (!/^\d+$/.test(length) || Number(length) > 8192)) || !request.body)
+    if ((length && (!/^\d+$/.test(length) || Number(length) > 8192)) || !request.body) {
       return response(400, { ok: false });
+    }
     const reader = request.body.getReader(),
-      chunks: Uint8Array[] = [];
+      chunks: Array<Uint8Array> = [];
     let size = 0;
     for (;;) {
       const part = await reader.read();
-      if (part.done) break;
+      if (part.done) {
+        break;
+      }
       size += part.value.byteLength;
       if (size > 8192) {
         await reader.cancel();
@@ -257,16 +279,22 @@ export async function handleClientPortalRequest(
     const input = command.safeParse(
       JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
     );
-    if (!input.success) return response(400, { ok: false });
+    if (!input.success) {
+      return response(400, { ok: false });
+    }
     return response(200, await execute(input.data, proof.data));
   } catch (error) {
     if (error instanceof CmsError) {
-      if (error.code === "CONFLICT") return response(409, { ok: false });
-      if (error.code === "FORBIDDEN" || error.code === "NOT_FOUND")
+      if (error.code === "CONFLICT") {
+        return response(409, { ok: false });
+      }
+      if (error.code === "FORBIDDEN" || error.code === "NOT_FOUND") {
         return response(403, { ok: false });
+      }
     }
-    if (error instanceof SyntaxError || error instanceof TypeError)
+    if (error instanceof SyntaxError || error instanceof TypeError) {
       return response(400, { ok: false });
+    }
     return response(503, { ok: false });
   }
 }

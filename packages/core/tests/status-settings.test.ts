@@ -34,7 +34,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(op: string, input: object, site = "site-a", reader = false, actor = "staff") {
   const origin = "https://host.example.test";
@@ -46,7 +48,7 @@ async function call(op: string, input: object, site = "site-a", reader = false, 
         "content-type": "application/json",
         "x-site": site,
         "x-actor": actor,
-        ...(reader ? { "x-reader": "1" } : {}),
+        ...(reader ? { "x-reader": "1" } : null),
       },
       body: JSON.stringify(input),
     }),

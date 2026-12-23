@@ -54,11 +54,15 @@ it("resumes pages, isolates identity conflicts and retains terminal order histor
     siteId: site,
     connectionId: connection.id,
     verifyEvent: async (request) => {
-      if (request.headers.get("authorization") !== "test") throw Error();
+      if (request.headers.get("authorization") !== "test") {
+        throw Error();
+      }
       return request.json();
     },
     verifyPage: async (request) => {
-      if (request.headers.get("authorization") !== "test") throw Error();
+      if (request.headers.get("authorization") !== "test") {
+        throw Error();
+      }
       return request.json();
     },
   });

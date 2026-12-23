@@ -199,8 +199,9 @@ it("requires current grants and rolls back failed storage", async () => {
     transaction(async (tx) => {
       const put = tx.putDocument.bind(tx);
       const fault = vi.spyOn(tx, "putDocument").mockImplementation(async (record, index) => {
-        if (record.collection === "tancrm_contact_attachment_blob")
+        if (record.collection === "tancrm_contact_attachment_blob") {
           throw new Error("Storage failed");
+        }
         return put(record, index);
       });
       try {

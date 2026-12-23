@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 
@@ -31,7 +32,7 @@ export function ProposalTemplates({
   onClose: () => void;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<Entry[]>([]);
+  const [items, setItems] = useState<Array<Entry>>([]);
   const [selected, setSelected] = useState<Entry>();
   const [draft, setDraft] = useState<z.infer<typeof template>>(blank);
   const [amount, setAmount] = useState("0");
@@ -47,7 +48,9 @@ export function ProposalTemplates({
     setAmount(String(item?.template.valueMinor ?? 0));
     setError("");
     setMessage("");
-    if (!item) createKey.current = crypto.randomUUID();
+    if (!item) {
+      createKey.current = crypto.randomUUID();
+    }
   }
   useEffect(() => {
     let active = true;
@@ -55,11 +58,15 @@ export function ProposalTemplates({
       .then((result) => {
         if (active) {
           setItems(result.items);
-          if (result.items[0]) choose(result.items[0]);
+          if (result.items[0]) {
+            choose(result.items[0]);
+          }
         }
       })
       .catch(() => {
-        if (active) setError("Could not load proposal templates.");
+        if (active) {
+          setError("Could not load proposal templates.");
+        }
       });
     return () => {
       active = false;
@@ -72,7 +79,9 @@ export function ProposalTemplates({
     setMessage("Template saved.");
   }
   async function initialize() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -85,7 +94,9 @@ export function ProposalTemplates({
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (busy || !canWrite) return;
+    if (busy || !canWrite) {
+      return;
+    }
     if (!/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount))) {
       setError("Enter a nonnegative amount in minor units.");
       return;
@@ -108,9 +119,9 @@ export function ProposalTemplates({
           onDenied,
         ),
       );
-    } catch (cause) {
+    } catch (error_) {
       setError(
-        cause instanceof RequestError && cause.status === 409
+        error_ instanceof RequestError && error_.status === 409
           ? "This template changed. Reload before editing."
           : "The save may be uncertain. Retry the same changes or reload.",
       );
@@ -159,7 +170,7 @@ export function ProposalTemplates({
             Proposal content
             <textarea
               value={draft.content}
-              maxLength={12000}
+              maxLength={12_000}
               onChange={(e) => setDraft({ ...draft, content: e.target.value })}
             />
           </label>

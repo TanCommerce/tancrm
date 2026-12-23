@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
 
@@ -21,10 +22,14 @@ export function PortalPolicySettings({ onDenied }: { onDenied: () => void }) {
     let active = true;
     post("GetPortalPolicy", {}, policy, onDenied)
       .then((p) => {
-        if (active) apply(p);
+        if (active) {
+          apply(p);
+        }
       })
       .catch(() => {
-        if (active) setError("Could not load portal policy.");
+        if (active) {
+          setError("Could not load portal policy.");
+        }
       });
     return () => {
       active = false;
@@ -32,7 +37,9 @@ export function PortalPolicySettings({ onDenied }: { onDenied: () => void }) {
   }, [onDenied]);
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!current || busy) return;
+    if (!current || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {

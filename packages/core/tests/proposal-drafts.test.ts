@@ -25,7 +25,7 @@ it("registers proposals as private system records", () => {
 
 const pricing = {
   currency: "USD",
-  lines: [{ label: "Design", kind: "item", quantity: "1.5", unitMinor: 10000, taxBps: 1000 }],
+  lines: [{ label: "Design", kind: "item", quantity: "1.5", unitMinor: 10_000, taxBps: 1000 }],
 };
 
 it("copies a selected template revision and calculates private draft totals", async () => {
@@ -51,7 +51,7 @@ it("copies a selected template revision and calculates private draft totals", as
     state: "draft",
     title: template.template.title,
     content: template.template.content,
-    total: { totalMinor: 16500 },
+    total: { totalMinor: 16_500 },
   });
   expect(await saveProposalDraft("site-a", "staff", input)).toEqual(draft);
   await saveProposalTemplate("site-a", "staff", {
@@ -141,7 +141,7 @@ it("rejects stale or archived template references and denied writes", async () =
     revision: template.revision,
     template: { ...template.template, state: "archived" },
   });
-  for (const revision of [template.revision, archived.revision])
+  for (const revision of [template.revision, archived.revision]) {
     await expect(
       saveProposalDraft("site-a", "staff", {
         key: crypto.randomUUID(),
@@ -150,6 +150,7 @@ it("rejects stale or archived template references and denied writes", async () =
         pricing,
       }),
     ).rejects.toThrow();
+  }
   fixture.grants.delete("write");
   try {
     expect(

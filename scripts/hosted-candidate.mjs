@@ -22,7 +22,9 @@ export function verifyCandidate(directory, revision) {
   ) {
     throw new Error("Candidate source revision does not match.");
   }
-  if (!/^[a-f0-9]{40}$/.test(manifest.cmsRevision)) throw new Error("Invalid CMS revision.");
+  if (!/^[a-f0-9]{40}$/.test(manifest.cmsRevision)) {
+    throw new Error("Invalid CMS revision.");
+  }
   if (!Array.isArray(manifest.packages) || manifest.packages.length !== artifacts.length) {
     throw new Error("Candidate package list does not match.");
   }
@@ -36,7 +38,9 @@ export function verifyCandidate(directory, revision) {
       throw new Error("Candidate package metadata does not match.");
     }
     const path = join(directory, artifact.file);
-    if (digest(path) !== entry.sha256) throw new Error("Candidate package digest does not match.");
+    if (digest(path) !== entry.sha256) {
+      throw new Error("Candidate package digest does not match.");
+    }
     const pkg = JSON.parse(
       execFileSync("tar", ["-xOzf", path, "package/package.json"], { encoding: "utf8" }),
     );
@@ -52,7 +56,9 @@ export function verifyCandidate(directory, revision) {
 }
 
 function packCandidate(directory) {
-  if (existsSync(directory)) throw new Error("Candidate directory already exists.");
+  if (existsSync(directory)) {
+    throw new Error("Candidate directory already exists.");
+  }
   mkdirSync(directory, { recursive: true });
   const sourceRevision = git("rev-parse", "HEAD");
   const cmsRevision = readFileSync(join(root, ".tanstack-cms/revision"), "utf8").trim();
@@ -82,10 +88,16 @@ function packCandidate(directory) {
   verifyCandidate(directory, sourceRevision);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const [command, directory, revision] = process.argv.slice(2);
-  if (!directory) throw new Error("Provide a candidate directory.");
-  if (command === "pack") packCandidate(resolve(directory));
-  else if (command === "verify" && revision) verifyCandidate(resolve(directory), revision);
-  else throw new Error("Use pack <directory> or verify <directory> <revision>.");
+  if (!directory) {
+    throw new Error("Provide a candidate directory.");
+  }
+  if (command === "pack") {
+    packCandidate(resolve(directory));
+  } else if (command === "verify" && revision) {
+    verifyCandidate(resolve(directory), revision);
+  } else {
+    throw new Error("Use pack <directory> or verify <directory> <revision>.");
+  }
 }

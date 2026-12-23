@@ -54,27 +54,43 @@ export const mailEventSchema = z.enum([
   "portal-password-reset",
 ]);
 export type MailEvent = z.output<typeof mailEventSchema>;
-export function eventMailFields(event: MailEvent): readonly string[] {
+export function eventMailFields(event: MailEvent): ReadonlyArray<string> {
   return [...events[mailEventSchema.parse(event)].fields];
 }
 export const eventTemplateSchema = z.strictObject({
   subject: z.string().trim().min(1).max(200),
-  body: z.string().trim().min(1).max(32768),
+  body: z.string().trim().min(1).max(32_768),
 });
 export function defaultEventMailTemplate(event: MailEvent) {
   const { subject, body } = events[mailEventSchema.parse(event)];
   return { subject, body };
 }
-function substitute(template: string, fields: readonly string[], context?: Record<string, string>) {
-  const result = template.replace(/\{\{([a-z][a-z0-9.]*)\}\}/g, (_match, field: string) => {
-    if (!fields.includes(field)) throw new Error("Placeholder is unavailable for this event.");
-    if (!context) return "value";
+function substitute(
+  template: string,
+  fields: ReadonlyArray<string>,
+  context?: Record<string, string>,
+) {
+  const result = template.replaceAll(/\{\{([a-z][a-z0-9.]*)\}\}/g, (_match, field: string) => {
+    if (!fields.includes(field)) {
+      throw new Error("Placeholder is unavailable for this event.");
+    }
+    if (!context) {
+      return "value";
+    }
     const value = context[field];
-    if (typeof value !== "string" || !value.length || value.includes("{{") || value.includes("}}"))
+    if (
+      typeof value !== "string" ||
+      !value.length ||
+      value.includes("{{") ||
+      value.includes("}}")
+    ) {
       throw new Error("A required placeholder value is unavailable.");
+    }
     return value;
   });
-  if (result.includes("{{") || result.includes("}}")) throw new Error("Malformed placeholder.");
+  if (result.includes("{{") || result.includes("}}")) {
+    throw new Error("Malformed placeholder.");
+  }
   return result;
 }
 export function validateEventMailTemplate(event: MailEvent, input: unknown) {
@@ -84,9 +100,10 @@ export function validateEventMailTemplate(event: MailEvent, input: unknown) {
     type === "contact-message" &&
     (!template.body.includes("{{message.content}}") ||
       template.subject.includes("{{message.content}}"))
-  )
+  ) {
     throw new Error("Contact message content belongs in the body.");
-  const fields: readonly string[] = events[type].fields;
+  }
+  const fields: ReadonlyArray<string> = events[type].fields;
   contactMailInput.pick({ subject: true, body: true }).parse({
     subject: substitute(template.subject, fields),
     body: substitute(template.body, fields),
@@ -96,10 +113,11 @@ export function validateEventMailTemplate(event: MailEvent, input: unknown) {
 export function renderEventMail(event: MailEvent, input: unknown, values: Record<string, string>) {
   const type = mailEventSchema.parse(event);
   const template = validateEventMailTemplate(type, input);
-  const fields: readonly string[] = events[type].fields;
+  const fields: ReadonlyArray<string> = events[type].fields;
   for (const [field, value] of Object.entries(values)) {
-    if (!fields.includes(field) || typeof value !== "string")
+    if (!fields.includes(field) || typeof value !== "string") {
       throw new Error("Unexpected event context.");
+    }
   }
   return contactMailInput.pick({ subject: true, body: true }).parse({
     subject: substitute(template.subject, fields, values),

@@ -55,12 +55,17 @@ it("restores the empty host snapshot after an interrupted import and store activ
       key,
       values: { name: key.toUpperCase(), email: key + "@example.test" },
     }));
-    for (const row of rows.slice(0, 2)) await importCsvRow(site, "staff", source.id, row);
+    for (const row of rows.slice(0, 2)) {
+      await importCsvRow(site, "staff", source.id, row);
+    }
     await closeStore();
     configure();
-    for (const row of rows) await importCsvRow(site, "staff", source.id, row);
-    for (const row of rows)
+    for (const row of rows) {
+      await importCsvRow(site, "staff", source.id, row);
+    }
+    for (const row of rows) {
       expect(await importCsvRow(site, "staff", source.id, row)).toMatchObject({ replayed: true });
+    }
     expect(
       await importCsvRow(site, "staff", source.id, {
         key: "b",
@@ -202,7 +207,7 @@ it("restores the empty host snapshot after an interrupted import and store activ
       refundedMinor: 1000,
       settlements: [
         {
-          ...event.settlements[0]!,
+          ...event.settlements[0],
           refunds: [
             {
               externalId: "refund-a",
@@ -254,7 +259,9 @@ it("restores the empty host snapshot after an interrupted import and store activ
     configure();
     const restored = await getStorage();
     const collections = tancrmDefinition.collections;
-    if (!collections?.length) throw new Error("CRM collections are missing.");
+    if (!collections?.length) {
+      throw new Error("CRM collections are missing.");
+    }
     for (const collection of collections) {
       const result = await restored.queryDocuments({ collections: [collection.name], limit: 1 });
       expect(result.items, collection.name).toHaveLength(0);
@@ -263,4 +270,4 @@ it("restores the empty host snapshot after an interrupted import and store activ
     await closeStore();
     await rm(root, { recursive: true, force: true });
   }
-}, 60000);
+}, 60_000);

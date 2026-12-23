@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { origin, signIn } from "./fixture.ts";
 
@@ -42,7 +43,7 @@ test("edits private fields on proposals, invoices and receipts", async ({ page, 
   });
   const pricing = {
     currency: "USD",
-    lines: [{ label: "Design", kind: "item", quantity: "1", unitMinor: 10000, taxBps: 0 }],
+    lines: [{ label: "Design", kind: "item", quantity: "1", unitMinor: 10_000, taxBps: 0 }],
   };
   const quote = await call("SaveProposalDraft", {
     key: crypto.randomUUID(),
@@ -75,7 +76,7 @@ test("edits private fields on proposals, invoices and receipts", async ({ page, 
   await page.getByRole("button", { name: new RegExp("Financial " + token) }).click();
   const proposals = page.getByRole("region", { name: "Contact proposals" });
   const invoices = page.getByRole("region", { name: "Contact invoices" });
-  async function edit(region: import("@playwright/test").Locator) {
+  async function edit(region: Locator) {
     await region.getByRole("button", { name: "Custom fields" }).click();
     const panel = region.getByRole("region", { name: "Financial custom fields" });
     await panel.getByLabel("Reference " + token).fill("Private " + token);

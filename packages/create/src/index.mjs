@@ -30,7 +30,9 @@ if (directory === "--help" || directory === "-h") {
     const staging = mkdtempSync(join(parent, ".tancrm-"));
     try {
       cpSync(resolve(import.meta.dirname, "../template"), staging, { recursive: true });
-      if (existing) rmdirSync(target);
+      if (existing) {
+        rmdirSync(target);
+      }
       renameSync(staging, target);
     } finally {
       rmSync(staging, { recursive: true, force: true });

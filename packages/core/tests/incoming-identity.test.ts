@@ -325,7 +325,7 @@ it("keeps source history with A when A's former email is assigned to B", async (
           subject,
           activityKind: "store-event",
           summary: "Synthetic email-reuse activity.",
-          ...(email ? { email } : {}),
+          ...(email ? { email } : null),
         }),
       }),
     );

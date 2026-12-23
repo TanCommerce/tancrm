@@ -67,20 +67,21 @@ it("rejects invalid amounts, quantities, rates, excess discounts and unsafe tota
     { ...base, lines: [{ ...base.lines[0], quantity: "-1" }] },
     { ...base, lines: [{ ...base.lines[0], quantity: "1.0001" }] },
     { ...base, lines: [{ ...base.lines[0], unitMinor: -1 }] },
-    { ...base, lines: [{ ...base.lines[0], taxBps: 10001 }] },
+    { ...base, lines: [{ ...base.lines[0], taxBps: 10_001 }] },
     { ...base, discount: { type: "fixed", minor: 101 } },
     {
       ...base,
       lines: [{ ...base.lines[0], unitMinor: Number.MAX_SAFE_INTEGER, quantity: "1000" }],
     },
-  ])
+  ]) {
     expect(() => calculateInvoice(input)).toThrow();
+  }
 });
 
 it("handles zero eligible amounts and rejects invalid input without coercion", () => {
   const fee = { label: "Fee", kind: "fee", quantity: "1", unitMinor: 100, taxBps: 500 };
   expect(
-    calculateInvoice({ currency: "USD", lines: [fee], discount: { type: "percent", bps: 10000 } }),
+    calculateInvoice({ currency: "USD", lines: [fee], discount: { type: "percent", bps: 10_000 } }),
   ).toMatchObject({ invoiceDiscountMinor: 0, taxMinor: 5, totalMinor: 105 });
   for (const quantity of ["", "abc", "0", "00", "1e2", "1000001", "1.2345"]) {
     expect(() => calculateInvoice({ currency: "USD", lines: [{ ...fee, quantity }] })).toThrow();

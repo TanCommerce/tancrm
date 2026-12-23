@@ -53,7 +53,9 @@ function setup() {
     auth: {
       getUser: ({ request }) => {
         const id = request?.headers.get("x-test-staff");
-        if (id === "submitter") return { id: "writer", role: "submitter" };
+        if (id === "submitter") {
+          return { id: "writer", role: "submitter" };
+        }
         // These fixtures deliberately reuse a granted ID to isolate each additional guard.
         if (id === "agent" || id === "key" || id === "limited" || id === "viewer") {
           return {
@@ -69,7 +71,9 @@ function setup() {
                   : undefined,
           };
         }
-        if (!id || !["reader", "writer", "editor", "staff"].includes(id)) return null;
+        if (!id || !["reader", "writer", "editor", "staff"].includes(id)) {
+          return null;
+        }
         return {
           id,
           name: "Test user",
@@ -96,7 +100,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dataDir) await rm(dataDir, { recursive: true, force: true });
+  if (dataDir) {
+    await rm(dataDir, { recursive: true, force: true });
+  }
 });
 
 function call(
@@ -113,7 +119,9 @@ function call(
     "content-type": "application/json",
     "x-cms-read-mode": "edit",
   });
-  if (method === "GET") url.searchParams.set("input", JSON.stringify(input));
+  if (method === "GET") {
+    url.searchParams.set("input", JSON.stringify(input));
+  }
   return createCmsApiHandler()(
     new Request(url, {
       method,
@@ -224,7 +232,9 @@ it("fails closed on non-atomic storage, missing auth and overlapping contact web
   const input = { name: "Config check", email: "config@example.test" };
   const delivery = vi.fn(async () => new Response("ok"));
   const originalMode = Object.getOwnPropertyDescriptor(storage, "transactionMode");
-  if (!originalMode) throw new Error("Fixture needs an explicit transaction mode.");
+  if (!originalMode) {
+    throw new Error("Fixture needs an explicit transaction mode.");
+  }
   try {
     Object.defineProperty(storage, "transactionMode", { value: "batch", configurable: true });
     expect((await call("tancrmCreateContact", input)).status).toBe(501);
@@ -403,7 +413,9 @@ for (const { label, actions, allowed } of permissions) {
     label + " grants: %s",
     async (operation) => {
       grants.clear();
-      for (const action of actions) grants.add(action);
+      for (const action of actions) {
+        grants.add(action);
+      }
       const email = crypto.randomUUID() + "@example.test";
       const person = await create({ name: "Original", email });
       const other = crypto.randomUUID() + "@example.test";
@@ -424,7 +436,9 @@ for (const { label, actions, allowed } of permissions) {
         "tancrm" + operation + (operation === "Search" ? "Contacts" : "Contact");
       if (!allowed.some((action) => action === operation)) {
         const before = await contactState(person.id);
-        for (const input of requests[operation]) await expectForbidden(operationName, input);
+        for (const input of requests[operation]) {
+          await expectForbidden(operationName, input);
+        }
         expect(await contactState(person.id)).toEqual(before);
         return;
       }
@@ -468,8 +482,11 @@ it.each(["read", "write"] as const)(
       ["tancrmGetContact", { id: person.id }],
       ["tancrmSearchContacts", { query: person.email }],
     ] as const) {
-      if (action === "read") await expectForbidden(op, input);
-      else expect((await call(op, input, "staff")).status).toBe(200);
+      if (action === "read") {
+        await expectForbidden(op, input);
+      } else {
+        expect((await call(op, input, "staff")).status).toBe(200);
+      }
     }
     expect(await contactState(person.id)).toEqual(before);
   },
@@ -648,8 +665,11 @@ it("grants a released address to exactly one concurrent claimant", async () => {
   const owner = entry.parse(await winner.json()).result;
   expect(owner.id).not.toBe(a.id);
   expect(owner.email).toBe(a.email);
-  if (claims[0].ok) expect(owner.id).toBe(b.id);
-  else await expectOnlyOwner(b);
+  if (claims[0].ok) {
+    expect(owner.id).toBe(b.id);
+  } else {
+    await expectOnlyOwner(b);
+  }
   await expectOnlyOwner(current);
   await expectOnlyOwner(owner);
 });
@@ -729,8 +749,9 @@ it("distinguishes contact conflicts only for authorized writers", async () => {
     const body: unknown = await response.json();
     expect.soft(body).toMatchObject({ error: { code: "CONFLICT", details: { reason } } });
     const serialized = JSON.stringify(body);
-    for (const value of [a.email, b.email, a.id, b.id, "Winner"])
+    for (const value of [a.email, b.email, a.id, b.id, "Winner"]) {
       expect(serialized).not.toContain(value);
+    }
     const denied = await call(operation, input, "reader");
     expect(denied.status).toBe(403);
     expect(await denied.json()).toEqual({

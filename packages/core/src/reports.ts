@@ -11,7 +11,7 @@ export const growthReportInput = z
   .strictObject({ start: z.iso.date(), end: z.iso.date() })
   .refine(({ start, end }) => {
     const span = Date.parse(end) - Date.parse(start);
-    return span > 0 && span <= 3660 * 86400000;
+    return span > 0 && span <= 3660 * 86_400_000;
   });
 export const valueReportInput = z.strictObject({
   offset: z.int().min(0).max(1_000_000).default(0),
@@ -19,18 +19,21 @@ export const valueReportInput = z.strictObject({
 });
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError("Reports require atomic Postgres storage.", "STORAGE_CAPABILITY_MISSING");
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Report locking unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       invoiceCollection.name,
       receiptCollection.name,
       reversalCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -45,9 +48,12 @@ async function siteRows(tx: StorageOps, collection: string, site: string) {
       limit: 1000,
     });
     rows.push(...page.items);
-    if (rows.length > 10000)
+    if (rows.length > 10_000) {
       throw new CmsError("Report exceeds the supported record limit.", "CONFLICT");
-    if (page.items.length < 1000) return rows;
+    }
+    if (page.items.length < 1000) {
+      return rows;
+    }
   }
 }
 export async function getGrowthReport(site: string, input: unknown) {
@@ -58,7 +64,9 @@ export async function getGrowthReport(site: string, input: unknown) {
     let undated = 0,
       total = 0;
     for (const contact of contacts) {
-      if (contact.deletedAt || contact.doc.deletedAt) continue;
+      if (contact.deletedAt || contact.doc.deletedAt) {
+        continue;
+      }
       const revisions = await tx.listRevisions(contactCollection.name, contact.id);
       const dates = revisions.flatMap((revision) => {
         const parsed = z.iso.datetime({ offset: true }).safeParse(revision.createdAt);
@@ -71,7 +79,9 @@ export async function getGrowthReport(site: string, input: unknown) {
         continue;
       }
       const date = new Date(Math.min(...dates)).toISOString().slice(0, 10);
-      if (date < start || date >= end) continue;
+      if (date < start || date >= end) {
+        continue;
+      }
       buckets.set(date, (buckets.get(date) ?? 0) + 1);
       total++;
     }
@@ -87,8 +97,9 @@ export async function getGrowthReport(site: string, input: unknown) {
   });
 }
 function safe(value: bigint) {
-  if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER))
+  if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)) {
     throw new CmsError("Report amount exceeds the supported range.", "CONFLICT");
+  }
   return Number(value);
 }
 export async function getContactValueReport(site: string, input: unknown = {}) {
@@ -124,7 +135,9 @@ export async function getContactValueReport(site: string, input: unknown = {}) {
             : undefined,
         );
       }
-      if (!active.get(contactId)) continue;
+      if (!active.get(contactId)) {
+        continue;
+      }
       const { balance } = await ledgerInTransaction(tx, site, row.id);
       const key = contactId + ":" + balance.currency;
       const item = grouped.get(key) ?? {
@@ -144,8 +157,9 @@ export async function getContactValueReport(site: string, input: unknown = {}) {
         "taxMinor",
         "discountMinor",
         "netMinor",
-      ] as const)
+      ] as const) {
         item[field] += BigInt(balance[field]);
+      }
       grouped.set(key, item);
     }
     const all = [...grouped.values()].sort(

@@ -35,7 +35,9 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request?.headers.get("x-test-staff");
-        if (id === "writer") return { id, role: "admin" };
+        if (id === "writer") {
+          return { id, role: "admin" };
+        }
         const m = id?.match(/^matrix-([01])([01])-([01])([01])$/);
         return m && id ? { id, role: "cms" + m[1] + m[2] } : null;
       },
@@ -44,7 +46,9 @@ beforeAll(async () => {
       tancrm({
         resolveSiteId: () => "site-a",
         authorize: ({ userId, action }) => {
-          if (userId === "writer") return true;
+          if (userId === "writer") {
+            return true;
+          }
           const m = userId.match(/^matrix-([01])([01])-([01])([01])$/);
           return m?.[action === "read" ? 3 : 4] === "1";
         },
@@ -54,7 +58,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dataDir) await rm(dataDir, { recursive: true, force: true });
+  if (dataDir) {
+    await rm(dataDir, { recursive: true, force: true });
+  }
 });
 async function call(name: string, input: object, user = "writer") {
   const response = await createCmsApiHandler()(
@@ -68,7 +74,7 @@ async function call(name: string, input: object, user = "writer") {
 }
 const get = (objectType: string, user?: string) =>
   call("tancrmGetCustomFieldSettings", { objectType }, user);
-const save = (objectType: string, revision: number, fields: object[], user?: string) =>
+const save = (objectType: string, revision: number, fields: Array<object>, user?: string) =>
   call("tancrmUpdateCustomFieldSettings", { objectType, revision, fields }, user);
 
 it("isolates family settings, validates revisions and preserves other families", async () => {
@@ -92,19 +98,25 @@ it("isolates family settings, validates revisions and preserves other families",
 });
 
 it("requires both current read grants and both write grants for mutations", async () => {
-  for (const cr of [0, 1])
-    for (const cw of [0, 1])
-      for (const rr of [0, 1])
+  for (const cr of [0, 1]) {
+    for (const cw of [0, 1]) {
+      for (const rr of [0, 1]) {
         for (const rw of [0, 1]) {
           const user = `matrix-${cr}${cw}-${rr}${rw}`;
           const read = await get("contact", user);
           expect(read.status === 200).toBe(Boolean(cr && rr));
           const write = await save("transaction", 0, [], user);
           expect(write.status === 200).toBe(Boolean(cr && cw && rr && rw));
-          if (!cr || !rr) expect(JSON.stringify(read.body)).not.toContain("customer_code");
-          if (!cr || !cw || !rr || !rw)
+          if (!cr || !rr) {
+            expect(JSON.stringify(read.body)).not.toContain("customer_code");
+          }
+          if (!cr || !cw || !rr || !rw) {
             expect(JSON.stringify(write.body)).not.toContain("customer_code");
+          }
         }
+      }
+    }
+  }
 });
 
 it("retains retired keys and counters across configuration changes", async () => {
@@ -168,8 +180,9 @@ it("rejects protected keys, duplicate choices and malformed definitions without 
     { ...field, type: "radio", options: ["one", "one"] },
     { ...field, type: "autonumber", autoNumber: { prefix: "!", nextNumber: 1, suffix: "" } },
     { ...field, label: "é".repeat(61) },
-  ])
+  ]) {
     expect((await save("address", revision, [bad])).status).toBe(400);
+  }
   expect(await get("address")).toEqual(before);
 });
 

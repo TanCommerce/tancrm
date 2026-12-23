@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
 
@@ -81,17 +82,23 @@ export function StoreSync({
     let active = true;
     void post("ListStoreConnections", {}, connections, onDenied)
       .then((list) => {
-        if (active) setItems(list);
+        if (active) {
+          setItems(list);
+        }
       })
       .catch(() => {
-        if (active) setMessage("Could not load store connections.");
+        if (active) {
+          setMessage("Could not load store connections.");
+        }
       });
     return () => {
       active = false;
     };
   }, [onDenied]);
   async function action(fn: () => Promise<void>) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -132,7 +139,9 @@ export function StoreSync({
   }
   function bind(e: FormEvent) {
     e.preventDefault();
-    if (!attest || !current) return;
+    if (!attest || !current) {
+      return;
+    }
     void action(async () => {
       await post(
         eventId ? "ReviewStoreEvent" : "BindStoreIdentity",
@@ -189,13 +198,18 @@ export function StoreSync({
           <p>
             Scan {current.complete ? "complete" : "in progress"} · {current.cursor ?? "start"}
           </p>
-          <button disabled={busy} onClick={() => void action(() => inspect(current.id))}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void action(() => inspect(current.id))}
+          >
             View orders and pending events
           </button>
           {canWrite && current.state === "active" && (
             <>
               {current.complete && (
                 <button
+                  type="button"
                   disabled={busy}
                   onClick={() =>
                     void action(async () => {
@@ -214,9 +228,10 @@ export function StoreSync({
                 </button>
               )}
               <button
+                type="button"
                 disabled={busy}
                 onClick={() => {
-                  if (window.confirm("Disconnect this store and retain its history?"))
+                  if (window.confirm("Disconnect this store and retain its history?")) {
                     void action(async () => {
                       await post(
                         "DisconnectStore",
@@ -227,11 +242,13 @@ export function StoreSync({
                       await refresh();
                       setMessage("Store disconnected.");
                     });
+                  }
                 }}
               >
                 Disconnect store
               </button>
               <button
+                type="button"
                 disabled={busy}
                 onClick={() =>
                   void action(async () => {
@@ -273,7 +290,9 @@ export function StoreSync({
                       onChange={(e) => setMapping(e.target.value)}
                     />
                   </label>
-                  <button disabled={busy}>Save mappings</button>
+                  <button type="submit" disabled={busy}>
+                    Save mappings
+                  </button>
                 </form>
               )}
               <form onSubmit={bind}>
@@ -329,7 +348,9 @@ export function StoreSync({
                     />
                     I verified this identity
                   </label>
-                  <button disabled={!attest}>Save identity review</button>
+                  <button type="submit" disabled={!attest}>
+                    Save identity review
+                  </button>
                 </fieldset>
               </form>
             </>
@@ -340,6 +361,7 @@ export function StoreSync({
                 {o.orderId} · {o.status} · {o.lifecycle} · {o.currency} {o.totalMinor} minor units ·
                 refunded {o.refundedMinor}
                 <button
+                  type="button"
                   disabled={busy}
                   onClick={() =>
                     void action(async () => {
@@ -395,11 +417,13 @@ export function StoreSync({
               Evidence reference
               <input required value={evidence} onChange={(e) => setEvidence(e.target.value)} />
             </label>
-            <button>Create connection</button>
+            <button type="submit">Create connection</button>
           </fieldset>
         </form>
       )}
-      <button onClick={onClose}>Close</button>
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
     </section>
   );
 }

@@ -78,7 +78,9 @@ function provider() {
       return authorized;
     },
     async lookup({ effectKey }: { effectKey: string }) {
-      if (unknown) return { state: "unknown" as const };
+      if (unknown) {
+        return { state: "unknown" as const };
+      }
       const receipt = receipts.get(effectKey);
       return receipt
         ? { state: delivered ? ("delivered" as const) : ("accepted" as const), receipt }
@@ -86,7 +88,9 @@ function provider() {
     },
     async send({ effectKey }: { effectKey: string }) {
       sends++;
-      if (failure) return { state: "failed" as const, retryable: failure === "retry" };
+      if (failure) {
+        return { state: "failed" as const, retryable: failure === "retry" };
+      }
       const receipt = "receipt-" + sends;
       receipts.set(effectKey, receipt);
       if (interrupt) {
@@ -209,8 +213,9 @@ it("recovers provider acceptance when saving the receipt fails", async () => {
     transaction(async (tx) => {
       const put = tx.putDocument.bind(tx);
       const fault = vi.spyOn(tx, "putDocument").mockImplementation(async (record, index) => {
-        if (record.collection === "tancrm_task_reminder" && record.doc.state === "accepted")
+        if (record.collection === "tancrm_task_reminder" && record.doc.state === "accepted") {
           throw new Error("Receipt storage failed");
+        }
         return put(record, index);
       });
       try {

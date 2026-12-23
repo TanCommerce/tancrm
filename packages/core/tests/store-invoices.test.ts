@@ -77,7 +77,7 @@ it("issues one validated invoice and follows the linked order lifecycle", async 
   expect(await adapter.receiveEvent(req(event))).toMatchObject({ replayed: true });
   const invoices = (await listInvoices(site, contact.id)).items;
   expect(invoices).toHaveLength(1);
-  const id = invoices[0]!.id;
+  const id = invoices[0].id;
   const disabled = await updateFeatureControls(site, "staff", {
     key: "invbuilder",
     enabled: false,

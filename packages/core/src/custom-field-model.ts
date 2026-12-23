@@ -93,7 +93,7 @@ export const customFieldValueSchema = z
     addressSlot: z.enum(["primary", "secondary"]).optional(),
     fieldKey: key,
     value: z.union([
-      z.string().refine((s) => new TextEncoder().encode(s).length <= 32768),
+      z.string().refine((s) => new TextEncoder().encode(s).length <= 32_768),
       z.int().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
       z
         .array(utf8(128))
@@ -112,7 +112,9 @@ export const customFieldValueSchema = z
       value.objectType === "address"
         ? ["contact", "company"].includes(value.ownerType) && value.addressSlot !== undefined
         : value.ownerType === value.objectType && value.addressSlot === undefined;
-    if (!valid) ctx.addIssue({ code: "custom", message: "Field family and owner must agree." });
+    if (!valid) {
+      ctx.addIssue({ code: "custom", message: "Field family and owner must agree." });
+    }
   });
 export type CustomFieldDefinition = z.output<typeof customFieldDefinitionSchema>;
 export type CustomFieldConfiguration = z.output<typeof customFieldConfigurationSchema>;

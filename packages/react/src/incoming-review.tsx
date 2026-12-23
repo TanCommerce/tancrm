@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { post, RequestError, results, type Contact } from "./api.ts";
+import { post, RequestError, results } from "./api.ts";
+import type { Contact } from "./api.ts";
 
 const item = z.object({
   id: z.uuid(),
@@ -24,12 +25,12 @@ export function IncomingReview({
   onClose: () => void;
   onDenied: () => void;
 }) {
-  const [items, setItems] = useState<z.infer<typeof item>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof item>>>([]);
   const [more, setMore] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [detail, setDetail] = useState<z.infer<typeof detailSchema>>();
   const [query, setQuery] = useState("");
-  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [contacts, setContacts] = useState<Array<Contact>>([]);
   const [chosen, setChosen] = useState("");
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -50,7 +51,9 @@ export function IncomingReview({
         }
       })
       .catch(() => {
-        if (active) setError("Could not load incoming enquiries.");
+        if (active) {
+          setError("Could not load incoming enquiries.");
+        }
       });
     return () => {
       active = false;
@@ -86,7 +89,9 @@ export function IncomingReview({
     }
   }
   async function search() {
-    if (!query.trim()) return;
+    if (!query.trim()) {
+      return;
+    }
     setBusy(true);
     setError("");
     setChosen("");
@@ -106,20 +111,23 @@ export function IncomingReview({
     }
   }
   async function resolve(action: "link" | "dismiss") {
-    if (!selected || busy || (action === "link" && !chosen)) return;
+    if (!selected || busy || (action === "link" && !chosen)) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       await post(
         "ResolveIncoming",
-        { id: selected, action, ...(action === "link" ? { contactId: chosen } : {}) },
+        { id: selected, action, ...(action === "link" ? { contactId: chosen } : null) },
         decision,
         onDenied,
       );
       setReload((n) => n + 1);
-    } catch (cause) {
-      if (!(cause instanceof RequestError && (cause.status === 401 || cause.status === 403)))
+    } catch (error_) {
+      if (!(error_ instanceof RequestError && (error_.status === 401 || error_.status === 403))) {
         setError("Decision could not be confirmed. Reload enquiries before retrying.");
+      }
     } finally {
       setBusy(false);
     }
@@ -169,7 +177,9 @@ export function IncomingReview({
                   Find contact
                   <input value={query} onChange={(e) => setQuery(e.target.value)} maxLength={160} />
                 </label>
-                <button disabled={busy || !query.trim()}>Find</button>
+                <button type="submit" disabled={busy || !query.trim()}>
+                  Find
+                </button>
               </form>
               <ul>
                 {contacts.map((contact) => (

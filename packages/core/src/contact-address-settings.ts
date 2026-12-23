@@ -69,7 +69,9 @@ function assertStorage(storage: Awaited<ReturnType<typeof getStorage>>) {
 
 export async function getContactAddressSettings() {
   const record = await (await getStorage()).getDocument(collection, settingsId);
-  if (!record || record.deletedAt) return defaults;
+  if (!record || record.deletedAt) {
+    return defaults;
+  }
   return settingsView(
     record.doc,
     typeof record.doc._revision === "number" ? record.doc._revision : 0,

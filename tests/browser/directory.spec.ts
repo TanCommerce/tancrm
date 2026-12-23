@@ -7,8 +7,9 @@ test("finds contacts across pages and restores the filtered directory by keyboar
 }, info) => {
   await signIn(context, "writer");
   const term = info.project.name + "garden";
-  for (let i = 0; i < 27; i++)
+  for (let i = 0; i < 27; i++) {
     await save(context, term + " " + i, term + i + "@example.test", i === 26 ? "customer" : "lead");
+  }
   await signIn(context, "reader");
   await page.goto("/staff/contacts");
   const search = page.getByRole("searchbox");

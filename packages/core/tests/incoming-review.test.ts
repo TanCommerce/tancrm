@@ -252,7 +252,9 @@ it("requires the complete current CMS and CRM permission matrix for every review
         expect(await list.text()).not.toContain("a@example.test");
         expect(await detail.text()).not.toContain("a@example.test");
       }
-      if (!canWrite) expect(await fixture.snapshot()).toEqual(before);
+      if (!canWrite) {
+        expect(await fixture.snapshot()).toEqual(before);
+      }
     }
   }
 });

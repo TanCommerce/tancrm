@@ -47,7 +47,7 @@ it("counts the active site cohort by valid creation dates", async () => {
     },
   );
   const start = new Date().toISOString().slice(0, 10);
-  const end = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const end = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const report = await getGrowthReport("report-a", { start, end });
   expect(report).toMatchObject({ total: 1, undated: 1, buckets: [{ date: start, count: 1 }] });
   expect(contact.id).toBeTruthy();
@@ -61,7 +61,7 @@ it("reconciles settled receipts and reversals without mixing currencies or sites
       contactId: contact.id,
       pricing: {
         currency,
-        lines: [{ label: "Work", kind: "item", quantity: "1", unitMinor: 10000, taxBps: 0 }],
+        lines: [{ label: "Work", kind: "item", quantity: "1", unitMinor: 10_000, taxBps: 0 }],
       },
     });
     const receipt = await recordReceipt("value-a", "staff", {

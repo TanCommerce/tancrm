@@ -4,24 +4,15 @@ import { calculateInvoice } from "./invoice-calculation.ts";
 import { recordReceipt, recordReversal } from "./receipt-ledger.ts";
 import { receiptCollection, reversalCollection } from "./receipt-ledger-model.ts";
 import { businessActivityCollection } from "./business-activity-model.ts";
-import { portalGrantCollection } from "./incoming-model.ts";
+import { portalGrantCollection, identityLinkCollection } from "./incoming-model.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { addContactTagsInTransaction, validateContactTagsInTransaction } from "./contact-tags.ts";
 import { contactView, saveContact } from "./contacts.ts";
-import { storeMappingInput, defaultStoreMapping } from "./store-sync-model.ts";
-import { createHash } from "node:crypto";
-import { CmsError } from "@tanstack/cms-core";
-import { getStorage } from "@tanstack/cms-core/server";
-import type { StorageOps } from "@tanstack/cms-core/storage";
-import { z } from "zod";
-import { contactCollection } from "./definition.ts";
-import { featureControlsCollection } from "./feature-controls-model.ts";
-import { assertFeatureEnabled } from "./feature-controls.ts";
-import { identityLinkCollection, type SourceContext } from "./incoming-model.ts";
-import { classifyIncoming, createIdentityLink } from "./incoming.ts";
 import {
+  storeMappingInput,
+  defaultStoreMapping,
   storeBindingInput,
   storeConnectionInput,
   storeEventInput,
@@ -32,8 +23,18 @@ import {
   storeEventCollection as events,
   storeBindingCollection as bindings,
   storeCollections,
-  type StoreEvent,
 } from "./store-sync-model.ts";
+import { createHash } from "node:crypto";
+import { CmsError } from "@tanstack/cms-core";
+import { getStorage } from "@tanstack/cms-core/server";
+import type { StorageOps } from "@tanstack/cms-core/storage";
+import { z } from "zod";
+import { contactCollection } from "./definition.ts";
+import { featureControlsCollection } from "./feature-controls-model.ts";
+import { assertFeatureEnabled } from "./feature-controls.ts";
+import type { SourceContext } from "./incoming-model.ts";
+import { classifyIncoming, createIdentityLink } from "./incoming.ts";
+import type { StoreEvent } from "./store-sync-model.ts";
 
 const missing = () => new CmsError("Store connection or record not found.", "NOT_FOUND");
 const conflict = () => new CmsError("Store data requires review.", "CONFLICT");
@@ -73,18 +74,22 @@ export const storeDataCollections = [
 
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Store synchronization requires atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError(
         "Store synchronization requires collection locks.",
         "STORAGE_CAPABILITY_MISSING",
       );
-    for (const name of [...new Set(storeDataCollections)].sort()) await tx.lockCollection(name);
+    }
+    for (const name of [...new Set(storeDataCollections)].sort()) {
+      await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -106,14 +111,20 @@ async function find(tx: StorageOps, collection: string, fields: Record<string, s
     sort: { field: "id", dir: "asc" },
     limit: 2,
   });
-  if (result.items.length > 1) throw conflict();
+  if (result.items.length > 1) {
+    throw conflict();
+  }
   return result.items[0];
 }
 async function connection(tx: StorageOps, site: string, id: string, active = true) {
   const row = await tx.getDocument(connections.name, id);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
   if (active) {
-    if (row.doc.state !== "active") throw denied();
+    if (row.doc.state !== "active") {
+      throw denied();
+    }
     await assertFeatureEnabled(site, "woo-sync", tx);
   }
   return row;
@@ -140,8 +151,9 @@ export async function disconnectStore(site: string, actor: string, id: string) {
   z.uuid().parse(id);
   return transaction(async (tx) => {
     const row = await connection(tx, site, id, false);
-    if (row.doc.state !== "disconnected")
+    if (row.doc.state !== "disconnected") {
       await put(tx, connections.name, id, { ...row.doc, state: "disconnected", updatedBy: actor });
+    }
     return { disconnected: true };
   });
 }
@@ -150,8 +162,9 @@ export async function bindStoreIdentity(site: string, actor: string, id: string,
   return transaction(async (tx) => {
     await connection(tx, site, id);
     const contact = await tx.getDocument(contactCollection.name, data.contactId);
-    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site)
+    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site) {
       throw missing();
+    }
     const link = await createIdentityLink(
       scope(site, id),
       {
@@ -180,12 +193,16 @@ type Settlement = NonNullable<StoreEvent["settlements"]>[number];
 
 /** Cumulative provider evidence can grow, but recorded captures and refunds cannot change. */
 function settlementContinuation(
-  previous: Settlement[] | undefined,
-  next: Settlement[] | undefined,
+  previous: Array<Settlement> | undefined,
+  next: Array<Settlement> | undefined,
   allowNew: boolean,
 ) {
-  if (!previous?.length) return allowNew || !next?.length;
-  if (!next || (!allowNew && next.length !== previous.length)) return false;
+  if (!previous?.length) {
+    return allowNew || !next?.length;
+  }
+  if (!next || (!allowNew && next.length !== previous.length)) {
+    return false;
+  }
   return previous.every((capture) => {
     const current = next.find((item) => item.externalId === capture.externalId);
     return (
@@ -269,10 +286,15 @@ async function apply(
     eventId: event.eventId,
   });
   const hash = digest(event);
-  if (prior && prior.doc.digest !== hash) throw conflict();
-  if (prior && prior.doc.state !== "pending")
+  if (prior && prior.doc.digest !== hash) {
+    throw conflict();
+  }
+  if (prior && prior.doc.state !== "pending") {
     return { state: z.string().parse(prior.doc.state), replayed: true };
-  if (prior && !reviewed) return { state: "pending", replayed: true };
+  }
+  if (prior && !reviewed) {
+    return { state: "pending", replayed: true };
+  }
   const existing = await find(tx, orders.name, {
     siteId: site,
     connectionId: id,
@@ -285,7 +307,7 @@ async function apply(
         itemKey: event.eventId,
         subject: event.subject,
         additionalSubjects: event.additionalSubjects,
-        ...(event.email ? { email: event.email } : {}),
+        ...(event.email ? { email: event.email } : null),
         activityKind: "store-event",
         summary: "Store order update",
       });
@@ -294,8 +316,9 @@ async function apply(
   let state = contactId ? "applied" : "pending";
   if (reviewed) {
     const contact = await tx.getDocument(contactCollection.name, reviewed.contactId);
-    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site)
+    if (!contact || contact.deletedAt || contact.doc.deletedAt || contact.doc.siteId !== site) {
       throw missing();
+    }
   }
   if (existing && contactId && existing.doc.contactId !== contactId) {
     state = "pending";
@@ -382,7 +405,7 @@ async function apply(
       );
       linkedInvoice = invoice.id;
     }
-    if (linkedInvoice)
+    if (linkedInvoice) {
       await setStoreInvoiceLifecycle(
         tx,
         site,
@@ -391,12 +414,14 @@ async function apply(
         event.lifecycle === "trash" || event.lifecycle === "delete" ? "deleted" : "active",
         reviewed?.actor ?? "store-sync",
       );
+    }
     if (
       linkedInvoice &&
       event.settlements?.length &&
       (event.lifecycle === "active" || event.lifecycle === "recover")
-    )
+    ) {
       await reconcileSettlements(tx, site, id, linkedInvoice, event);
+    }
     await put(tx, orders.name, orderId, {
       siteId: site,
       connectionId: id,
@@ -405,7 +430,7 @@ async function apply(
       lifecycle: event.lifecycle,
       status: event.status,
       currency: event.currency,
-      ...(linkedInvoice ? { invoiceId: linkedInvoice } : {}),
+      ...(linkedInvoice ? { invoiceId: linkedInvoice } : null),
       snapshot: event,
     });
   }
@@ -418,7 +443,7 @@ async function apply(
     state,
     reason,
     payload: event,
-    ...(contactId ? { contactId } : {}),
+    ...(contactId ? { contactId } : null),
     ...(state === "applied"
       ? {
           effect: {
@@ -428,8 +453,8 @@ async function apply(
               (existing ? storeEventInput.parse(existing.doc.snapshot).refundedMinor : 0),
           },
         }
-      : {}),
-    ...(reviewed ? { reviewedBy: reviewed.actor, evidence: reviewed.evidence } : {}),
+      : null),
+    ...(reviewed ? { reviewedBy: reviewed.actor, evidence: reviewed.evidence } : null),
   });
   return { state, replayed: false };
 }
@@ -442,8 +467,12 @@ export async function reviewStoreEvent(site: string, actor: string, id: string, 
       connectionId: id,
       eventId: data.eventId,
     });
-    if (!row) throw missing();
-    if (row.doc.state !== "pending") throw conflict();
+    if (!row) {
+      throw missing();
+    }
+    if (row.doc.state !== "pending") {
+      throw conflict();
+    }
     return apply(tx, site, id, storeEventInput.parse(row.doc.payload), {
       contactId: data.contactId,
       actor,
@@ -471,11 +500,15 @@ export async function listStoreOrders(site: string, id: string) {
           ...storeEventInput.parse(r.doc.snapshot),
           id: r.id,
           contactId: z.uuid().parse(r.doc.contactId),
-          ...(r.doc.invoiceId ? { invoiceId: z.uuid().parse(r.doc.invoiceId) } : {}),
+          ...(r.doc.invoiceId ? { invoiceId: z.uuid().parse(r.doc.invoiceId) } : null),
         })),
       );
-      if (page.items.length < 100) return result;
-      if (result.length >= 10000) throw conflict();
+      if (page.items.length < 100) {
+        return result;
+      }
+      if (result.length >= 10_000) {
+        throw conflict();
+      }
     }
   });
 }
@@ -492,8 +525,9 @@ export function createStoreSyncAdapter(options: StoreSyncAdapterOptions) {
     !siteId ||
     typeof options.verifyEvent !== "function" ||
     typeof options.verifyPage !== "function"
-  )
+  ) {
     throw new TypeError("Store verification callbacks are required.");
+  }
   async function verify<T>(
     request: Request,
     callback: (request: Request) => unknown,
@@ -531,27 +565,37 @@ export function createStoreSyncAdapter(options: StoreSyncAdapterOptions) {
       const hash = digest(page);
       async function check(tx: StorageOps) {
         const row = await connection(tx, siteId, connectionId);
-        if (row.doc.scanId !== page.scanId) throw conflict();
-        if (row.doc.lastPageHash === hash) return { row, replayed: true };
-        if (row.doc.complete || row.doc.cursor !== page.cursor) throw conflict();
+        if (row.doc.scanId !== page.scanId) {
+          throw conflict();
+        }
+        if (row.doc.lastPageHash === hash) {
+          return { row, replayed: true };
+        }
+        if (row.doc.complete || row.doc.cursor !== page.cursor) {
+          throw conflict();
+        }
         return { row, replayed: false };
       }
       const initial = await transaction(check);
-      if (initial.replayed) return { cursor: page.nextCursor, replayed: true };
-      for (const event of page.events)
+      if (initial.replayed) {
+        return { cursor: page.nextCursor, replayed: true };
+      }
+      for (const event of page.events) {
         await transaction(async (tx) => {
           await check(tx);
           return apply(tx, siteId, connectionId, event);
         });
+      }
       return transaction(async (tx) => {
         const { row, replayed } = await check(tx);
-        if (!replayed)
+        if (!replayed) {
           await put(tx, connections.name, connectionId, {
             ...row.doc,
             cursor: page.nextCursor,
             complete: page.nextCursor === null,
             lastPageHash: hash,
           });
+        }
         return { cursor: page.nextCursor, replayed };
       });
     },
@@ -601,7 +645,9 @@ export async function startStoreScan(site: string, actor: string, id: string, sc
   z.uuid().parse(scanId);
   return transaction(async (tx) => {
     const row = await connection(tx, site, id);
-    if (row.doc.scanId !== scanId || row.doc.complete !== true) throw conflict();
+    if (row.doc.scanId !== scanId || row.doc.complete !== true) {
+      throw conflict();
+    }
     const next = crypto.randomUUID();
     await put(tx, connections.name, id, {
       ...row.doc,
@@ -625,7 +671,9 @@ export async function saveStoreMapping(site: string, actor: string, id: string, 
   const data = storeMappingInput.parse(input);
   return transaction(async (tx) => {
     const row = await connection(tx, site, id);
-    if (mappingFor(row.doc).revision !== data.revision) throw conflict();
+    if (mappingFor(row.doc).revision !== data.revision) {
+      throw conflict();
+    }
     await validateContactTagsInTransaction(tx, site, [
       ...Object.values(data.productTags),
       ...Object.values(data.couponTags),
@@ -647,19 +695,25 @@ async function applyStoreMapping(
   const tags = [
     ...(mapping.productEnabled
       ? (event.products ?? []).flatMap((key) =>
-          Object.hasOwn(mapping.productTags, key) ? [mapping.productTags[key]!] : [],
+          Object.hasOwn(mapping.productTags, key) ? [mapping.productTags[key]] : [],
         )
       : []),
     ...(mapping.couponEnabled
       ? (event.coupons ?? []).flatMap((key) =>
-          Object.hasOwn(mapping.couponTags, key) ? [mapping.couponTags[key]!] : [],
+          Object.hasOwn(mapping.couponTags, key) ? [mapping.couponTags[key]] : [],
         )
       : []),
   ];
-  if (tags.length) await addContactTagsInTransaction(tx, site, actor, contactId, tags);
-  if (!mapping.copyBilling && !mapping.copyShipping) return;
+  if (tags.length) {
+    await addContactTagsInTransaction(tx, site, actor, contactId, tags);
+  }
+  if (!mapping.copyBilling && !mapping.copyShipping) {
+    return;
+  }
   const row = await tx.getDocument(contactCollection.name, contactId);
-  if (!row || row.deletedAt || row.doc.siteId !== site) throw missing();
+  if (!row || row.deletedAt || row.doc.siteId !== site) {
+    throw missing();
+  }
   const contact = contactView(row.id, row.doc);
   const changes: Record<string, string> = {};
   const fields = ["address1", "address2", "city", "county", "postcode", "country"] as const;
@@ -672,13 +726,15 @@ async function applyStoreMapping(
     "secondaryCountry",
   ] as const;
   for (const [i, field] of fields.entries()) {
-    if (mapping.copyBilling && event.billingAddress?.[field] && !contact[field])
+    if (mapping.copyBilling && event.billingAddress?.[field] && !contact[field]) {
       changes[field] = event.billingAddress[field]!;
-    const target = secondary[i]!;
-    if (mapping.copyShipping && event.shippingAddress?.[field] && !contact[target])
+    }
+    const target = secondary[i];
+    if (mapping.copyShipping && event.shippingAddress?.[field] && !contact[target]) {
       changes[target] = event.shippingAddress[field]!;
+    }
   }
-  if (Object.keys(changes).length)
+  if (Object.keys(changes).length) {
     await saveContact(
       { name: contact.name, email: contact.email, status: contact.status, ...changes },
       actor,
@@ -689,6 +745,7 @@ async function applyStoreMapping(
       true,
       tx,
     );
+  }
 }
 
 export async function listStoreHistory(site: string, id: string, orderId: string) {
@@ -715,10 +772,13 @@ export async function listStoreHistory(site: string, id: string, orderId: string
       });
       for (const row of page.items) {
         const event = storeEventInput.parse(row.doc.payload);
-        if (row.doc.state !== "applied" || event.orderId !== orderId) continue;
+        if (row.doc.state !== "applied" || event.orderId !== orderId) {
+          continue;
+        }
         const delta =
           row.doc.effect && typeof row.doc.effect === "object"
-            ? z.int().nonnegative().parse(Reflect.get(row.doc.effect, "refundDeltaMinor"))
+            ? z.object({ refundDeltaMinor: z.int().nonnegative() }).parse(row.doc.effect)
+                .refundDeltaMinor
             : null;
         result.push({
           eventId: event.eventId,
@@ -729,8 +789,12 @@ export async function listStoreHistory(site: string, id: string, orderId: string
           refundDeltaMinor: delta,
         });
       }
-      if (page.items.length < 100) return result.sort((a, b) => a.version - b.version);
-      if (offset >= 9900) throw conflict();
+      if (page.items.length < 100) {
+        return result.sort((a, b) => a.version - b.version);
+      }
+      if (offset >= 9900) {
+        throw conflict();
+      }
     }
   });
 }

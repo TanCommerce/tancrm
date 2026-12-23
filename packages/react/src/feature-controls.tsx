@@ -41,14 +41,18 @@ export function FeatureControls({
         }
       })
       .catch(() => {
-        if (active) setState("error");
+        if (active) {
+          setState("error");
+        }
       });
     return () => {
       active = false;
     };
   }, [attempt, onDenied]);
   async function toggle(key: string, enabled: boolean) {
-    if (!controls || state !== "ready" || saving) return;
+    if (!controls || state !== "ready" || saving) {
+      return;
+    }
     setSaving(true);
     try {
       const data = await post(

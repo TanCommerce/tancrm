@@ -27,18 +27,21 @@ const conflict = () => new CmsError("Donation event conflicts with its history."
 const missing = () => new CmsError("Donor or donation not found.", "NOT_FOUND");
 async function transaction<T>(site: string, fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError("Donations require atomic Postgres storage.", "STORAGE_CAPABILITY_MISSING");
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Donation locking unavailable.", "STORAGE_CAPABILITY_MISSING");
+    }
     for (const name of [
       contactCollection.name,
       featureControlsCollection.name,
       donationCollection.name,
       donationEventCollection.name,
-    ].sort())
+    ].sort()) {
       await tx.lockCollection(name);
+    }
     await assertFeatureEnabled(site, "givewp", tx);
     return fn(tx);
   });
@@ -58,7 +61,9 @@ async function find(
     ],
     limit: 2,
   });
-  if (page.items.length > 1) throw conflict();
+  if (page.items.length > 1) {
+    throw conflict();
+  }
   return page.items[0];
 }
 async function put(tx: StorageOps, collection: string, id: string, doc: DocumentRecord["doc"]) {
@@ -86,12 +91,16 @@ export async function recordDonation(
   return transaction(site, async (tx) => {
     const event = await find(tx, donationEventCollection.name, site, "eventKey", data.eventKey);
     if (event) {
-      if (event.doc.payloadHash !== payloadHash) throw conflict();
+      if (event.doc.payloadHash !== payloadHash) {
+        throw conflict();
+      }
       const prior = await tx.getDocument(
         donationCollection.name,
         z.uuid().parse(event.doc.donationId),
       );
-      if (!prior || prior.doc.siteId !== site) throw conflict();
+      if (!prior || prior.doc.siteId !== site) {
+        throw conflict();
+      }
       return { id: prior.id, ...viewSchema.parse(prior.doc), replayed: true };
     }
     const existing = await find(tx, donationCollection.name, site, "donationKey", data.donationKey);
@@ -100,8 +109,9 @@ export async function recordDonation(
       !contact ||
       contact.doc.siteId !== site ||
       (!existing && (contact.deletedAt || contact.doc.deletedAt))
-    )
+    ) {
       throw missing();
+    }
     const prior = existing ? viewSchema.parse(existing.doc) : undefined;
     if (prior) {
       if (
@@ -109,8 +119,9 @@ export async function recordDonation(
         prior.currency !== data.currency ||
         prior.amountMinor !== data.amountMinor ||
         Date.parse(data.occurredAt) <= Date.parse(prior.occurredAt)
-      )
+      ) {
         throw conflict();
+      }
       const allowed =
         prior.status === "pending"
           ? ["pending", "completed", "failed", "canceled"]
@@ -123,9 +134,12 @@ export async function recordDonation(
         !allowed.includes(data.status) ||
         data.refundedMinor < prior.refundedMinor ||
         (data.status === "partially-refunded" && data.refundedMinor <= prior.refundedMinor)
-      )
+      ) {
         throw conflict();
-    } else if (data.status === "partially-refunded" || data.status === "refunded") throw conflict();
+      }
+    } else if (data.status === "partially-refunded" || data.status === "refunded") {
+      throw conflict();
+    }
     const id = existing?.id ?? crypto.randomUUID();
     const { eventKey: _event, ...fields } = data;
     const doc = { siteId: site, ...fields, revision: (prior?.revision ?? 0) + 1 };
@@ -147,7 +161,9 @@ export async function listDonations(site: string, input: z.input<typeof donation
   const { contactId, offset, limit } = donationListInput.parse(input);
   return transaction(site, async (tx) => {
     const contact = await tx.getDocument(contactCollection.name, contactId);
-    if (!contact || contact.deletedAt || contact.doc.siteId !== site) throw missing();
+    if (!contact || contact.deletedAt || contact.doc.siteId !== site) {
+      throw missing();
+    }
     const page = await tx.queryDocuments({
       collections: [donationCollection.name],
       where: [
@@ -169,7 +185,9 @@ export async function listDonationEvents(site: string, donationId: string) {
   z.uuid().parse(donationId);
   return transaction(site, async (tx) => {
     const donation = await tx.getDocument(donationCollection.name, donationId);
-    if (!donation || donation.doc.siteId !== site) throw missing();
+    if (!donation || donation.doc.siteId !== site) {
+      throw missing();
+    }
     const result = [];
     for (let offset = 0; ; offset += 1000) {
       const page = await tx.queryDocuments({
@@ -196,8 +214,12 @@ export async function listDonationEvents(site: string, donationId: string) {
             .parse(r.doc),
         })),
       );
-      if (result.length > 10000) throw conflict();
-      if (page.items.length < 1000) break;
+      if (result.length > 10_000) {
+        throw conflict();
+      }
+      if (page.items.length < 1000) {
+        break;
+      }
     }
     return result;
   });

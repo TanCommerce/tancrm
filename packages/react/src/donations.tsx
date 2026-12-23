@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, results, RequestError } from "./api.ts";
 
@@ -55,7 +56,9 @@ export function Donations({
   const [message, setMessage] = useState("");
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setContactId("");
     setRecords(undefined);
@@ -69,7 +72,9 @@ export function Donations({
     }
   }
   async function load(offset = 0) {
-    if (busy || !contactId) return;
+    if (busy || !contactId) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -85,7 +90,9 @@ export function Donations({
   }
   async function record(e: FormEvent) {
     e.preventDefault();
-    if (busy || !contactId) return;
+    if (busy || !contactId) {
+      return;
+    }
     const payload = pending ?? {
       contactId,
       donationKey: key,
@@ -112,13 +119,17 @@ export function Donations({
       if (error instanceof RequestError && error.status >= 400 && error.status < 500) {
         setPending(undefined);
         setMessage("The event was rejected. Check the donor, amount and status.");
-      } else setMessage("Could not confirm the event. Retry the same event.");
+      } else {
+        setMessage("Could not confirm the event. Retry the same event.");
+      }
     } finally {
       setBusy(false);
     }
   }
   async function showHistory(id: string) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     try {
       setEvents(await post("ListDonationEvents", { donationId: id }, history, onDenied));
@@ -137,7 +148,9 @@ export function Donations({
           Find donor
           <input required value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <button disabled={busy || !!pending}>Search donors</button>
+        <button type="submit" disabled={busy || !!pending}>
+          Search donors
+        </button>
       </form>
       <label>
         Donor
@@ -158,7 +171,7 @@ export function Donations({
           ))}
         </select>
       </label>
-      <button disabled={busy || !contactId} onClick={() => void load()}>
+      <button type="button" disabled={busy || !contactId} onClick={() => void load()}>
         List donations
       </button>
       {records && (
@@ -167,14 +180,14 @@ export function Donations({
             <li key={d.id}>
               {d.donationKey} · {d.currency} {d.amountMinor} minor units · {d.status} · refunded{" "}
               {d.refundedMinor}
-              <button disabled={busy} onClick={() => void showHistory(d.id)}>
+              <button type="button" disabled={busy} onClick={() => void showHistory(d.id)}>
                 Status history
               </button>
             </li>
           ))}
           {records.hasMore && (
             <li>
-              <button disabled={busy} onClick={() => void load(records.items.length)}>
+              <button type="button" disabled={busy} onClick={() => void load(records.items.length)}>
                 More donations
               </button>
             </li>
@@ -243,16 +256,22 @@ export function Donations({
                 ))}
               </select>
             </label>
-            <button>Record donation event</button>
+            <button type="submit">Record donation event</button>
           </fieldset>
         </form>
       )}
       {pending && (
-        <button disabled={busy} onClick={() => void record({ preventDefault() {} } as FormEvent)}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void record({ preventDefault() {} } as FormEvent)}
+        >
           Retry event
         </button>
       )}
-      <button onClick={onClose}>Back to contacts</button>
+      <button type="button" onClick={onClose}>
+        Back to contacts
+      </button>
     </section>
   );
 }

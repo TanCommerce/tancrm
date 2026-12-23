@@ -11,12 +11,8 @@ import { storeConnectionCollection, storeOrderCollection } from "./store-sync-mo
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { getStatusSettings } from "./status-settings.ts";
-import {
-  segmentCollection,
-  segmentDefinition,
-  segmentSaveInput,
-  type SegmentDefinition,
-} from "./contact-segment-model.ts";
+import { segmentCollection, segmentDefinition, segmentSaveInput } from "./contact-segment-model.ts";
+import type { SegmentDefinition } from "./contact-segment-model.ts";
 
 const index = (title: string) => ({
   published: false,
@@ -43,15 +39,19 @@ export const segmentDataCollections = [
 ];
 async function transaction<T>(fn: (tx: StorageOps) => Promise<T>) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Segments require writable atomic Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction(async (tx) => {
-    if (!tx.lockCollection)
+    if (!tx.lockCollection) {
       throw new CmsError("Segment locking is unavailable.", "STORAGE_CAPABILITY_MISSING");
-    for (const name of [...segmentDataCollections].sort()) await tx.lockCollection(name);
+    }
+    for (const name of [...segmentDataCollections].sort()) {
+      await tx.lockCollection(name);
+    }
     return fn(tx);
   });
 }
@@ -66,27 +66,32 @@ async function rows(tx: StorageOps, collection: string, site: string) {
       limit: 1000,
     });
     result.push(...page.items);
-    if (page.items.length < 1000) return result;
+    if (page.items.length < 1000) {
+      return result;
+    }
   }
 }
 async function validate(tx: StorageOps, site: string, definition: SegmentDefinition) {
   const settings = await getStatusSettings(site, tx);
   for (const condition of definition.conditions) {
-    if (condition.field === "status" && !settings.statuses.some((s) => s.key === condition.value))
+    if (condition.field === "status" && !settings.statuses.some((s) => s.key === condition.value)) {
       throw new CmsError("Unknown contact status.", "BAD_REQUEST");
+    }
     if (condition.field === "storeCustomer" || condition.field === "storeOrderCount") {
       await assertFeatureEnabled(site, "woo-sync", tx);
       const connection = await tx.getDocument(
         storeConnectionCollection.name,
         condition.connectionId,
       );
-      if (!connection || connection.deletedAt || connection.doc.siteId !== site)
+      if (!connection || connection.deletedAt || connection.doc.siteId !== site) {
         throw new CmsError("Store connection is unavailable.", "NOT_FOUND");
+      }
     }
     if (condition.field === "tag") {
       const tag = await tx.getDocument(tagCollection.name, condition.value);
-      if (!tag || tag.deletedAt || tag.doc.siteId !== site || tag.doc.state !== "active")
+      if (!tag || tag.deletedAt || tag.doc.siteId !== site || tag.doc.state !== "active") {
         throw new CmsError("A segment tag is unavailable. Review the conditions.", "CONFLICT");
+      }
     }
   }
 }
@@ -106,7 +111,9 @@ function matches(facts: Facts, condition: SegmentDefinition["conditions"][number
   }
   if (condition.field === "storeOrderCount") {
     const actual = facts.storeCounts.get(condition.connectionId);
-    if (actual === undefined) return false;
+    if (actual === undefined) {
+      return false;
+    }
     const expected = Number(condition.value);
     switch (condition.operator) {
       case "equal":
@@ -125,10 +132,11 @@ function matches(facts: Facts, condition: SegmentDefinition["conditions"][number
         return actual >= expected && actual <= Number(condition.end);
     }
   }
-  if (condition.field === "tag")
+  if (condition.field === "tag") {
     return condition.operator === "has"
       ? facts.tags.has(condition.value)
       : !facts.tags.has(condition.value);
+  }
   if (condition.field === "name" || condition.field === "email" || condition.field === "status") {
     const actual = normalize(facts[condition.field]);
     const expected = normalize(condition.value);
@@ -139,9 +147,15 @@ function matches(facts: Facts, condition: SegmentDefinition["conditions"][number
         : actual.includes(expected);
   }
   const actual = facts[condition.field];
-  if (condition.operator === "missing") return actual === null;
-  if (condition.operator === "present") return actual !== null;
-  if (actual === null || !("value" in condition)) return false;
+  if (condition.operator === "missing") {
+    return actual === null;
+  }
+  if (condition.operator === "present") {
+    return actual !== null;
+  }
+  if (actual === null || !("value" in condition)) {
+    return false;
+  }
   const value = Date.parse(condition.value);
   switch (condition.operator) {
     case "before":
@@ -154,6 +168,10 @@ function matches(facts: Facts, condition: SegmentDefinition["conditions"][number
       return actual >= value;
     case "range":
       return actual >= value && actual < Date.parse(condition.end);
+    case "contains":
+    case "equal":
+    case "notEqual":
+      return false;
   }
 }
 export async function previewSegment(
@@ -180,12 +198,14 @@ export async function previewSegment(
     const needsCreated = definition.conditions.some((c) => c.field === "created");
     const needsContact = definition.conditions.some((c) => c.field === "lastContact");
     const memberships = new Map<string, Set<string>>();
-    if (needsTags)
-      for (const row of await rows(tx, tagMembershipCollection.name, site))
+    if (needsTags) {
+      for (const row of await rows(tx, tagMembershipCollection.name, site)) {
         memberships.set(
           z.uuid().parse(row.doc.contactId),
           new Set(z.array(z.uuid()).parse(row.doc.tagIds)),
         );
+      }
+    }
     const storeIds = new Set(
       definition.conditions.flatMap((c) =>
         c.field === "storeCustomer" || c.field === "storeOrderCount" ? [c.connectionId] : [],
@@ -196,7 +216,9 @@ export async function previewSegment(
       for (const row of await rows(tx, contactMergeCollection.name, site)) {
         const source = z.uuid().parse(row.doc.secondaryId);
         const target = z.uuid().parse(row.doc.primaryId);
-        if (parents.has(source)) throw new CmsError("Merged history needs review.", "CONFLICT");
+        if (parents.has(source)) {
+          throw new CmsError("Merged history needs review.", "CONFLICT");
+        }
         parents.set(source, target);
       }
     }
@@ -204,7 +226,9 @@ export async function previewSegment(
       let id = z.uuid().parse(value);
       const seen = new Set<string>();
       while (parents.has(id)) {
-        if (seen.has(id)) throw new CmsError("Merged history needs review.", "CONFLICT");
+        if (seen.has(id)) {
+          throw new CmsError("Merged history needs review.", "CONFLICT");
+        }
         seen.add(id);
         id = parents.get(id)!;
       }
@@ -218,28 +242,35 @@ export async function previewSegment(
           row.doc.state !== "active" ||
           typeof row.doc.instanceId !== "string" ||
           !storeIds.has(row.doc.instanceId)
-        )
+        ) {
           continue;
+        }
         const id = resolveContact(row.doc.contactId);
         const counts = storeCounts.get(id) ?? new Map<string, number>();
         counts.set(row.doc.instanceId, 0);
         storeCounts.set(id, counts);
       }
       for (const row of await rows(tx, storeOrderCollection.name, site)) {
-        if (typeof row.doc.connectionId !== "string" || !storeIds.has(row.doc.connectionId))
+        if (typeof row.doc.connectionId !== "string" || !storeIds.has(row.doc.connectionId)) {
           continue;
+        }
         const counts = storeCounts.get(resolveContact(row.doc.contactId));
-        if (counts?.has(row.doc.connectionId))
+        if (counts?.has(row.doc.connectionId)) {
           counts.set(row.doc.connectionId, counts.get(row.doc.connectionId)! + 1);
+        }
       }
     }
     const last = new Map<string, number>();
     if (needsContact) {
       for (const row of await rows(tx, activityCollection.name, site)) {
-        if (row.doc.activityKind !== "enquiry") continue;
+        if (row.doc.activityKind !== "enquiry") {
+          continue;
+        }
         const id = resolveContact(row.doc.contactId);
         const time = Date.parse(z.string().parse(row.doc.occurredAt));
-        if (!Number.isFinite(time)) throw new CmsError("Contact history needs review.", "CONFLICT");
+        if (!Number.isFinite(time)) {
+          throw new CmsError("Contact history needs review.", "CONFLICT");
+        }
         last.set(id, Math.max(last.get(id) ?? -Infinity, time));
       }
     }
@@ -262,13 +293,15 @@ export async function previewSegment(
         tags: memberships.get(row.id) ?? new Set(),
         created,
         lastContact: last.get(row.id) ?? null,
-        storeCounts: storeCounts.get(row.id) ?? new Map(),
+        storeCounts: storeCounts.get(row.id) ?? new Map<string, number>(),
       };
       const matched =
         definition.mode === "all"
           ? definition.conditions.every((c) => matches(facts, c))
           : definition.conditions.some((c) => matches(facts, c));
-      if (matched) result.push({ id: row.id, ...contact });
+      if (matched) {
+        result.push({ id: row.id, ...contact });
+      }
     }
     result.sort((a, b) => a.name.localeCompare(b.name, "en-US") || a.id.localeCompare(b.id));
     return {
@@ -289,8 +322,9 @@ export async function previewSavedSegment(
   z.uuid().parse(id);
   return transaction(async (tx) => {
     const row = await tx.getDocument(segmentCollection.name, id);
-    if (!row || row.deletedAt || row.doc.siteId !== site)
+    if (!row || row.deletedAt || row.doc.siteId !== site) {
       throw new CmsError("Segment not found.", "NOT_FOUND");
+    }
     const segment = view(id, row.doc);
     const result = await previewSegment(site, segment.definition, page, tx);
     return { ...result, segmentRevision: segment.revision, evaluatedAt: new Date().toISOString() };
@@ -308,8 +342,9 @@ export async function getSegment(site: string, id: string) {
   z.uuid().parse(id);
   return transaction(async (tx) => {
     const row = await tx.getDocument(segmentCollection.name, id);
-    if (!row || row.deletedAt || row.doc.siteId !== site)
+    if (!row || row.deletedAt || row.doc.siteId !== site) {
       throw new CmsError("Segment not found.", "NOT_FOUND");
+    }
     return view(id, row.doc);
   });
 }
@@ -322,10 +357,12 @@ export async function saveSegment(site: string, actor: string, input: unknown) {
   const data = segmentSaveInput.parse(input);
   return transaction(async (tx) => {
     const current = data.id ? await tx.getDocument(segmentCollection.name, data.id) : null;
-    if (data.id && (!current || current.deletedAt || current.doc.siteId !== site))
+    if (data.id && (!current || current.deletedAt || current.doc.siteId !== site)) {
       throw new CmsError("Segment not found.", "NOT_FOUND");
-    if ((current?.doc._revision ?? 0) !== data.revision)
+    }
+    if ((current?.doc._revision ?? 0) !== data.revision) {
       throw new CmsError("Segment changed.", "CONFLICT");
+    }
     const definition = segmentDefinition.parse({ mode: data.mode, conditions: data.conditions });
     await validate(tx, site, definition);
     const normalized = normalize(data.name);
@@ -336,8 +373,9 @@ export async function saveSegment(site: string, actor: string, input: unknown) {
         { field: "normalized", value: normalized, scalar: true },
       ],
     });
-    if (duplicates.items.some((row) => row.id !== data.id))
+    if (duplicates.items.some((row) => row.id !== data.id)) {
       throw new CmsError("Segment name already exists.", "CONFLICT");
+    }
     const id = data.id ?? crypto.randomUUID();
     const revision = data.revision + 1;
     const now = new Date().toISOString();

@@ -22,7 +22,9 @@ test("adds an internal note and safely retries an interrupted response", async (
       const response = await route.fetch();
       expect(response.status()).toBe(200);
       await route.abort();
-    } else await route.continue();
+    } else {
+      await route.continue();
+    }
   });
   await section.getByLabel("Internal note").fill("Private timeline note " + token);
   await section.getByRole("button", { name: "Add internal note" }).press("Enter");

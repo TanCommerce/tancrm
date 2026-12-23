@@ -14,8 +14,12 @@ function archiveFiles(path) {
   const names = execFileSync("tar", ["-tzf", path], { encoding: "utf8" }).trim().split("\n");
   const files = new Map();
   for (const name of names) {
-    if (name.endsWith("/")) continue;
-    if (!name.startsWith("package/") || files.has(name)) throw new Error("Invalid archive member.");
+    if (name.endsWith("/")) {
+      continue;
+    }
+    if (!name.startsWith("package/") || files.has(name)) {
+      throw new Error("Invalid archive member.");
+    }
     files.set(name, execFileSync("tar", ["-xOzf", path, name]));
   }
   return files;
@@ -23,7 +27,9 @@ function archiveFiles(path) {
 
 async function main() {
   const directory = resolve(process.argv[2] ?? "");
-  if (!process.argv[2]) throw new Error("Provide a candidate directory.");
+  if (!process.argv[2]) {
+    throw new Error("Provide a candidate directory.");
+  }
   checkPackageReadmes(directory);
   const manifest = JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8"));
   verifyCandidate(directory, manifest.sourceRevision);
@@ -71,4 +77,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+  await main();
+}

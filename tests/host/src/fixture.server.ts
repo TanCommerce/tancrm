@@ -12,7 +12,9 @@ import {
 
 // Test-only identities issued by the local runner. No session is accepted outside its run.
 const secret = process.env.TANCRM_TEST_SESSION;
-if (!secret) throw new Error("Start this disposable host through the browser test runner.");
+if (!secret) {
+  throw new Error("Start this disposable host through the browser test runner.");
+}
 const users = ["reader", "writer", "second", "submitter", "staff", "client"];
 defineCms(definition, {
   blockTypes: [],

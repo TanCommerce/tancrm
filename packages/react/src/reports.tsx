@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
 
@@ -24,16 +25,18 @@ const values = z.object({ items: z.array(value), hasMore: z.boolean() });
 const date = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 export function CRMReports({ onClose, onDenied }: { onClose: () => void; onDenied: () => void }) {
-  const [start, setStart] = useState(() => date(Date.now() - 30 * 86400000));
-  const [end, setEnd] = useState(() => date(Date.now() + 86400000));
+  const [start, setStart] = useState(() => date(Date.now() - 30 * 86_400_000));
+  const [end, setEnd] = useState(() => date(Date.now() + 86_400_000));
   const [report, setReport] = useState<z.infer<typeof growth>>();
-  const [items, setItems] = useState<z.infer<typeof value>[]>([]);
+  const [items, setItems] = useState<Array<z.infer<typeof value>>>([]);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function loadGrowth(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     setReport(undefined);
@@ -46,7 +49,9 @@ export function CRMReports({ onClose, onDenied }: { onClose: () => void; onDenie
     }
   }
   async function loadValues(offset = 0) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {

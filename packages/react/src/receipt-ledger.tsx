@@ -1,5 +1,6 @@
 import { FinancialCustomFields } from "./custom-fields/editor.tsx";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
 import { printDocument } from "./print-document.ts";
@@ -75,7 +76,9 @@ export function ContactStatement({
     }
   }
   function print() {
-    if (!data) return;
+    if (!data) {
+      return;
+    }
     try {
       printDocument(
         "Contact statement",
@@ -155,10 +158,14 @@ export function InvoiceReceipts({
     let active = true;
     post("GetInvoiceLedger", { id: invoiceId }, ledger, onDenied)
       .then((result) => {
-        if (active) setData(result);
+        if (active) {
+          setData(result);
+        }
       })
       .catch(() => {
-        if (active) setError("Could not load the receipt ledger.");
+        if (active) {
+          setError("Could not load the receipt ledger.");
+        }
       });
     return () => {
       active = false;
@@ -179,11 +186,13 @@ export function InvoiceReceipts({
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || busy || !mode) return;
+    if (!canWrite || busy || !mode) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      if (mode === "receipt")
+      if (mode === "receipt") {
         await post(
           "RecordReceipt",
           {
@@ -201,7 +210,7 @@ export function InvoiceReceipts({
           receipt,
           onDenied,
         );
-      else
+      } else {
         await post(
           "RecordReversal",
           {
@@ -217,6 +226,7 @@ export function InvoiceReceipts({
           reversal,
           onDenied,
         );
+      }
       setMode(undefined);
       setRevision((n) => n + 1);
     } catch {
@@ -226,7 +236,9 @@ export function InvoiceReceipts({
     }
   }
   async function change(item: z.infer<typeof receipt>, next: "settled" | "failed") {
-    if (!canWrite || busy) return;
+    if (!canWrite || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {

@@ -106,8 +106,9 @@ it("reconciles verified captures and refunds once, separately by currency", asyn
   const orders = await listStoreOrders(site, connection.id);
   const usdId = orders.find((o) => o.orderId === "order-usd")?.invoiceId;
   const eurId = orders.find((o) => o.orderId === "order-eur")?.invoiceId;
-  if (typeof usdId !== "string" || typeof eurId !== "string")
+  if (typeof usdId !== "string" || typeof eurId !== "string") {
     throw new Error("Missing linked invoice.");
+  }
   expect((await getInvoiceLedger(site, usdId)).balance).toMatchObject({
     currency: "USD",
     appliedMinor: 6000,
@@ -123,7 +124,7 @@ it("reconciles verified captures and refunds once, separately by currency", asyn
     refundedMinor: 1000,
     settlements: [
       {
-        ...usd.settlements[0]!,
+        ...usd.settlements[0],
         refunds: [
           {
             externalId: "refund-1",
@@ -199,7 +200,7 @@ it("reconciles verified captures and refunds once, separately by currency", asyn
             ...refund.settlements[0],
             refunds: [
               {
-                ...refund.settlements[0]!.refunds[0],
+                ...refund.settlements[0].refunds[0],
                 feeReturnedMinor: 101,
               },
             ],
@@ -211,7 +212,7 @@ it("reconciles verified captures and refunds once, separately by currency", asyn
   // A provider reference cannot be applied to a different invoice. The whole effect rolls back.
   const duplicate = { ...usd, eventId: "duplicate-capture", orderId: "other-order" };
   await expect(adapter.receiveEvent(request(duplicate))).rejects.toThrow();
-  expect((await listInvoices(site, contacts[0]!.id)).items).toHaveLength(1);
+  expect((await listInvoices(site, contacts[0].id)).items).toHaveLength(1);
   expect(await listStoreOrders(site, connection.id)).toHaveLength(2);
   const controls = await getFeatureControls(site);
   const off = await updateFeatureControls(site, "staff", {
@@ -237,7 +238,7 @@ it("reconciles verified captures and refunds once, separately by currency", asyn
       revision: off.revision,
     });
   }
-  expect((await listInvoices(site, contacts[0]!.id)).items).toHaveLength(1);
+  expect((await listInvoices(site, contacts[0].id)).items).toHaveLength(1);
   for (const [version, lifecycle, state] of [
     [3, "trash", "deleted"],
     [4, "recover", "issued"],

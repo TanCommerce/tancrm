@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, results, RequestError } from "./api.ts";
 
@@ -38,18 +39,24 @@ export function Subscribers({
     let current = true;
     void post("ListSegments", {}, segments, onDenied)
       .then((v) => {
-        if (current) setSaved(v);
+        if (current) {
+          setSaved(v);
+        }
       })
       .catch(() => {
-        if (current) setMessage("Could not load segments.");
+        if (current) {
+          setMessage("Could not load segments.");
+        }
       });
     return () => {
       current = false;
     };
   }, [onDenied]);
-  const filter = () => ({ purpose, ...(segment ? { segmentId: segment } : {}) });
+  const filter = () => ({ purpose, ...(segment ? { segmentId: segment } : null) });
   async function load(offset = 0) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -64,7 +71,9 @@ export function Subscribers({
     }
   }
   async function download() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -84,7 +93,9 @@ export function Subscribers({
   }
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setContactId("");
     setAttest(false);
@@ -98,9 +109,13 @@ export function Subscribers({
   }
   async function record(e: FormEvent) {
     e.preventDefault();
-    if (busy || !attest) return;
+    if (busy || !attest) {
+      return;
+    }
     const contact = matches.find((c) => c.id === contactId);
-    if (!contact?.email) return;
+    if (!contact?.email) {
+      return;
+    }
     const payload = pending ?? {
       contactId,
       email: contact.email,
@@ -165,10 +180,10 @@ export function Subscribers({
           ))}
         </select>
       </label>
-      <button disabled={busy || !purpose} onClick={() => void load()}>
+      <button type="button" disabled={busy || !purpose} onClick={() => void load()}>
         List subscribers
       </button>
-      <button disabled={busy || !purpose} onClick={() => void download()}>
+      <button type="button" disabled={busy || !purpose} onClick={() => void download()}>
         Export subscribers
       </button>
       {page && (
@@ -182,7 +197,7 @@ export function Subscribers({
             ))}
           </ul>
           {page.hasMore && (
-            <button disabled={busy} onClick={() => void load(page.items.length)}>
+            <button type="button" disabled={busy} onClick={() => void load(page.items.length)}>
               More subscribers
             </button>
           )}
@@ -195,7 +210,9 @@ export function Subscribers({
               Find contact
               <input required value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <button disabled={busy || !!pending}>Search contacts</button>
+            <button type="submit" disabled={busy || !!pending}>
+              Search contacts
+            </button>
           </form>
           <form onSubmit={(e) => void record(e)}>
             <fieldset disabled={busy || !!pending}>
@@ -238,11 +255,14 @@ export function Subscribers({
                 />
                 I verified this consent evidence
               </label>
-              <button disabled={!attest || !contactId}>Record consent</button>
+              <button type="submit" disabled={!attest || !contactId}>
+                Record consent
+              </button>
             </fieldset>
           </form>
           {pending && (
             <button
+              type="button"
               disabled={busy}
               onClick={() => void record({ preventDefault() {} } as FormEvent)}
             >
@@ -251,7 +271,9 @@ export function Subscribers({
           )}
         </>
       )}
-      <button onClick={onClose}>Back to contacts</button>
+      <button type="button" onClick={onClose}>
+        Back to contacts
+      </button>
     </section>
   );
 }

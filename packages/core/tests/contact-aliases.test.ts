@@ -26,7 +26,9 @@ beforeAll(async () => {
     auth: {
       getUser: ({ request }) => {
         const id = request.headers.get("x-user");
-        if (id === "writer") return { id, role: "admin" };
+        if (id === "writer") {
+          return { id, role: "admin" };
+        }
         const m = id?.match(/^matrix-([01])([01])-([01])([01])$/);
         return m && id
           ? { id, role: m[1] === "1" ? (m[2] === "1" ? "writer" : "reader") : "noRead" }
@@ -45,7 +47,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await closeStore();
-  if (dir) await rm(dir, { recursive: true, force: true });
+  if (dir) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function call(op: string, data: object, user = "writer", site = "site-a") {
   const response = await createCmsApiHandler()(
@@ -58,7 +62,12 @@ async function call(op: string, data: object, user = "writer", site = "site-a") 
   return {
     status: response.status,
     body: (await response.json()) as {
-      result: { id: string; revision: number; aliases?: string[]; items?: Array<{ id: string }> };
+      result: {
+        id: string;
+        revision: number;
+        aliases?: Array<string>;
+        items?: Array<{ id: string }>;
+      };
     },
   };
 }
@@ -140,8 +149,9 @@ it("rejects primary and alias collisions without modifying either contact", asyn
     { name: "C", email: "shared-alias@example.test" },
     { name: "C", email: "c-alias@example.test", aliases: ["a-alias@example.test"] },
     { name: "C", email: "c-alias@example.test", aliases: ["shared-alias@example.test"] },
-  ])
+  ]) {
     expect((await call("CreateContact", input)).status).toBe(409);
+  }
   expect(
     (
       await call("UpdateContact", {
@@ -168,9 +178,9 @@ it("requires current grants for alias reads and writes and hides cross-site cont
       aliases: ["private-alias@example.test"],
     })
   ).body.result;
-  for (const cr of [0, 1])
-    for (const cw of [0, 1])
-      for (const rr of [0, 1])
+  for (const cr of [0, 1]) {
+    for (const cw of [0, 1]) {
+      for (const rr of [0, 1]) {
         for (const rw of [0, 1]) {
           const user = `matrix-${cr}${cw}-${rr}${rw}`;
           const read = await call("GetContact", { id: owner.id }, user);
@@ -194,5 +204,8 @@ it("requires current grants for alias reads and writes and hides cross-site cont
             expect(JSON.stringify(update.body)).not.toContain("private-alias");
           }
         }
+      }
+    }
+  }
   expect((await call("GetContact", { id: owner.id }, "writer", "site-b")).status).toBe(404);
 });

@@ -37,7 +37,9 @@ async function linkedRows(tx: StorageOps, collection: string, siteId: string, co
       limit: 1000,
     });
     rows.push(...page.items);
-    if (page.items.length < 1000) return rows;
+    if (page.items.length < 1000) {
+      return rows;
+    }
   }
 }
 
@@ -47,11 +49,12 @@ export async function deleteContact(
   input: z.output<typeof deleteContactInput>,
 ) {
   const storage = await getStorage();
-  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly)
+  if (storage.name !== "postgres" || storage.transactionMode !== "atomic" || storage.readOnly) {
     throw new CmsError(
       "Contact deletion requires writable atomic CMS Postgres storage.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   return storage.transaction((tx) => deleteContactInTransaction(tx, siteId, actor, input));
 }
 
@@ -62,25 +65,29 @@ export async function deleteContactInTransaction(
   actor: string,
   input: z.output<typeof deleteContactInput>,
 ) {
-  if (!tx.lockCollection)
+  if (!tx.lockCollection) {
     throw new CmsError(
       "Contact deletion requires collection locking.",
       "STORAGE_CAPABILITY_MISSING",
     );
+  }
   for (const name of [
     contactCollection.name,
     companyAssociationCollection.name,
     identityLinkCollection.name,
     portalGrantCollection.name,
-  ].sort())
+  ].sort()) {
     await tx.lockCollection(name);
+  }
   const record = await tx.getDocument(contactCollection.name, input.id);
-  if (!record || record.deletedAt || record.doc.siteId !== siteId)
+  if (!record || record.deletedAt || record.doc.siteId !== siteId) {
     throw new CmsError("Contact not found.", "NOT_FOUND");
-  if (record.doc._revision !== input.revision)
+  }
+  if (record.doc._revision !== input.revision) {
     throw new CmsError("Contact changed. Reload before deleting.", "CONFLICT", {
       reason: "STALE_REVISION",
     });
+  }
   const now = new Date().toISOString();
   const [associations, links, grants] = await Promise.all([
     linkedRows(tx, companyAssociationCollection.name, siteId, input.id),

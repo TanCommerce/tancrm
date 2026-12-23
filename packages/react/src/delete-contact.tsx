@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { post, RequestError, type Contact } from "./api.ts";
+import { post, RequestError } from "./api.ts";
+import type { Contact } from "./api.ts";
 
 const result = z.object({
   id: z.uuid(),
@@ -28,8 +29,9 @@ export function DeleteContact({
   const restore = useRef(false);
   const pending = useRef(false);
   useEffect(() => {
-    if (confirm) cancel.current?.focus();
-    else if (restore.current) {
+    if (confirm) {
+      cancel.current?.focus();
+    } else if (restore.current) {
       restore.current = false;
       trigger.current?.focus();
     }
@@ -41,17 +43,20 @@ export function DeleteContact({
     setError("");
   }
   async function remove() {
-    if (pending.current) return;
+    if (pending.current) {
+      return;
+    }
     pending.current = true;
     setBusy(true);
     try {
       await post("DeleteContact", { id: person.id, revision: person.revision }, result, onDenied);
       onDeleted();
-    } catch (failure) {
-      if (failure instanceof RequestError && (failure.status === 401 || failure.status === 403))
+    } catch (error_) {
+      if (error_ instanceof RequestError && (error_.status === 401 || error_.status === 403)) {
         return;
+      }
       setError(
-        failure instanceof RequestError && failure.reason === "STALE_REVISION"
+        error_ instanceof RequestError && error_.reason === "STALE_REVISION"
           ? "This contact changed. Reload before deleting."
           : "Deletion could not be confirmed. Reload the directory before trying again.",
       );
@@ -68,7 +73,9 @@ export function DeleteContact({
       aria-labelledby="tc-delete-title"
       aria-describedby="tc-delete-description"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !busy) close();
+        if (event.key === "Escape" && !busy) {
+          close();
+        }
         if (event.key === "Tab" && !event.shiftKey && document.activeElement === submit.current) {
           event.preventDefault();
           cancel.current?.focus();

@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 
 const profile = z.object({
@@ -44,8 +45,9 @@ const transactions = z.object({
 });
 async function request<T>(endpoint: string, data: unknown, schema: z.ZodType<T>): Promise<T> {
   const url = new URL(endpoint, window.location.origin);
-  if (url.origin !== window.location.origin)
+  if (url.origin !== window.location.origin) {
     throw new Error("Portal endpoint must be same origin.");
+  }
   const response = await fetch(url, {
     method: "POST",
     credentials: "same-origin",
@@ -54,7 +56,9 @@ async function request<T>(endpoint: string, data: unknown, schema: z.ZodType<T>)
     headers: { "content-type": "application/json" },
     body: JSON.stringify(data),
   });
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) {
+    throw new Error(String(response.status));
+  }
   return schema.parse(await response.json());
 }
 const editable = ["name", "address1", "address2", "city", "county", "postcode", "country"] as const;
@@ -72,8 +76,8 @@ const labels: Record<(typeof editable)[number], string> = {
 export function ClientPortal({ endpoint }: { endpoint: string }) {
   const [person, setPerson] = useState<z.infer<typeof profile>>();
   const [draft, setDraft] = useState<Record<string, string>>();
-  const [quotes, setQuotes] = useState<z.infer<typeof proposal>[]>([]);
-  const [invoices, setInvoices] = useState<z.infer<typeof invoice>[]>([]);
+  const [quotes, setQuotes] = useState<Array<z.infer<typeof proposal>>>([]);
+  const [invoices, setInvoices] = useState<Array<z.infer<typeof invoice>>>([]);
   const [history, setHistory] = useState<z.infer<typeof transactions>>();
   const [more, setMore] = useState(false);
   const [tab, setTab] = useState<"profile" | "proposals" | "invoices">("profile");
@@ -88,16 +92,22 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
       setInvoices([]);
       setHistory(undefined);
       setDenied(true);
-    } else setError("The request could not be completed. Reload and try again.");
+    } else {
+      setError("The request could not be completed. Reload and try again.");
+    }
   }
   useEffect(() => {
     let active = true;
     request(endpoint, { action: "profile" }, profile)
       .then((p) => {
-        if (active) setPerson(p);
+        if (active) {
+          setPerson(p);
+        }
       })
-      .catch((cause: unknown) => {
-        if (active) fail(cause);
+      .catch((error_: unknown) => {
+        if (active) {
+          fail(error_);
+        }
       });
     return () => {
       active = false;
@@ -127,15 +137,17 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
       }
       setTab(next);
       setDraft(undefined);
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!person || !draft || busy) return;
+    if (!person || !draft || busy) {
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -146,8 +158,8 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
       );
       setPerson(updated);
       setDraft(undefined);
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }
@@ -162,8 +174,8 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
         proposal,
       );
       setQuotes((prior) => prior.map((q) => (q.id === updated.id ? updated : q)));
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }
@@ -173,14 +185,18 @@ export function ClientPortal({ endpoint }: { endpoint: string }) {
     setError("");
     try {
       setHistory(await request(endpoint, { action: "transactions", id }, transactions));
-    } catch (cause) {
-      fail(cause);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setBusy(false);
     }
   }
-  if (denied) return <p role="alert">Portal access is unavailable.</p>;
-  if (!person) return <p role={error ? "alert" : "status"}>{error || "Loading portal…"}</p>;
+  if (denied) {
+    return <p role="alert">Portal access is unavailable.</p>;
+  }
+  if (!person) {
+    return <p role={error ? "alert" : "status"}>{error || "Loading portal…"}</p>;
+  }
   return (
     <section aria-label="Client portal">
       <h1>Client portal</h1>

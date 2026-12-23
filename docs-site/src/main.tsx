@@ -4,6 +4,9 @@ import "./style.css";
 
 const root = document.getElementById("root");
 if (root) {
-  if (root.childElementCount) hydrateRoot(root, <Site />);
-  else createRoot(root).render(<Site />);
+  if (root.childElementCount) {
+    hydrateRoot(root, <Site />);
+  } else {
+    createRoot(root).render(<Site />);
+  }
 }

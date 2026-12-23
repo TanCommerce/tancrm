@@ -9,6 +9,7 @@ test("demo seeding accepts only local HTTP origins", () => {
     "http://example.com",
     "http://localhost/path",
     "http://user@localhost",
-  ])
+  ]) {
     assert.throws(() => localOrigin(url));
+  }
 });

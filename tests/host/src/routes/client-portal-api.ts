@@ -12,7 +12,9 @@ function run({ request }: { request: Request }) {
         ?.split(/;\s*/)
         .find((c) => c.startsWith("portal_session="));
       const prefix = "portal_session=" + secret + ".";
-      if (!secret || !cookie?.startsWith(prefix)) return undefined;
+      if (!secret || !cookie?.startsWith(prefix)) {
+        return undefined;
+      }
       const grantId = cookie.slice(prefix.length);
       return { siteId: fixtureSiteId, principalId: fixtureSiteId + ":portal:client-test", grantId };
     },

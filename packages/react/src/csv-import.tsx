@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, results } from "./api.ts";
 
@@ -43,10 +44,14 @@ export function CsvImport({
     let current = true;
     void post("ListCsvSources", {}, sources, onDenied)
       .then((v) => {
-        if (current) setAll(v);
+        if (current) {
+          setAll(v);
+        }
       })
       .catch(() => {
-        if (current) setMessage("Could not load CSV sources.");
+        if (current) {
+          setMessage("Could not load CSV sources.");
+        }
       });
     return () => {
       current = false;
@@ -59,21 +64,28 @@ export function CsvImport({
     setContactId("");
     setConfirm(false);
     setRollbackConfirm(false);
-    if (sourceId)
+    if (sourceId) {
       void post("ListCsvRows", { sourceId }, pending, onDenied)
         .then((v) => {
-          if (current) setWaiting(v);
+          if (current) {
+            setWaiting(v);
+          }
         })
         .catch(() => {
-          if (current) setMessage("Could not load pending rows.");
+          if (current) {
+            setMessage("Could not load pending rows.");
+          }
         });
+    }
     return () => {
       current = false;
     };
   }, [sourceId, onDenied]);
   async function create(e: FormEvent) {
     e.preventDefault();
-    if (busy || !attest) return;
+    if (busy || !attest) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -97,7 +109,9 @@ export function CsvImport({
   }
   async function run(e: FormEvent) {
     e.preventDefault();
-    if (busy || !active) return;
+    if (busy || !active) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     let offset: number | null = 0,
@@ -114,7 +128,7 @@ export function CsvImport({
             csv,
             mapping: mapped,
             keyHeader,
-            ...(subjectHeader.trim() ? { subjectHeader: subjectHeader.trim() } : {}),
+            ...(subjectHeader.trim() ? { subjectHeader: subjectHeader.trim() } : null),
             additionalSubjectHeaders: additionalHeaders
               .map((header) => header.trim())
               .filter(Boolean),
@@ -124,9 +138,13 @@ export function CsvImport({
           onDenied,
         );
         for (const item of result.items) {
-          if (item.state === "linked") linked++;
-          else if (item.state === "pending") held++;
-          else invalid++;
+          if (item.state === "linked") {
+            linked++;
+          } else if (item.state === "pending") {
+            held++;
+          } else {
+            invalid++;
+          }
         }
         offset = result.nextOffset;
       } while (offset !== null);
@@ -140,7 +158,9 @@ export function CsvImport({
   }
   async function search(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setContactId("");
     setConfirm(false);
@@ -154,7 +174,9 @@ export function CsvImport({
   }
   async function resolve(e: FormEvent) {
     e.preventDefault();
-    if (busy || !active || !rowId || !contactId || !confirm) return;
+    if (busy || !active || !rowId || !contactId || !confirm) {
+      return;
+    }
     setBusy(true);
     try {
       await post(
@@ -176,7 +198,9 @@ export function CsvImport({
   }
   async function undo(e: FormEvent) {
     e.preventDefault();
-    if (busy || !active || !rollbackConfirm) return;
+    if (busy || !active || !rollbackConfirm) {
+      return;
+    }
     setBusy(true);
     try {
       const r = await post("RollbackCsvSource", { sourceId, confirm: true }, rollback, onDenied);
@@ -214,7 +238,9 @@ export function CsvImport({
             <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
             I verified stable source keys
           </label>
-          <button disabled={!attest}>Register source</button>
+          <button type="submit" disabled={!attest}>
+            Register source
+          </button>
         </fieldset>
       </form>
       <label>
@@ -252,7 +278,9 @@ export function CsvImport({
               />
             </label>
           ))}
-          <button disabled={!csv}>Import mapped CSV</button>
+          <button type="submit" disabled={!csv}>
+            Import mapped CSV
+          </button>
         </fieldset>
       </form>
       {active && waiting.length > 0 && (
@@ -303,7 +331,9 @@ export function CsvImport({
               />
               I verified this source identity belongs to this contact
             </label>
-            <button disabled={!confirm}>Link reviewed identity</button>
+            <button type="submit" disabled={!confirm}>
+              Link reviewed identity
+            </button>
           </fieldset>
         </form>
       )}
@@ -313,7 +343,9 @@ export function CsvImport({
             Search contacts
             <input required value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
-          <button disabled={busy}>Find contact</button>
+          <button type="submit" disabled={busy}>
+            Find contact
+          </button>
         </form>
       )}
       {active && (
@@ -328,7 +360,9 @@ export function CsvImport({
               />
               Confirm source revocation
             </label>
-            <button disabled={!rollbackConfirm}>Disable source and revoke links</button>
+            <button type="submit" disabled={!rollbackConfirm}>
+              Disable source and revoke links
+            </button>
           </fieldset>
         </form>
       )}

@@ -21,7 +21,7 @@ import { tancrm } from "../../src/index.ts";
 type SourcePayload = {
   itemKey: string;
   subject: string;
-  additionalSubjects?: string[];
+  additionalSubjects?: Array<string>;
   email?: string;
   activityKind: "enquiry" | "import-row" | "store-event";
   summary: string;
@@ -137,7 +137,7 @@ export async function setupIncomingFixture() {
       state,
       createdAt: now,
       createdBy: "fixture-owner",
-      ...(revoked ? { revokedAt: now, revokedBy: "fixture-owner" } : {}),
+      ...(revoked ? { revokedAt: now, revokedBy: "fixture-owner" } : null),
     };
     const storage = await getStorage();
     await storage.transaction(async (tx) => {
@@ -154,13 +154,12 @@ export async function setupIncomingFixture() {
   await seedLink("subject-b", contactB.id);
   await seedLink("subject-revoked", contactA.id, "revoked");
 
-  const module = (await import("../../src/server.ts")) as unknown as {
-    createIncomingSourceAdapter?: AdapterFactory;
-  };
-  const factory = module.createIncomingSourceAdapter;
+  const factory: AdapterFactory = (await import("../../src/server.ts")).createIncomingSourceAdapter;
 
   function createAdapter(overrides: Partial<SourceOptions> = {}) {
-    if (!factory) throw new Error("createIncomingSourceAdapter is not exported yet.");
+    if (!factory) {
+      throw new Error("createIncomingSourceAdapter is not exported yet.");
+    }
     const adapterSourceId = overrides.sourceId ?? sourceId;
     return factory({
       sourceId,
@@ -190,7 +189,7 @@ export async function setupIncomingFixture() {
       headers: {
         "content-type": "application/json",
         ...(options?.signed === false
-          ? {}
+          ? null
           : { "x-test-source-signature": `accepted:${requestSourceId}` }),
         "x-test-resolved-site": options?.siteId ?? siteA,
       },
