@@ -173,8 +173,6 @@ export default defineConfig({
         rules: { "import/no-namespace": "off" },
       },
     ],
-    // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
-    rules: {},
   },
   run: { cache: false },
 });
