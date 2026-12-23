@@ -32,3 +32,9 @@ The [first hosted candidate](evidence/hosted-candidate-3534507.md) records the s
 ## Released archive verification
 
 After an approved publication, download the selected candidate and run `node scripts/verify-released-archives.mjs <candidate-directory> <new-output-directory> <cms-directory>` with `TANCRM_TEST_POSTGRES_URL` set to an isolated PostgreSQL database. The verifier checks the public npm registry metadata, archive hashes and integrity, then runs the clean consumer on PGlite and PostgreSQL. A successful run retains the downloaded archives and `release-evidence.json` in the output directory. The CMS directory must contain the candidate's pinned revision. This command does not publish packages or record independent decisions. Registry availability and a matching released version are required.
+
+## Public npm publication
+
+The manual [publish workflow](../.github/workflows/publish.yml) accepts a successful main CI run containing the selected candidate. It checks the run identity, review ledger, archive hashes and public package metadata before publishing those exact archives. An existing version is accepted only when its public registry archive matches. Publication is serialized and can resume after a partial publish.
+
+Configure npm trusted publishing for both `tancrm` and `@tancrm/react` with GitHub owner `TanCommerce`, repository `tancrm` and workflow `publish.yml`. New packages may require an initial authenticated publish or npm's pending trusted publisher setup. The workflow uses GitHub OIDC and requires no npm token in the repository. Dispatch only after the release decision and candidate selection are recorded. Verify the public archives using the command above after publication.

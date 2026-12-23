@@ -20,9 +20,29 @@ To run just the HTTP workflow tests, use `pnpm --filter tancrm run test`. The [t
 
 `pnpm run ready` builds both packages and the host, checks formatting and types, runs tests and hygiene checks, and verifies packed consumers. `pnpm run test:docs` checks relative links and heading anchors in the tracked guides and parity records. After building, `pnpm run test:dts` checks the published declaration imports for both packages. Run `pnpm run test:quality-scripts` to verify that these checks reject broken fixtures.
 
+## Install the public packages
+
+The npm packages require the pinned TanStack CMS build until a compatible CMS version is published to npm. Copy the [CMS preparation script](scripts/prepare-cms.mjs) into the host as `scripts/prepare-tancrm-cms.mjs` and run `node scripts/prepare-tancrm-cms.mjs` to build revision `41e86d5baadbfb75f15354a5ce45a790b9bb54e6` in your host root. The script requires Git, tar and pnpm. It builds from the upstream GitHub repository and writes the packages to `.tanstack-cms`.
+
+Add the following override to the host's `pnpm-workspace.yaml` before installing. Use the matching overrides for any other CMS packages your host uses.
+
+```yaml
+overrides:
+  "@tanstack/cms-core": file:.tanstack-cms/core
+  "@tanstack/cms-api": file:.tanstack-cms/api
+  "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
+  "@tanstack/cms-ui-react": file:.tanstack-cms/ui-react
+```
+
+```sh
+pnpm add tancrm@0.1.0 @tancrm/react@0.1.0
+```
+
+Install `@tancrm/react` only if you use the staff screen. The overrides require the prepared directory to exist in each installation environment. See the [release evidence](parity/review-and-release.md) for verified configurations.
+
 ## Integrate with a host
 
-Use the local package and the same pinned CMS build across your host and plugin. There is no public release. Add the definition to the host's existing collection and plugin configuration.
+Use the same pinned CMS build across your host and plugin. Add the definition to the host's existing collection and plugin configuration.
 
 ```ts
 // cms.definition.ts
