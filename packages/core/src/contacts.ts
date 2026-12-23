@@ -328,9 +328,9 @@ export async function saveContact(
         ...nextDetails,
         ...(current
           ? Object.fromEntries(
-              ["ownerId", "ownerAssignedAt", "ownerAssignedBy"]
-                .filter((key) => typeof current.doc[key] === "string")
-                .map((key) => [key, current.doc[key]]),
+              ["ownerId", "ownerAssignedAt", "ownerAssignedBy"].flatMap((key) =>
+                typeof current.doc[key] === "string" ? [[key, current.doc[key]]] : [],
+              ),
             )
           : null),
         aliases: nextAliases,

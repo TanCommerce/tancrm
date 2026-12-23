@@ -160,11 +160,9 @@ export function CustomFieldSettings() {
             setFamily(e.target.value as Family);
           }}
         >
-          {families
-            .filter((f) => f !== "company" || !companiesDisabled)
-            .map((f) => (
-              <option key={f}>{f}</option>
-            ))}
+          {families.flatMap((f) =>
+            f !== "company" || !companiesDisabled ? [<option key={f}>{f}</option>] : [],
+          )}
         </select>
       </label>
       {["quote", "invoice", "transaction"].includes(family) && (

@@ -107,8 +107,9 @@ async function snapshot(tx: StorageOps, site: string, contactId: string) {
   const own = latest.get(contactId);
   const resolved = new Set(own && !own.event.suppressed ? own.event.reviewedInherited : []);
   const inherited = [...latest.entries()]
-    .filter(([id, value]) => id !== contactId && value.event.suppressed && !resolved.has(value.id))
-    .map(([, value]) => value.id)
+    .flatMap(([id, value]) =>
+      id !== contactId && value.event.suppressed && !resolved.has(value.id) ? [value.id] : [],
+    )
     .sort();
   const material = JSON.stringify([
     site,

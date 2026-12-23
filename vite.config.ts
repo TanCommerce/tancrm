@@ -10,7 +10,6 @@ export default defineConfig({
     rules: {
       "@nkzw/no-instanceof": "off",
       "import/no-namespace": "off",
-      "quality/no-array-filter-map": "off",
       "quality/no-chained-type-assertions": "off",
       "quality/no-reflect-get": "off",
       "quality/no-unknown-returns": "off",
