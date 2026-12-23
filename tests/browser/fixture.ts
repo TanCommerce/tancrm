@@ -25,7 +25,7 @@ export async function save(context: BrowserContext, name: string, email: string,
 export async function checkPrivacy(page: Page, values: Array<string>) {
   const state = await page.evaluate(async () => ({
     path: location.href,
-    history: history.state,
+    history: history.state as unknown,
     local: Object.entries(localStorage),
     session: Object.entries(sessionStorage),
     databases: "databases" in indexedDB ? (await indexedDB.databases()).map((db) => db.name) : [],

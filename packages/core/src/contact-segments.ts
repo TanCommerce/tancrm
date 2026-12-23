@@ -293,7 +293,7 @@ export async function previewSegment(
         tags: memberships.get(row.id) ?? new Set(),
         created,
         lastContact: last.get(row.id) ?? null,
-        storeCounts: storeCounts.get(row.id) ?? new Map(),
+        storeCounts: storeCounts.get(row.id) ?? new Map<string, number>(),
       };
       const matched =
         definition.mode === "all"

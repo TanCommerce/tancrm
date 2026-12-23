@@ -17,7 +17,6 @@ export default defineConfig({
       "react/set-state-in-effect": "off",
       "react-hooks/exhaustive-deps": "off",
       "typescript/no-non-null-assertion": "off",
-      "typescript/no-unsafe-assignment": "off",
       "typescript/no-unsafe-call": "off",
       "typescript/no-unsafe-return": "off",
       "typescript/no-unsafe-type-assertion": "off",
