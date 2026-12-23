@@ -6,7 +6,7 @@ const root = resolve("parity/jetpack-crm-6.8.7/0.3");
 const manifest = await readFile(resolve(root, "inventory/baseline-0.3.sha256"), "utf8");
 const entries = manifest.trimEnd().split("\n");
 for (const entry of entries) {
-  const match = /^([a-f0-9]{64})  (.+)$/.exec(entry);
+  const match = /^([a-f0-9]{64}) {2}(.+)$/.exec(entry);
   if (!match) {
     throw new Error("Invalid parity baseline manifest entry");
   }

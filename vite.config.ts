@@ -10,7 +10,6 @@ export default defineConfig({
     rules: {
       "@nkzw/no-instanceof": "off",
       eqeqeq: "off",
-      "no-regex-spaces": "off",
       "no-useless-assignment": "off",
       "import/no-namespace": "off",
       "quality/no-array-filter-map": "off",
