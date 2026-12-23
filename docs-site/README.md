@@ -6,7 +6,11 @@ From the repository root, run `pnpm docs:dev` to preview it or `pnpm docs:build`
 
 ## Deploy to Cloudflare
 
-Install and authenticate the Cloudflare `cf` CLI version 1.2.0. From the repository root, preview the deployment with `pnpm --dir docs-site run deploy:dry-run`. Run `pnpm --dir docs-site run deploy` to build and publish the static site to the `tancrm-docs` Worker. The deployment uses the account selected in the CLI profile.
+Install and authenticate the Cloudflare `cf` CLI version 1.2.0 and the GitHub `gh` CLI. From the repository root, preview a local build with `pnpm --dir docs-site run deploy:dry-run`.
+
+Run `pnpm --dir docs-site run deploy` from a clean checkout of current `main` to publish the successful `TanCRM checks` artifact to the `tancrm-docs` Worker. The command verifies the live files against the retained build. The deployment uses the account selected in the local CLI profile. GitHub Actions retains the verified build and does not need Cloudflare credentials.
+
+Deployment is initiated locally. Unattended deployment would require a separately authorized Cloudflare Git integration or a CI credential.
 
 The contact screenshot uses synthetic data from the local starter. To refresh it, start the starter, run its `seed:demo` command and capture `/staff/contacts` at 1280 × 800. Review the image for private data before committing it.
 

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev --host 127.0.0.1",
-    "deploy": "pnpm run build && cf deploy dist",
+    "deploy": "node ../scripts/deploy-docs.mjs",
     "deploy:dry-run": "pnpm run build && cf deploy dist --dry-run",
     "build": "vp build && vp build --ssr src/render.tsx --outDir .prerender && node .prerender/render.js",
     "check": "vp check",

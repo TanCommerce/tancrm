@@ -39,6 +39,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check, test, build and verify the packed consumers
         run: pnpm run ready
+      - name: Verify the published-package installation guide
+        run: sh scripts/verify-registry-consumer.sh "$PWD/.tanstack-cms"
       - name: Validate the accepted parity release gate
         run: pnpm run parity:release-gate
       - name: Validate changeset metadata against the base
@@ -77,3 +79,12 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+      - name: Retain verified documentation build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tancrm-docs-${{ github.sha }}
+          path: docs-site/dist/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
