@@ -70,7 +70,7 @@ function substitute(
   fields: ReadonlyArray<string>,
   context?: Record<string, string>,
 ) {
-  const result = template.replace(/\{\{([a-z][a-z0-9.]*)\}\}/g, (_match, field: string) => {
+  const result = template.replaceAll(/\{\{([a-z][a-z0-9.]*)\}\}/g, (_match, field: string) => {
     if (!fields.includes(field)) {
       throw new Error("Placeholder is unavailable for this event.");
     }

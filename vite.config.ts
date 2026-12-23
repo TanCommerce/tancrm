@@ -38,7 +38,6 @@ export default defineConfig({
       "unicorn/catch-error-name": "off",
       "unicorn/consistent-function-scoping": "off",
       "unicorn/prefer-import-meta-properties": "off",
-      "unicorn/prefer-string-replace-all": "off",
       "unicorn/prefer-structured-clone": "off",
     },
   },

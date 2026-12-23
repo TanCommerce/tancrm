@@ -158,7 +158,7 @@ export function validateCustomFieldValue(
       if (
         typeof input === "string" &&
         /^-?(?:0|[1-9]\d*)(?:\.\d{1,8})?$/.test(input) &&
-        input.replace(/[^0-9]/g, "").length <= 24
+        input.replaceAll(/[^0-9]/g, "").length <= 24
       ) {
         return input;
       }

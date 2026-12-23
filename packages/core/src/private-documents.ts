@@ -43,7 +43,7 @@ export async function renderProposalPdf(proposal: Proposal, fontBytes?: Uint8Arr
       y -= size + 5;
     }
     function paragraph(text: string, size = 11) {
-      for (const raw of text.replace(/\r\n?/g, "\n").replace(/\t/g, " ").split("\n")) {
+      for (const raw of text.replaceAll(/\r\n?/g, "\n").replaceAll("	", " ").split("\n")) {
         let line = "";
         for (const char of raw) {
           if (!characters.has(char.codePointAt(0)!)) {

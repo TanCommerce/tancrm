@@ -24,7 +24,7 @@ const index = (title: string): DocumentIndex => ({
   deletedAt: null,
 });
 const normalized = (label: string) =>
-  label.normalize("NFKC").toLocaleLowerCase("en-US").replace(/\s+/gu, " ");
+  label.normalize("NFKC").toLocaleLowerCase("en-US").replaceAll(/\s+/gu, " ");
 const tagView = (id: string, doc: Record<string, unknown>) => ({
   id,
   label: z.string().parse(doc.label),
