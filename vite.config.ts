@@ -7,6 +7,26 @@ export default defineConfig({
     ignorePatterns: cloudflare.ignorePatterns,
     options: { typeCheck: true, typeAware: true },
     overrides: [
+      // Keep existing helpers beside the workflow or fixture they support.
+      {
+        files: [
+          "packages/core/src/client-portal.ts",
+          "packages/core/src/contact-csv.ts",
+          "packages/core/src/custom-fields.ts",
+          "packages/core/src/index.ts",
+          "packages/core/src/proposal-issuance.ts",
+          "packages/core/src/store-sync.ts",
+          "packages/react/src/receipt-ledger.tsx",
+          "scripts/check-outcome-evidence.mjs",
+          "scripts/consumer-store.mjs",
+          "scripts/consumer-workflows.mjs",
+          "scripts/publish-oidc-patch.mjs",
+          "scripts/verify-released-archives.mjs",
+          "tests/**",
+          "packages/*/tests/**",
+        ],
+        rules: { "unicorn/consistent-function-scoping": "off" },
+      },
       // Existing CMS boundaries, DOM selections and test fixtures narrow values validated by their owning schemas.
       {
         files: [
@@ -154,9 +174,7 @@ export default defineConfig({
       },
     ],
     // Temporary migration baseline. Each rule is evaluated in a subsequent commit.
-    rules: {
-      "unicorn/consistent-function-scoping": "off",
-    },
+    rules: {},
   },
   run: { cache: false },
 });
