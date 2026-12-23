@@ -2,8 +2,8 @@ import { assertFeatureEnabled } from "./feature-controls.ts";
 import {
   authorizePortalInTransaction,
   portalIdentitySchema as identitySchema,
-  type PortalIdentityVerifier,
 } from "./portal-access.ts";
+import type { PortalIdentityVerifier } from "./portal-access.ts";
 import { portalPolicyCollection } from "./portal-policy-model.ts";
 import { featureControlsCollection } from "./feature-controls-model.ts";
 import { CmsError } from "@tanstack/cms-core";

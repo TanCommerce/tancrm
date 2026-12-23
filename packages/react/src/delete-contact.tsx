@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { post, RequestError, type Contact } from "./api.ts";
+import { post, RequestError } from "./api.ts";
+import type { Contact } from "./api.ts";
 
 const result = z.object({
   id: z.uuid(),

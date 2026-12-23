@@ -4,11 +4,14 @@ import {
   incomingEnvelopeSchema,
   verifiedMarketingConsentSchema,
   sourceContextSchema,
-  type SourceContext,
-  type VerifiedMarketingConsent,
-  type VerifiedIdentityProof,
 } from "./incoming-model.ts";
-import { acceptIncoming, recordSourceMarketingConsent, type IncomingReceipt } from "./incoming.ts";
+import type {
+  SourceContext,
+  VerifiedMarketingConsent,
+  VerifiedIdentityProof,
+} from "./incoming-model.ts";
+import { acceptIncoming, recordSourceMarketingConsent } from "./incoming.ts";
+import type { IncomingReceipt } from "./incoming.ts";
 
 export interface IncomingSourceScope {
   siteId: string;

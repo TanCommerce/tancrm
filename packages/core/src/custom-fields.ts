@@ -17,9 +17,11 @@ import {
   customFieldObjectTypeSchema,
   customFieldValueCollection,
   customFieldValueSchema,
-  type CustomFieldDefinition,
-  type CustomFieldObjectType,
-  type CustomFieldValue,
+} from "./custom-field-model.ts";
+import type {
+  CustomFieldDefinition,
+  CustomFieldObjectType,
+  CustomFieldValue,
 } from "./custom-field-model.ts";
 
 const configs = customFieldConfigurationCollection.name;

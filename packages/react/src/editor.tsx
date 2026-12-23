@@ -1,13 +1,8 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
-import {
-  contact,
-  post,
-  RequestError,
-  defaultStatusSettings,
-  type StatusSettings,
-  type Contact,
-} from "./api.ts";
+import { contact, post, RequestError, defaultStatusSettings } from "./api.ts";
+import type { StatusSettings, Contact } from "./api.ts";
 import { CustomFieldControls, useCustomFieldEditor } from "./custom-fields/editor.tsx";
 
 interface Props {

@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { contactListPreferences, post, RequestError, type ContactListPreferences } from "./api.ts";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { contactListPreferences, post, RequestError } from "./api.ts";
+import type { ContactListPreferences } from "./api.ts";
 
 export function ContactListSettings({
   settings,

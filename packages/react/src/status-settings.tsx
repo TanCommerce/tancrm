@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  defaultStatusSettings,
-  post,
-  RequestError,
-  statusSettings,
-  type StatusSettings,
-} from "./api.ts";
+import { defaultStatusSettings, post, RequestError, statusSettings } from "./api.ts";
+import type { StatusSettings } from "./api.ts";
 
 export function StatusSettingsEditor({
   onClose,

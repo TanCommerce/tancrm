@@ -12,7 +12,6 @@ export default defineConfig({
       eqeqeq: "off",
       "no-regex-spaces": "off",
       "no-useless-assignment": "off",
-      "import/consistent-type-specifier-style": "off",
       "import/no-duplicates": "off",
       "import/no-namespace": "off",
       "quality/no-array-filter-map": "off",

@@ -31,20 +31,23 @@ import { Editor } from "./editor.tsx";
 import { EnvironmentChecks } from "./environment-checks.tsx";
 import { CustomFieldDisplay } from "./custom-fields/editor.tsx";
 import { ContactCompanies } from "./companies.tsx";
-import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import {
   access,
   defaultStatusSettings,
-  type StatusSettings,
   contact,
   contactAddressSettings,
   contactListPreferences,
-  type ContactListPreferences,
   post,
   RequestError,
   results,
-  type Contact,
-  type ContactAddressSettings,
+} from "./api.ts";
+import type {
+  StatusSettings,
+  ContactListPreferences,
+  Contact,
+  ContactAddressSettings,
 } from "./api.ts";
 
 export { CompanyDirectory } from "./companies.tsx";

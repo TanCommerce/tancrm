@@ -10,8 +10,8 @@ import {
   featureControlsInput,
   featureKey,
   implementedFeatures,
-  type FeatureKey,
 } from "./feature-controls-model.ts";
+import type { FeatureKey } from "./feature-controls-model.ts";
 
 const collection = featureControlsCollection.name;
 const valuesSchema = z.partialRecord(featureKey, z.boolean());

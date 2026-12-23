@@ -1,7 +1,9 @@
 import { eventMailTemplatesPage } from "./event-mail-templates.tsx";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
-import { post, RequestError, type Contact } from "./api.ts";
+import { post, RequestError } from "./api.ts";
+import type { Contact } from "./api.ts";
 
 const mail = z.object({
   id: z.uuid(),

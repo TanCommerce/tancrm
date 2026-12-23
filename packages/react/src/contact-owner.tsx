@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { contact, post, RequestError, type Contact } from "./api.ts";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { contact, post, RequestError } from "./api.ts";
+import type { Contact } from "./api.ts";
 
 export function ContactOwner({
   person,

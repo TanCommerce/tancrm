@@ -14,11 +14,8 @@ import type {
 import { z } from "zod";
 import { statusKey } from "./status-model.ts";
 import { contactCollection } from "./definition.ts";
-import {
-  applyCustomFieldValues,
-  type CustomFieldChange,
-  customFieldChangesSchema,
-} from "./custom-fields.ts";
+import { applyCustomFieldValues, customFieldChangesSchema } from "./custom-fields.ts";
+import type { CustomFieldChange } from "./custom-fields.ts";
 import {
   customFieldConfigurationCollection,
   customFieldValueCollection,

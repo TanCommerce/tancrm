@@ -10,11 +10,8 @@ import { contactListSort } from "./contact-list-model.ts";
 import { contactCollection } from "./definition.ts";
 import { statusKey, statusSettingsCollection } from "./status-model.ts";
 import { getStatusSettings } from "./status-settings.ts";
-import {
-  applyCustomFieldValues,
-  lockCustomCollections,
-  type CustomFieldChange,
-} from "./custom-fields.ts";
+import { applyCustomFieldValues, lockCustomCollections } from "./custom-fields.ts";
+import type { CustomFieldChange } from "./custom-fields.ts";
 import {
   customFieldConfigurationCollection,
   customFieldValueCollection,

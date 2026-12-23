@@ -206,11 +206,8 @@ import { deleteContact, deleteContactInput } from "./contact-deletion.ts";
 import { CmsError, definePlugin, defineOp, getCmsConfig, hasPermission } from "@tanstack/cms-core";
 import type { CmsOpContext } from "@tanstack/cms-core";
 import { z } from "zod";
-import {
-  verifyIncomingIdentityProof,
-  type IncomingIdentityProofVerifier,
-  type IncomingSourceScope,
-} from "./incoming-adapter.ts";
+import { verifyIncomingIdentityProof } from "./incoming-adapter.ts";
+import type { IncomingIdentityProofVerifier, IncomingSourceScope } from "./incoming-adapter.ts";
 import {
   contactAddressSettingsCollection,
   contactCollection,
@@ -255,8 +252,8 @@ import {
   resolveIncoming,
   revokeIdentityLink,
   revokePortalGrant,
-  type RecordMarketingConsentInput,
 } from "./incoming.ts";
+import type { RecordMarketingConsentInput } from "./incoming.ts";
 import {
   normalizedIdentifierSchema,
   opaqueReferenceSchema,

@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { mergePreview, mergeResult, post, RequestError, results, type Contact } from "./api.ts";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { mergePreview, mergeResult, post, RequestError, results } from "./api.ts";
+import type { Contact } from "./api.ts";
 
 export function ContactMerge({
   primary,

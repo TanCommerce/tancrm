@@ -30,8 +30,8 @@ import {
   applyCustomFieldValues,
   lockCustomCollections,
   validateCustomFieldValue,
-  type CustomFieldChange,
 } from "./custom-fields.ts";
+import type { CustomFieldChange } from "./custom-fields.ts";
 
 const collection = contactMergeCollection.name;
 const index = (id: string): DocumentIndex => ({

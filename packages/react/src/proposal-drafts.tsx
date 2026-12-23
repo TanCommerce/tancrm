@@ -1,7 +1,9 @@
 import { FinancialCustomFields } from "./custom-fields/editor.tsx";
 import { downloadPdf } from "./print-document.ts";
-import { PricingEditor, pricing, total, initialPricing, type Pricing } from "./pricing-editor.tsx";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PricingEditor, pricing, total, initialPricing } from "./pricing-editor.tsx";
+import type { Pricing } from "./pricing-editor.tsx";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post, RequestError } from "./api.ts";
 

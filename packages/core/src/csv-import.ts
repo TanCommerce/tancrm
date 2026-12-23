@@ -16,8 +16,8 @@ import {
   identityLinkCollection,
   incomingCollection,
   portalGrantCollection,
-  type SourceContext,
 } from "./incoming-model.ts";
+import type { SourceContext } from "./incoming-model.ts";
 import {
   acceptIncoming,
   createIdentityLink,

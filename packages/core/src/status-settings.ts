@@ -1,12 +1,8 @@
 import { CmsError } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import type { DocumentIndex, StorageOps } from "@tanstack/cms-core/storage";
-import {
-  defaultStatuses,
-  statusSettingsCollection,
-  statusSettingsInput,
-  type StatusSettings,
-} from "./status-model.ts";
+import { defaultStatuses, statusSettingsCollection, statusSettingsInput } from "./status-model.ts";
+import type { StatusSettings } from "./status-model.ts";
 
 const collection = statusSettingsCollection.name;
 const index = (id: string): DocumentIndex => ({

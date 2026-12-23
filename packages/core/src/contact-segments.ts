@@ -11,12 +11,8 @@ import { storeConnectionCollection, storeOrderCollection } from "./store-sync-mo
 import { tagCollection, tagMembershipCollection } from "./contact-tag-model.ts";
 import { statusSettingsCollection } from "./status-model.ts";
 import { getStatusSettings } from "./status-settings.ts";
-import {
-  segmentCollection,
-  segmentDefinition,
-  segmentSaveInput,
-  type SegmentDefinition,
-} from "./contact-segment-model.ts";
+import { segmentCollection, segmentDefinition, segmentSaveInput } from "./contact-segment-model.ts";
+import type { SegmentDefinition } from "./contact-segment-model.ts";
 
 const index = (title: string) => ({
   published: false,

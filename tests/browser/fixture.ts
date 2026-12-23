@@ -1,4 +1,5 @@
-import { expect, type BrowserContext } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 
 export const origin = "http://127.0.0.1:4179";
 export async function signIn(context: BrowserContext, user: string) {

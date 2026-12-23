@@ -18,15 +18,17 @@ import {
   portalGrantCollection,
   portalGrantSchema,
   sourceContextSchema,
-  type Activity,
-  type IncomingEnvelope,
-  type IdentityLink,
-  type VerifiedIdentityProof,
-  type Incoming,
-  type SourceContext,
-  type MarketingConsentEvent,
-  type VerifiedMarketingConsent,
-  type PortalGrant,
+} from "./incoming-model.ts";
+import type {
+  Activity,
+  IncomingEnvelope,
+  IdentityLink,
+  VerifiedIdentityProof,
+  Incoming,
+  SourceContext,
+  MarketingConsentEvent,
+  VerifiedMarketingConsent,
+  PortalGrant,
 } from "./incoming-model.ts";
 import { contactCollection } from "./definition.ts";
 

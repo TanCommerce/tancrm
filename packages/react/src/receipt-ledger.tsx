@@ -1,5 +1,6 @@
 import { FinancialCustomFields } from "./custom-fields/editor.tsx";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
 import { printDocument } from "./print-document.ts";

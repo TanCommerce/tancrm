@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 import { origin, save, signIn } from "./fixture.ts";
 
 async function reset(context: BrowserContext) {

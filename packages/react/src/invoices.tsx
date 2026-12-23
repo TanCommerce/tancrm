@@ -1,10 +1,12 @@
 import { FinancialCustomFields } from "./custom-fields/editor.tsx";
 import { printDocument } from "./print-document.ts";
 import { ContactStatement, InvoiceReceipts } from "./receipt-ledger.tsx";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { post } from "./api.ts";
-import { initialPricing, pricing, PricingEditor, total, type Pricing } from "./pricing-editor.tsx";
+import { initialPricing, pricing, PricingEditor, total } from "./pricing-editor.tsx";
+import type { Pricing } from "./pricing-editor.tsx";
 
 const invoice = z.object({
   id: z.uuid(),

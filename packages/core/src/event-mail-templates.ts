@@ -8,8 +8,8 @@ import {
   mailEventSchema,
   renderEventMail,
   validateEventMailTemplate,
-  type MailEvent,
 } from "./event-mail-renderer.ts";
+import type { MailEvent } from "./event-mail-renderer.ts";
 import {
   eventTemplateCollection,
   eventTemplateDocument,

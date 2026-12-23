@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { z } from "zod";
 import { WorkTasks } from "./work-tasks.tsx";
 import {
@@ -16,8 +17,8 @@ import {
   results,
   post,
   RequestError,
-  type Company,
 } from "./api.ts";
+import type { Company } from "./api.ts";
 
 interface Filter {
   query: string;

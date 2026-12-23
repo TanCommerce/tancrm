@@ -19,7 +19,8 @@ import { z } from "zod";
 import { contactCollection } from "./definition.ts";
 import { featureControlsCollection } from "./feature-controls-model.ts";
 import { assertFeatureEnabled } from "./feature-controls.ts";
-import { identityLinkCollection, type SourceContext } from "./incoming-model.ts";
+import { identityLinkCollection } from "./incoming-model.ts";
+import type { SourceContext } from "./incoming-model.ts";
 import { classifyIncoming, createIdentityLink } from "./incoming.ts";
 import {
   storeBindingInput,
@@ -32,8 +33,8 @@ import {
   storeEventCollection as events,
   storeBindingCollection as bindings,
   storeCollections,
-  type StoreEvent,
 } from "./store-sync-model.ts";
+import type { StoreEvent } from "./store-sync-model.ts";
 
 const missing = () => new CmsError("Store connection or record not found.", "NOT_FOUND");
 const conflict = () => new CmsError("Store data requires review.", "CONFLICT");

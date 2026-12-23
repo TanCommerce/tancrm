@@ -1,4 +1,5 @@
-import { getCmsConfig, type CmsWebhook } from "@tanstack/cms-core";
+import { getCmsConfig } from "@tanstack/cms-core";
+import type { CmsWebhook } from "@tanstack/cms-core";
 import { getStorage } from "@tanstack/cms-core/server";
 import { tancrmDefinition } from "./definition.ts";
 

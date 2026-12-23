@@ -13,8 +13,8 @@ import {
   authorizePortalInTransaction,
   portalDenied,
   portalIdentitySchema,
-  type PortalIdentityVerifier,
 } from "./portal-access.ts";
+import type { PortalIdentityVerifier } from "./portal-access.ts";
 import { proposalCollection, proposalDraftDocument } from "./proposal-draft-model.ts";
 import { proposalView } from "./proposal-drafts.ts";
 import { acceptProposalInTransaction } from "./proposal-issuance.ts";
