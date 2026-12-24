@@ -10,9 +10,9 @@ Install and authenticate the Cloudflare `cf` CLI version 1.2.0 and the GitHub `g
 
 Run `pnpm --dir docs-site run deploy` from a clean checkout of current `main` to publish the successful `TanCRM checks` artifact to the `tancrm-docs` Worker. The command verifies the live files against the retained build. The deployment uses the account selected in the local CLI profile. GitHub Actions retains the verified build and does not need Cloudflare credentials.
 
-## Enable unattended deployment
+## Unattended deployment
 
-Connect the existing `tancrm-docs` Worker to `TanCommerce/tancrm` in Cloudflare Workers Builds, select `main` as the production branch, and disable preview deployments. Authorize the Cloudflare Workers and Pages GitHub App for the repository, then select a Cloudflare managed build token for the Worker. Cloudflare documents the setup in [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) and [Build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+The `tancrm-docs` Worker is connected to `TanCommerce/tancrm` in Cloudflare Workers Builds. Production builds follow `main`; previews are disabled, and Cloudflare manages the build token. Cloudflare documents these settings in [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) and [Build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
 
 Set the Workers Builds root directory to `docs-site`. Set its build command to:
 
@@ -28,7 +28,7 @@ Set `NODE_VERSION` to `24` and `SKIP_DEPENDENCY_INSTALL` to `1` under Build vari
 
 The build waits for successful TanCRM checks for that exact `main` commit. It stops if CI fails or does not finish within 15 minutes. Previews stay off, so pull requests cannot publish to production.
 
-Until the repository connection is enabled, use the local deploy command above.
+The latest successful build verified every deployed file against its build output. The local deploy command above remains available for manual recovery.
 
 The contact screenshot uses synthetic data from the local starter. To refresh it, start the starter, run its `seed:demo` command and capture `/staff/contacts` at 1280 × 800. Review the image for private data before committing it.
 
