@@ -26,7 +26,7 @@
     "parity:release-gate": "node scripts/check-parity-review.mjs --require-release",
     "test:docs": "node scripts/verify-links.mjs",
     "test:dts": "node scripts/scan-dangling-dts.mjs",
-    "test:quality-scripts": "node --test scripts/workspace-quality.test.mjs scripts/hosted-candidate.test.mjs scripts/verify-released-archives.test.mjs scripts/publish-selected-candidate.test.mjs scripts/publish-oidc-patch.test.mjs scripts/smoke-docs-deployment.test.mjs scripts/deploy-docs.test.mjs",
+    "test:quality-scripts": "node --test scripts/workspace-quality.test.mjs scripts/hosted-candidate.test.mjs scripts/verify-released-archives.test.mjs scripts/publish-selected-candidate.test.mjs scripts/publish-oidc-patch.test.mjs scripts/smoke-docs-deployment.test.mjs scripts/deploy-docs.test.mjs scripts/wait-for-main-ci.test.mjs",
     "test:kiira": "kiira check --static"
   },
   "devDependencies": {
