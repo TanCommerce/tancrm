@@ -1,7 +1,6 @@
 {
   "name": "@tancrm/react",
   "version": "0.1.2",
-  "private": true,
   "description": "Optional staff contacts screen for TanStack CMS",
   "repository": {
     "type": "git",
