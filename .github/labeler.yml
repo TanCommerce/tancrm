@@ -1,0 +1,12 @@
+core:
+  - changed-files:
+      - any-glob-to-any-file: packages/core/**
+starter:
+  - changed-files:
+      - any-glob-to-any-file: ["packages/starter/**", "packages/create/**"]
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "docs-site/**", "**/*.md"]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", "scripts/**"]
