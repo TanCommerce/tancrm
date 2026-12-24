@@ -3,7 +3,9 @@ import { setTimeout as delay } from "node:timers/promises";
 const repository = "TanCommerce/tancrm";
 
 export async function waitForMainCi(sha, options = {}) {
-  if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Expected a full Git commit SHA.");
+  if (!/^[a-f0-9]{40}$/.test(sha)) {
+    throw new Error("Expected a full Git commit SHA.");
+  }
   const fetcher = options.fetcher ?? fetch;
   const pause = options.pause ?? ((milliseconds) => delay(milliseconds));
   const timeoutMs = options.timeoutMs ?? 15 * 60_000;
@@ -20,7 +22,9 @@ export async function waitForMainCi(sha, options = {}) {
       headers: { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) throw new Error(`GitHub CI lookup returned HTTP ${response.status}.`);
+    if (!response.ok) {
+      throw new Error(`GitHub CI lookup returned HTTP ${response.status}.`);
+    }
     const data = await response.json();
     const runs = (data.workflow_runs ?? []).filter(
       (run) => run.head_sha === sha && run.head_branch === "main" && run.event === "push",
