@@ -1,75 +1,123 @@
-name: Publish TanCRM
+name: Release
 
 on:
-  workflow_dispatch:
-    inputs:
-      release:
-        description: Approved release to publish
-        required: true
-        type: choice
-        default: "0.1.0"
-        options:
-          - "0.1.0"
-          - "0.1.2"
-      candidate_run:
-        description: Successful main CI run containing the selected candidate
-        required: true
-        type: string
+  workflow_run:
+    workflows: [TanCRM checks]
+    types: [completed]
+    branches: [main]
 
-permissions:
-  contents: read
-  actions: read
+permissions: {}
 
 concurrency:
-  group: tancrm-npm-publish
+  group: tancrm-release-main
   cancel-in-progress: false
 
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
+  select:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      actions: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      plan: ${{ steps.mode.outputs.publish-plan-artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Check that CI tested the current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$TESTED_SHA"
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: 24
+          run-install: false
+      - run: node scripts/prepare-cms.mjs
+      - run: pnpm install --frozen-lockfile
+      - id: mode
+        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+
+  version:
+    needs: select
+    if: needs.select.outputs.mode == 'version'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: 24
+          run-install: false
+      - run: node scripts/prepare-cms.mjs
+      - run: pnpm install --frozen-lockfile
+      - id: version
+        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          pr-draft: create
+          pr-base-branch: main
+      - name: Run CI for the generated version branch
+        if: steps.version.outputs.pr-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref changeset-release/main
+
+  pack:
+    needs: select
+    if: needs.select.outputs.mode == 'publish'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: 24
+          run-install: false
+      - run: node scripts/prepare-cms.mjs
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - id: pack
+        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          publish-plan-artifact-id: ${{ needs.select.outputs.plan }}
+
+  publish:
+    needs: [select, pack]
+    if: needs.select.outputs.mode == 'publish'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-      - name: Download the reviewed candidate
+      - name: Check that CI tested the current main
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ inputs.candidate_run }}
-          RELEASE: ${{ inputs.release }}
-        run: |
-          set -eu
-          case "$CANDIDATE_RUN" in *[!0-9]*|'') exit 1 ;; esac
-          case "$RELEASE" in
-            0.1.0) revision=$(node -p "require('./parity/reviews/0.1.0.json').candidate.sourceRevision") ;;
-            0.1.2) revision="$GITHUB_SHA" ;;
-            *) exit 1 ;;
-          esac
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN" > "$RUNNER_TEMP/run.json"
-          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/run.json")); if(r.event!=="push" || r.head_branch!=="main" || r.head_sha!==process.argv[1] || r.conclusion!=="success" || r.path!==".github/workflows/ci.yml") throw Error("Invalid candidate run");' "$revision"
-          gh run download "$CANDIDATE_RUN" --repo "$GITHUB_REPOSITORY" --name "tancrm-candidate-$revision" --dir "$RUNNER_TEMP/candidate"
-          if [ "$RELEASE" = 0.1.2 ]; then
-            node scripts/publish-oidc-patch.mjs "$RUNNER_TEMP/candidate" verify "$revision"
-          else
-            node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" verify
-          fi
-      - name: Publish verified archives to npm
-        env:
-          RELEASE: ${{ inputs.release }}
-        run: |
-          set -eu
-          case "$RELEASE" in
-            0.1.0) node scripts/publish-selected-candidate.mjs "$RUNNER_TEMP/candidate" publish ;;
-            0.1.2) node scripts/publish-oidc-patch.mjs "$RUNNER_TEMP/candidate" publish "$GITHUB_SHA" ;;
-            *) exit 1 ;;
-          esac
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$TESTED_SHA"
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: 24
+          run-install: false
+      - run: node scripts/prepare-cms.mjs
+      - run: pnpm install --frozen-lockfile
+      - uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.artifact }}
