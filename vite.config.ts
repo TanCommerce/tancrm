@@ -1,10 +1,71 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
+import landmines from "@interfere/landmines/configs/recommended.json" with { type: "json" };
 import { defineConfig } from "vite-plus";
+
+const landmineRules: Record<string, "error" | ["error", { allow: Record<string, number> }]> =
+  Object.fromEntries(Object.keys(landmines.rules).map((rule) => [rule, "error" as const]));
+
+const landmineAllowances = {
+  "landmines/no-cold-import-in-test": {
+    "packages/core/tests/financial-custom-fields.test.ts": 4,
+    "packages/core/tests/proposal-issuance.test.ts": 1,
+    "packages/core/tests/private-documents.test.ts": 7,
+    "packages/core/tests/custom-field-values.test.ts": 1,
+    "packages/core/tests/feature-gating.test.ts": 2,
+    "packages/core/tests/client-portal.test.ts": 1,
+  },
+  "landmines/no-test-doubles": {
+    "packages/core/tests/contact-attachments.test.ts": 2,
+    "packages/core/tests/installation-migrations.test.ts": 2,
+    "packages/core/tests/incoming-replay.test.ts": 1,
+    "packages/core/tests/task-reminders.test.ts": 2,
+    "packages/core/tests/work-tasks.test.ts": 2,
+    "packages/core/tests/contacts.test.ts": 3,
+  },
+  "landmines/no-conditional-expect": {
+    "packages/core/tests/incoming-access-consent.test.ts": 2,
+    "packages/core/tests/company-associations.test.ts": 1,
+    "packages/core/tests/contact-addresses.test.ts": 8,
+    "packages/core/tests/incoming-identity.test.ts": 4,
+    "packages/core/tests/contact-aliases.test.ts": 3,
+    "packages/core/tests/incoming-review.test.ts": 3,
+    "packages/core/tests/incoming-model.test.ts": 11,
+    "packages/core/tests/custom-field-values.test.ts": 2,
+    "packages/core/tests/company-model.test.ts": 28,
+    "packages/core/tests/custom-fields.test.ts": 2,
+    "tests/browser/contact-attachments.spec.ts": 1,
+    "tests/browser/contact-timeline.spec.ts": 1,
+    "tests/browser/feature-controls.spec.ts": 1,
+    "packages/core/tests/companies.test.ts": 7,
+    "packages/core/tests/contacts.test.ts": 13,
+    "tests/browser/contact-mail.spec.ts": 1,
+    "tests/browser/lead-forms.spec.ts": 1,
+    "tests/browser/work-tasks.spec.ts": 1,
+  },
+  "landmines/no-cold-start-in-test": {
+    "packages/create/tests/create.test.mjs": 3,
+    "scripts/workspace-quality.test.mjs": 2,
+    "scripts/hosted-candidate.test.mjs": 4,
+  },
+  "landmines/no-parameter-branch": {
+    "packages/core/tests/contacts.test.ts": 1,
+  },
+  "landmines/no-flake-masking": {
+    "packages/core/vite.config.ts": 2,
+  },
+} satisfies Record<string, Record<string, number>>;
+
+for (const [rule, allow] of Object.entries(landmineAllowances)) {
+  landmineRules[rule] = ["error", { allow }] as const;
+}
+
 export default defineConfig({
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
     ignorePatterns: cloudflare.ignorePatterns,
+    jsPlugins: landmines.jsPlugins,
+    rules: landmineRules,
     options: { typeCheck: true, typeAware: true },
     overrides: [
       // Keep existing helpers beside the workflow or fixture they support.
