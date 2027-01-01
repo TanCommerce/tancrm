@@ -1,5 +1,11 @@
 # @tancrm/react
 
+## 0.1.3
+
+### Patch Changes
+
+- adfca13: Verify an existing installation upgrade and restore through the CMS host using the packed release candidate.
+
 ## 0.1.1
 
 ### Patch Changes
