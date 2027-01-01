@@ -22,7 +22,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup-tancrm
+      - &setup-vp
+        uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: 24
+          run-install: false
+      - &cms-cache
+        name: Cache pinned CMS packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tanstack-cms
+          key: tancrm-cms-node24-ubuntu24-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/prepare-cms.mjs', 'package.json', 'pnpm-lock.yaml') }}
+      - &prepare-cms
+        name: Prepare pinned CMS packages
+        run: node scripts/prepare-cms.mjs
+      - &install-workspace
+        name: Install workspace
+        run: pnpm install --frozen-lockfile
       - name: Check, test, build and verify the packed consumers
         run: pnpm run ready
       - name: Verify the published-package installation guide
@@ -55,7 +71,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup-tancrm
+      - *setup-vp
+      - *cms-cache
+      - *prepare-cms
+      - *install-workspace
       - name: Build staff host
         run: pnpm run build && pnpm run build:host
       - name: Install Chromium
@@ -83,7 +102,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup-tancrm
+      - *setup-vp
+      - *cms-cache
+      - *prepare-cms
+      - *install-workspace
       - name: Build workspace packages
         run: pnpm run build
       - name: Verify isolated PostgreSQL workflows
@@ -113,10 +135,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup-tancrm
+      - *setup-vp
+      - *cms-cache
+      - *prepare-cms
+      - *install-workspace
       - name: Prepare candidate versions and archives
         run: |
-          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md | grep -q .; then
+          if [[ -n $(find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md -print -quit) ]]; then
             pnpm exec changeset version
           fi
           node scripts/prepare-release-packages.mjs --prepare
