@@ -35,3 +35,11 @@ The artifact directory contains the PostgreSQL logs, app logs, synthetic backup,
 ## Recorded result
 
 The local rehearsal passed with PostgreSQL 17.12. Both TanCRM package integrity values in the generated lockfile matched the [0.1.3 release evidence](../../parity/evidence/released-0.1.3.json). The production build served the authenticated staff route. The access checks and backup restore checks above passed against the running app. The restored database was then left serving the local pilot.
+
+## Hosted rehearsal
+
+The [Staging rehearsal workflow](../../.github/workflows/staging-rehearsal.yml)
+runs when the pilot, starter, or CMS setup changes. It can also run on demand
+from GitHub Actions. It builds the standalone pilot using the public package
+versions, then runs the same staff access and restore assertions against a
+disposable PostgreSQL 17 service. The hosted run stops after verification.
