@@ -1,5 +1,7 @@
 # Independent review records
 
+The [0.1.3 closeout](0.1.3.md) records all 72 accepted outcomes and links the public npm verification. The automated ledger described below validates the historical 0.1.0 decision.
+
 The [worksheet](0.1.0.md) is the human review guide. The
 [structured ledger](0.1.0.json) records decisions for the release gate.
 Keep both aligned when recording a decision. Use `reviewer · YYYY-MM-DD` in the worksheet reviewer column for accepted or rejected decisions.
