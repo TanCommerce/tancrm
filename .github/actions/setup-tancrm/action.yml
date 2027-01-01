@@ -1,0 +1,20 @@
+name: Set up TanCRM
+description: Prepare the pinned CMS packages and install the workspace.
+runs:
+  using: composite
+  steps:
+    - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      with:
+        node-version: 24
+        run-install: false
+    - name: Cache pinned CMS packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .tanstack-cms
+        key: tancrm-cms-node24-ubuntu24-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/prepare-cms.mjs', 'package.json', 'pnpm-lock.yaml', '.github/actions/setup-tancrm/action.yml') }}
+    - name: Prepare pinned CMS packages
+      shell: bash
+      run: node scripts/prepare-cms.mjs
+    - name: Install workspace
+      shell: bash
+      run: pnpm install --frozen-lockfile
