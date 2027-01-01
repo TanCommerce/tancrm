@@ -6,9 +6,12 @@ const origin = "http://127.0.0.1:4183";
 const users = JSON.parse(readFileSync(directory + "/staff-tokens.json", "utf8"));
 function request(path, user, data) {
   const headers = { origin };
-  if (user)
+  if (user) {
     headers.authorization = "Basic " + Buffer.from(user + ":" + users[user]).toString("base64");
-  if (data) headers["content-type"] = "application/json";
+  }
+  if (data) {
+    headers["content-type"] = "application/json";
+  }
   return fetch(origin + path, {
     method: data ? "POST" : "GET",
     headers,

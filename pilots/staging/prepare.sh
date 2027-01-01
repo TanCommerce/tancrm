@@ -6,7 +6,10 @@ mkdir "$project"
 node "$root/scripts/prepare-cms.mjs"
 cp -R "$root/packages/starter/src" "$project/src"
 cp "$root/packages/starter/vite.config.ts" "$project/"
-cp "$root/pilots/staging/"*.ts "$project/src/"
+for template in "$root/pilots/staging/"*.ts.template; do
+  name=$(basename "$template" .template)
+  cp "$template" "$project/src/$name"
+done
 mkdir "$project/cms"
 for package in api core store-postgres ui-react; do
   tar -czf "$project/cms/$package.tgz" -C "$root/.tanstack-cms" "$package"
