@@ -45,7 +45,10 @@ jobs:
       - name: Validate the accepted parity release gate
         run: pnpm run parity:release-gate
       - name: Validate changeset metadata against the base
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          !(github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'changeset-release/main')
         env:
           CHANGESET_BASE: ${{ github.event.pull_request.base.sha }}
         run: pnpm exec changeset status --since "$CHANGESET_BASE"
@@ -61,7 +64,9 @@ jobs:
         run: pnpm exec playwright test
       - name: Prepare candidate versions and archives
         run: |
-          pnpm exec changeset version
+          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md | grep -q .; then
+            pnpm exec changeset version
+          fi
           node scripts/prepare-release-packages.mjs --prepare
           pnpm run build
           node scripts/hosted-candidate.mjs pack .release-artifacts

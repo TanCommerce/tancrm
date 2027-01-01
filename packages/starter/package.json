@@ -1,6 +1,6 @@
 {
   "name": "@tancrm/starter",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Local TanCRM staff workspace for TanStack CMS",
   "type": "module",
