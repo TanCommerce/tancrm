@@ -4,7 +4,7 @@
   "ignore": ["scripts/consumer.mjs"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.{mjs,ts}"],
+      "entry": ["scripts/*.{mjs,ts}", "pilots/staging/verify.mjs"],
       "ignoreBinaries": ["cf"]
     },
     "packages/core": {
