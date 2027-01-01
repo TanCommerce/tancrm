@@ -48,7 +48,7 @@ let grants = new Set(["read", "write"]);
 function setGrants(actions) {
   grants = new Set(actions);
 }
-function start(extended = false) {
+function start(extended = false, siteId = "consumer-site") {
   defineCms(defineCmsDefinition({ collections: [], plugins: [tancrmDefinition] }), {
     dataDir: resolve(".data"),
     storage: createPgliteStorage,
@@ -57,7 +57,7 @@ function start(extended = false) {
     plugins: [
       tancrm({
         authorize: ({ userId, action }) => userId === "local-test" && grants.has(action),
-        resolveSiteId: () => "consumer-site",
+        resolveSiteId: () => siteId,
         resolveSourceState: ({ siteId, sourceId, instanceId }) =>
           siteId === "consumer-site" &&
           sourceId === "fixture-source" &&
@@ -165,6 +165,8 @@ try {
       deletedAt: null,
     },
   );
+  const legacySearch = { query: legacy.email };
+  assert.deepEqual((await post("tancrmSearchContacts", legacySearch)).items, []);
   await assert.rejects(server.previewInstallationMigration([]));
   const bindings = [{ id: legacy.id, siteId: "consumer-site", revision: legacy.revision }];
   const upgrade = await server.previewInstallationMigration(bindings);
@@ -178,6 +180,15 @@ try {
     (await (await getStorage()).getDocument("tancrm_contact", legacy.id)).doc.siteId,
     "consumer-site",
   );
+  const upgraded = await post("tancrmGetContact", { id: legacy.id });
+  assert.equal(upgraded.email, legacy.email);
+  assert.equal(upgraded.name, legacy.name);
+  assert.equal(upgraded.revision, legacy.revision + 1);
+  await closeStore();
+  start(false, "another-consumer-site");
+  assert.deepEqual((await post("tancrmSearchContacts", legacySearch)).items, []);
+  await closeStore();
+  start();
   assert.equal(
     (
       await server.restoreInstallationMigration({
@@ -191,6 +202,8 @@ try {
     (await (await getStorage()).getDocument("tancrm_contact", legacy.id)).doc.siteId,
     "",
   );
+
+  assert.deepEqual((await post("tancrmSearchContacts", legacySearch)).items, []);
 
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
