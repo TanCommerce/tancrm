@@ -1,0 +1,66 @@
+name: Staging rehearsal
+
+on:
+  pull_request:
+    paths:
+      - "pilots/staging/**"
+      - "packages/starter/**"
+      - "scripts/prepare-cms.mjs"
+      - ".github/workflows/staging-rehearsal.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "pilots/staging/**"
+      - "packages/starter/**"
+      - "scripts/prepare-cms.mjs"
+      - ".github/workflows/staging-rehearsal.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tancrm-staging-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: tancrm_rehearsal_service
+        ports:
+          - 127.0.0.1:55483:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: 24
+          run-install: false
+      - name: Cache pinned CMS packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tanstack-cms
+          key: tancrm-cms-node24-ubuntu24-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/prepare-cms.mjs', 'package.json', 'pnpm-lock.yaml') }}
+      - name: Build the pilot with the public npm packages
+        run: sh pilots/staging/prepare.sh "$RUNNER_TEMP/tancrm-staging"
+      - name: Verify staff access and restore the backup
+        env:
+          TANCRM_PILOT_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          test -n "$TANCRM_PILOT_POSTGRES_CONTAINER"
+          sh pilots/staging/rehearse.sh "$RUNNER_TEMP/tancrm-staging"
