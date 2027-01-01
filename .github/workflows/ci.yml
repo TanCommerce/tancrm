@@ -61,7 +61,9 @@ jobs:
         run: pnpm exec playwright test
       - name: Prepare candidate versions and archives
         run: |
-          pnpm exec changeset version
+          if find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md | grep -q .; then
+            pnpm exec changeset version
+          fi
           node scripts/prepare-release-packages.mjs --prepare
           pnpm run build
           node scripts/hosted-candidate.mjs pack .release-artifacts
