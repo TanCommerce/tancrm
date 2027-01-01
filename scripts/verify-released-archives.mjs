@@ -55,17 +55,18 @@ export async function fetchReleasedArchives(manifest, fetcher = fetch) {
 }
 
 async function main() {
-  const [candidateDir, outputDir, cmsDir] = process.argv.slice(2);
+  const [candidateDir, outputDir, cmsDir, reviewFile = "parity/reviews/0.1.0.json"] =
+    process.argv.slice(2);
   if (
     !candidateDir ||
     !outputDir ||
     !cmsDir ||
-    process.argv.length !== 5 ||
+    process.argv.length > 6 ||
     !process.env.TANCRM_TEST_POSTGRES_URL
   ) {
     throw new Error("Provide candidate, output and CMS directories and TANCRM_TEST_POSTGRES_URL.");
   }
-  const review = JSON.parse(readFileSync(join(root, "parity/reviews/0.1.0.json"), "utf8"));
+  const review = JSON.parse(readFileSync(resolve(root, reviewFile), "utf8"));
   const manifest = verifyCandidate(resolve(candidateDir), review.candidate.sourceRevision);
   if (
     manifest.schema !== 2 ||

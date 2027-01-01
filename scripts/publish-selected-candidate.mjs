@@ -45,12 +45,12 @@ export function checkSelectedCandidate(directory, review) {
 }
 
 async function main() {
-  const [directory, command] = process.argv.slice(2);
+  const [directory, command, reviewFile = "parity/reviews/0.1.0.json"] = process.argv.slice(2);
   if (!directory || !["verify", "publish"].includes(command)) {
-    throw new Error("Use <directory> verify or publish.");
+    throw new Error("Use <directory> <verify|publish> [review-file].");
   }
   const candidate = resolve(directory);
-  const review = JSON.parse(readFileSync(join(root, "parity/reviews/0.1.0.json"), "utf8"));
+  const review = JSON.parse(readFileSync(resolve(root, reviewFile), "utf8"));
   const manifest = checkSelectedCandidate(candidate, review);
   if (command === "verify") {
     return;
