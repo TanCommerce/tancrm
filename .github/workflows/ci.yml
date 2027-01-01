@@ -45,7 +45,10 @@ jobs:
       - name: Validate the accepted parity release gate
         run: pnpm run parity:release-gate
       - name: Validate changeset metadata against the base
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          !(github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'changeset-release/main')
         env:
           CHANGESET_BASE: ${{ github.event.pull_request.base.sha }}
         run: pnpm exec changeset status --since "$CHANGESET_BASE"
