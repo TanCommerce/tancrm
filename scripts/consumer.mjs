@@ -166,7 +166,7 @@ try {
     },
   );
   const legacySearch = { query: legacy.email };
-  assert.deepEqual((await post("tancrmSearchContacts", legacySearch)).items, []);
+  assert.equal((await post("tancrmGetContact", { id: legacy.id })).revision, legacy.revision);
   await assert.rejects(server.previewInstallationMigration([]));
   const bindings = [{ id: legacy.id, siteId: "consumer-site", revision: legacy.revision }];
   const upgrade = await server.previewInstallationMigration(bindings);
@@ -203,7 +203,10 @@ try {
     "",
   );
 
-  assert.deepEqual((await post("tancrmSearchContacts", legacySearch)).items, []);
+  const restored = await post("tancrmGetContact", { id: legacy.id });
+  assert.equal(restored.name, legacy.name);
+  assert.equal(restored.email, legacy.email);
+  assert.ok(restored.revision > upgraded.revision);
 
   assert.deepEqual(await post("tancrmContactAccess", {}), {
     canWrite: true,
