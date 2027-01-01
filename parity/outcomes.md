@@ -1,5 +1,7 @@
 # Outcome register
 
+The [0.1.3 closeout](reviews/0.1.3.md) closes all 72 scoped outcomes for the approved native configurations. The [public npm evidence](evidence/released-0.1.3.json) records the verified archive hashes and clean consumer checks.
+
 This register records contributions to the [approved 0.3 comparison](jetpack-crm-6.8.7/0.3/inventory/core.md). The [independent review](reviews/0.1.0.md) accepted all 72 outcomes for the documented configurations and differences. Evidence columns retain **partial** where they identify mapped subcases. The [released archives](evidence/released-0.1.0.md) match the selected candidate. No deployment or direct WordPress service compatibility is claimed. No commercial extension target is selected.
 
 The four evidence columns describe available coverage, including subcases only. Packed smoke coverage does not establish every outcome on a released package. The linked PRs contain implementation and hosted check results. The [packed workflow check](https://github.com/TanCommerce/tancrm/pull/51) exercises synthetic proposal, PDF, portal, invoice, ledger and report journeys. Native equivalents for A03–A05 and W01–W06 were accepted for the documented paths. Original-service compatibility requires separate versioned proof.

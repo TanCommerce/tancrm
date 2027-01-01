@@ -1,0 +1,29 @@
+{
+  "verifiedAt": "2027-01-01T20:45:35.687Z",
+  "sourceRevision": "adfca13ac703713531b8519e3aec407207d9610f",
+  "cmsRevision": "41e86d5baadbfb75f15354a5ce45a790b9bb54e6",
+  "packages": [
+    {
+      "name": "tancrm",
+      "file": "tancrm.tgz",
+      "version": "0.1.3",
+      "sha256": "52db9c89617d919536b6ddd898fd325bf2368e284e2dfee5817d7465e15589bf",
+      "url": "https://registry.npmjs.org/tancrm/-/tancrm-0.1.3.tgz",
+      "integrity": "sha512-AEYKYrAjW+qvL+sM9o19GPubL2LctpFNv+sXSKe/DVgGUZAzcrXyamBPTTWj4KNJ4nYuwiUX7UghyBfy8kKUbg=="
+    },
+    {
+      "name": "@tancrm/react",
+      "file": "tancrm-react.tgz",
+      "version": "0.1.3",
+      "sha256": "df1706cd8e09e3c4bc1b99de2fcab8321914a065deac594936eecebca24e945c",
+      "url": "https://registry.npmjs.org/@tancrm/react/-/react-0.1.3.tgz",
+      "integrity": "sha512-8W1W4Rjk2v/kRlzFsxV894A29HqF8qK9RXdbB7vYf7vcYs3pRPII0JxG2gLxg1w61Bh584Nfn434oYkDf0QCHg=="
+    }
+  ],
+  "verification": [
+    "registry archive hashes and integrity",
+    "PGlite clean consumer",
+    "PostgreSQL clean consumer",
+    "React consumer"
+  ]
+}
