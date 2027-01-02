@@ -7,6 +7,11 @@ export async function waitForMainCi(sha, options = {}) {
     throw new Error("Expected a full Git commit SHA.");
   }
   const fetcher = options.fetcher ?? fetch;
+  const headers = {
+    accept: "application/vnd.github+json",
+    "x-github-api-version": "2022-11-28",
+    ...(options.token ? { authorization: "Bearer " + options.token } : {}),
+  };
   const pause = options.pause ?? ((milliseconds) => delay(milliseconds));
   const timeoutMs = options.timeoutMs ?? 15 * 60_000;
   const intervalMs = options.intervalMs ?? 20_000;
@@ -19,7 +24,7 @@ export async function waitForMainCi(sha, options = {}) {
 
   while (Date.now() < deadline) {
     const response = await fetcher(url, {
-      headers: { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" },
+      headers,
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
@@ -43,5 +48,5 @@ export async function waitForMainCi(sha, options = {}) {
 
 const requestedSha = process.argv[2] ?? process.env.WORKERS_CI_COMMIT_SHA;
 if (requestedSha) {
-  await waitForMainCi(requestedSha);
+  await waitForMainCi(requestedSha, { token: process.env.GH_TOKEN });
 }
