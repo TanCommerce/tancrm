@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 
 const commands = [
-  "pnpm --filter @tancrm/create build",
-  "node packages/create/dist/index.mjs ./my-crm",
+  "npm create @tancrm@0.1.0 my-crm",
   "cd my-crm",
   "node scripts/prepare-cms.mjs",
   "pnpm install",
@@ -217,14 +216,12 @@ export function Site() {
               <article id="getting-started">
                 <h3>Getting started</h3>
                 <p>
-                  The creator is available in the repository workspace. Build it from a checkout,
-                  then prepare the pinned CMS in the generated project.
+                  Scaffold a project from npm and prepare the pinned CMS in the generated project.
                 </p>
                 <CodeBlock code={commands} />
                 <p>
                   Git, tar, Node.js and pnpm are required. CMS preparation builds the pinned GitHub
-                  revision. The creator currently remains private to the workspace. Its planned
-                  public command is <code>npm create @tancrm@latest my-crm</code>.
+                  revision. The development server uses mock staff identities and binds to loopback.
                 </p>
               </article>
               <article id="contacts">

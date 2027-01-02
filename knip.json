@@ -11,7 +11,9 @@
       "entry": ["tests/**/*.ts"]
     },
     "packages/react": {},
-    "packages/create": {},
+    "packages/create": {
+      "entry": ["scripts/pack-release.mjs", "scripts/smoke-host.mjs"]
+    },
     "packages/starter": {
       "entry": ["src/routes/**/*.{ts,tsx}"],
       "ignoreDependencies": ["@tanstack/cms-api"]

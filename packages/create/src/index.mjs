@@ -30,6 +30,7 @@ if (directory === "--help" || directory === "-h") {
     const staging = mkdtempSync(join(parent, ".tancrm-"));
     try {
       cpSync(resolve(import.meta.dirname, "../template"), staging, { recursive: true });
+      renameSync(join(staging, "gitignore"), join(staging, ".gitignore"));
       if (existing) {
         rmdirSync(target);
       }
