@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
       id-token: write
     outputs:
       sha256: ${{ steps.pack.outputs.sha256 }}
@@ -36,6 +37,7 @@ jobs:
       - name: Check the version and tested main revision
         env:
           VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           test "$VERSION" = "$(node -p "require('./packages/create/package.json').version")"
           node scripts/wait-for-main-ci.mjs "$GITHUB_SHA"
