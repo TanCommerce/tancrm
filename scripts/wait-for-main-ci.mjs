@@ -10,7 +10,7 @@ export async function waitForMainCi(sha, options = {}) {
   const headers = {
     accept: "application/vnd.github+json",
     "x-github-api-version": "2022-11-28",
-    ...(options.token ? { authorization: "Bearer " + options.token } : {}),
+    ...(options.token ? { authorization: "Bearer " + options.token } : null),
   };
   const pause = options.pause ?? ((milliseconds) => delay(milliseconds));
   const timeoutMs = options.timeoutMs ?? 15 * 60_000;
