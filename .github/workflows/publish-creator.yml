@@ -1,0 +1,89 @@
+name: Publish TanCRM creator
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Creator version on main to publish
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: tancrm-creator-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check the version and tested main revision
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$VERSION" = "$(node -p "require('./packages/create/package.json').version")"
+          node scripts/wait-for-main-ci.mjs "$GITHUB_SHA"
+      - name: Pack the public creator
+        id: pack
+        run: |
+          mkdir "$RUNNER_TEMP/creator-release"
+          node packages/create/scripts/pack-release.mjs "$RUNNER_TEMP/creator-release"
+          version=$(node -p "require('./packages/create/package.json').version")
+          archive="$RUNNER_TEMP/creator-release/tancrm-create-$version.tgz"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$archive" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Publish with npm trusted publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          npm publish "$ARCHIVE" --access public --provenance --ignore-scripts
+
+  smoke:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: 24
+          run-install: false
+      - name: Wait for and verify the public creator archive
+        env:
+          ARCHIVE_SHA256: ${{ needs.publish.outputs.sha256 }}
+        run: |
+          version=$(node -p "require('./packages/create/package.json').version")
+          cd "$(mktemp -d)"
+          for attempt in {1..12}; do
+            if npm pack "@tancrm/create@$version" --ignore-scripts --prefer-online --fetch-retries=0 --fetch-timeout=10000; then
+              echo "$ARCHIVE_SHA256  tancrm-create-$version.tgz" | sha256sum -c -
+              exit 0
+            fi
+            if [ "$attempt" -lt 12 ]; then sleep 15; fi
+          done
+          echo "The public creator archive did not become available." >&2
+          exit 1
+      - name: Scaffold from public npm and start the staff workspace
+        run: node packages/create/scripts/smoke-host.mjs --published
