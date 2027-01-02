@@ -34,7 +34,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "nitro": "3.0.261103-rc",
     "tailwindcss": "^4.3.5",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
-    "vite-plus": "1.11.1"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
   }
 }

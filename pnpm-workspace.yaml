@@ -11,7 +11,7 @@ overrides:
   "@tanstack/cms-api": file:.tanstack-cms/api
   "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
   "@tanstack/cms-ui-react": file:.tanstack-cms/ui-react
-  "vite@*": npm:@voidzero-dev/vite-plus-core@8.4.4001
+  "vite@*": npm:@voidzero-dev/vite-plus-core@8.4.5000
 
 permissions:
   "@cloudflare/oxlint-config":
