@@ -1,18 +1,25 @@
 # @tancrm/create
 
-The workspace CLI scaffolds a local TanCRM staff application. This package is private until a separately reviewed npm release.
-
-Build and run it from the repository root.
+Scaffold a local TanCRM staff workspace from a fresh directory.
 
 ```sh
-pnpm --filter @tancrm/create build
-node packages/create/dist/index.mjs ./my-crm
+npm create @tancrm@0.1.0 my-crm
 cd my-crm
 node scripts/prepare-cms.mjs
 pnpm install
 pnpm dev
 ```
 
-The destination must be new or empty. The generated application uses a pinned GitHub CMS build and the released TanCRM packages. Its mock staff authentication is for local development only.
+Use Git, tar, pnpm and Node.js 22.18+, 24.11+ or 26+. The destination must
+be new or empty. CMS preparation builds the pinned TanStack CMS revision
+from GitHub. The generated project installs both public TanCRM 0.1.3 packages.
 
-The package is prepared for the `npm create @tancrm@latest my-crm` command after a separately verified public release. Run `pnpm --filter @tancrm/create run smoke` from the repository root to verify the packed CLI and template.
+Open the loopback URL printed by the server and select Contacts. In a second
+terminal, run `pnpm seed:demo` to add synthetic contacts. The starter uses
+mock staff authentication for local development. Set up a real host identity
+adapter, site grants, and production storage before deployment.
+
+Maintainers can prepare the public archive with
+`node packages/create/scripts/pack-release.mjs <output-directory>`.
+The published smoke workflow scaffolds from npm, starts the workspace,
+renders Contacts and reads back a synthetic contact.

@@ -61,7 +61,7 @@ writeFileSync(
   ].join("\n"),
 );
 writeFileSync(
-  join(template, ".gitignore"),
+  join(template, "gitignore"),
   [
     "node_modules/",
     ".tanstack-cms/",
