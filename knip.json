@@ -5,7 +5,8 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.{mjs,ts}", "pilots/staging/verify.mjs"],
-      "ignoreBinaries": ["cf"]
+      "ignoreBinaries": ["cf"],
+      "ignoreDependencies": ["@tanstack/store", "zod"]
     },
     "packages/core": {
       "entry": ["tests/**/*.ts"]

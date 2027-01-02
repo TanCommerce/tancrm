@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@tanstack/cms-core': file:.tanstack-cms/core
+  '@tanstack/cms-core': link:.tanstack-cms/core
   '@tanstack/cms-api': file:.tanstack-cms/api
   '@tanstack/cms-store-postgres': file:.tanstack-cms/store-postgres
   '@tanstack/cms-ui-react': file:.tanstack-cms/ui-react
@@ -204,6 +204,9 @@ importers:
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
+      '@tanstack/store':
+        specifier: 0.11.3
+        version: 0.11.3
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -225,6 +228,9 @@ importers:
       vite-plus:
         specifier: 1.12.0
         version: 1.12.0(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   docs-site:
     dependencies:
@@ -276,8 +282,8 @@ importers:
         specifier: file:../../.tanstack-cms/api
         version: file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tanstack/cms-core':
-        specifier: file:../../.tanstack-cms/core
-        version: file:.tanstack-cms/core
+        specifier: link:../../.tanstack-cms/core
+        version: link:../../.tanstack-cms/core
       '@tanstack/cms-store-postgres':
         specifier: file:../../.tanstack-cms/store-postgres
         version: file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)
@@ -318,8 +324,8 @@ importers:
         specifier: file:../../.tanstack-cms/api
         version: file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tanstack/cms-core':
-        specifier: file:../../.tanstack-cms/core
-        version: file:.tanstack-cms/core
+        specifier: link:../../.tanstack-cms/core
+        version: link:../../.tanstack-cms/core
       '@tanstack/cms-store-postgres':
         specifier: file:../../.tanstack-cms/store-postgres
         version: file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)
@@ -385,8 +391,8 @@ importers:
         specifier: file:../../.tanstack-cms/api
         version: file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tanstack/cms-core':
-        specifier: file:../../.tanstack-cms/core
-        version: file:.tanstack-cms/core
+        specifier: link:../../.tanstack-cms/core
+        version: link:../../.tanstack-cms/core
       '@tanstack/cms-store-postgres':
         specifier: file:../../.tanstack-cms/store-postgres
         version: file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)
@@ -1454,30 +1460,6 @@ packages:
       '@tanstack/ai-mcp':
         optional: true
       '@tanstack/react-start':
-        optional: true
-
-  '@tanstack/cms-core@file:.tanstack-cms/core':
-    resolution: {directory: .tanstack-cms/core, type: directory}
-    engines: {node: '>=22.13'}
-    peerDependencies:
-      '@mcp-b/transports': ^5.1.0
-      '@modelcontextprotocol/sdk': ^1.32.0
-      '@tanstack/ai': ^0.71.0
-      '@tanstack/ai-code-mode': 0.5.5
-      '@tanstack/ai-isolate-quickjs': 0.3.2
-      sharp: '>=0.33.0'
-    peerDependenciesMeta:
-      '@mcp-b/transports':
-        optional: true
-      '@modelcontextprotocol/sdk':
-        optional: true
-      '@tanstack/ai':
-        optional: true
-      '@tanstack/ai-code-mode':
-        optional: true
-      '@tanstack/ai-isolate-quickjs':
-        optional: true
-      sharp:
         optional: true
 
   '@tanstack/cms-store-postgres@file:.tanstack-cms/store-postgres':
@@ -3584,38 +3566,21 @@ snapshots:
 
   '@tanstack/cms-api@file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
-      '@tanstack/cms-core': file:.tanstack-cms/core
+      '@tanstack/cms-core': link:.tanstack-cms/core
       zod: 4.6.7
     optionalDependencies:
       '@tanstack/react-start': 1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-    transitivePeerDependencies:
-      - '@mcp-b/transports'
-      - '@modelcontextprotocol/sdk'
-      - '@tanstack/ai-isolate-quickjs'
-      - sharp
-
-  '@tanstack/cms-core@file:.tanstack-cms/core':
-    dependencies:
-      '@tanstack/store': 0.11.3
-      zod: 4.6.7
 
   '@tanstack/cms-store-postgres@file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)':
     dependencies:
-      '@tanstack/cms-core': file:.tanstack-cms/core
+      '@tanstack/cms-core': link:.tanstack-cms/core
     optionalDependencies:
       '@electric-sql/pglite': 0.6.4
-    transitivePeerDependencies:
-      - '@mcp-b/transports'
-      - '@modelcontextprotocol/sdk'
-      - '@tanstack/ai'
-      - '@tanstack/ai-code-mode'
-      - '@tanstack/ai-isolate-quickjs'
-      - sharp
 
   '@tanstack/cms-ui-react@file:.tanstack-cms/ui-react(@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/router-core@1.172.0)(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@tanstack/cms-api': file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
-      '@tanstack/cms-core': file:.tanstack-cms/core
+      '@tanstack/cms-core': link:.tanstack-cms/core
       '@tanstack/react-form': 1.33.6(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start': 1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3627,9 +3592,7 @@ snapshots:
       tailwindcss: 4.3.5
     transitivePeerDependencies:
       - '@tanstack/ai-code-mode'
-      - '@tanstack/ai-isolate-quickjs'
       - '@types/react'
-      - sharp
 
   '@tanstack/devtools-event-client@0.5.2': {}
 

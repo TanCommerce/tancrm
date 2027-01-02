@@ -7,7 +7,8 @@ minimumReleaseAgeExclude:
   - "@cloudflare/oxlint-config@0.4.0"
 
 overrides:
-  "@tanstack/cms-core": file:.tanstack-cms/core
+  # The linked pinned build resolves its runtime dependencies from the workspace root.
+  "@tanstack/cms-core": link:.tanstack-cms/core
   "@tanstack/cms-api": file:.tanstack-cms/api
   "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
   "@tanstack/cms-ui-react": file:.tanstack-cms/ui-react

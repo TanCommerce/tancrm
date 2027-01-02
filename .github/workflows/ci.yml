@@ -39,6 +39,8 @@ jobs:
       - &install-workspace
         name: Install workspace
         run: pnpm install --frozen-lockfile
+      - name: Verify workspace peer dependencies
+        run: pnpm peers check
       - name: Check, test, build and verify the packed consumers
         run: pnpm run ready
       - name: Verify the published-package installation guide
