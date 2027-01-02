@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a reproducible problem in TanCRM.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic data in public reports. Report suspected vulnerabilities privately through the repository's Security tab.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Package and environment
+      description: Include the TanCRM package and version, TanStack CMS revision, Node.js version, and storage backend.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the smallest setup or example that reproduces the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Include relevant error messages with credentials and customer details removed.
+    validations:
+      required: true
