@@ -23,3 +23,11 @@ Maintainers can prepare the public archive with
 `node packages/create/scripts/pack-release.mjs <output-directory>`.
 The published smoke workflow scaffolds from npm, starts the workspace,
 renders Contacts and reads back a synthetic contact.
+
+Creator releases use the [Publish TanCRM creator workflow](../../.github/workflows/publish-creator.yml).
+Bump the creator version in a PR, then dispatch the workflow from `main`
+with that version after CI passes. npm trusted publishing binds
+`@tancrm/create` to `TanCommerce/tancrm` and `publish-creator.yml`.
+The workflow verifies the archive from public npm and runs the published
+starter smoke after each successful publish. If npm propagation delays the
+smoke, rerun the failed job after the archive becomes available.
