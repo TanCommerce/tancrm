@@ -74,7 +74,7 @@ try {
   for (let attempt = 0; attempt < 90 && app.exitCode === null && app.pid; attempt++) {
     try {
       const response = await fetch(origin + "/api/demo-ready", {
-        signal: AbortSignal.timeout(2_000),
+        signal: AbortSignal.timeout(2000),
       });
       if (response.ok && (await response.json()).service === "tancrm-local-demo") {
         ready = true;
@@ -83,7 +83,7 @@ try {
     } catch {
       // Vite is still starting.
     }
-    await wait(1_000);
+    await wait(1000);
   }
   assert.ok(ready, "Generated staff workspace did not start.");
   const contacts = await fetch(origin + "/staff/contacts", { signal: AbortSignal.timeout(30_000) });

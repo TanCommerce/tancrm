@@ -12,7 +12,8 @@
     },
     "packages/react": {},
     "packages/create": {
-      "entry": ["scripts/pack-release.mjs", "scripts/smoke-host.mjs"]
+      "entry": ["scripts/pack-release.mjs", "src/index.mjs"],
+      "ignoreBinaries": ["dev"]
     },
     "packages/starter": {
       "entry": ["src/routes/**/*.{ts,tsx}"],
