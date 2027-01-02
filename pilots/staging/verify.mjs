@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const [phase, directory] = process.argv.slice(2);
-const origin = "http://127.0.0.1:4183";
+const [phase, directory, origin] = process.argv.slice(2);
 const users = JSON.parse(readFileSync(directory + "/staff-tokens.json", "utf8"));
 function request(path, user, data) {
   const headers = { origin };
@@ -30,7 +29,20 @@ async function success(response) {
 if (phase === "create") {
   assert.equal((await request("/staff/contacts")).status, 401);
   assert.equal((await op("SearchContacts", "invalid", { query: payload.email })).status, 401);
-  assert.equal((await request("/staff/contacts", "reader")).status, 200);
+  const page = await request("/staff/contacts", "reader");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /aria-label="Contact directory"/);
+  const stylesheets = [...html.matchAll(/href="(\/assets\/[^"]+\.css)"/g)];
+  assert.ok(stylesheets.length > 0, "React host must reference a built stylesheet");
+  const css = await Promise.all(
+    stylesheets.map(async ([, path]) => {
+      const stylesheet = await request(path, "reader");
+      return stylesheet.ok ? stylesheet.text() : "";
+    }),
+  );
+  assert.match(css.join("\n"), /\.tancrm/);
+  console.log("Installed React contact directory renders and serves its styles.");
   assert.equal((await op("CreateContact", "reader", payload)).status, 403);
   const contact = await success(await op("CreateContact", "writer", payload));
   assert.equal(contact.email, payload.email);

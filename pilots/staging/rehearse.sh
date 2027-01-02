@@ -6,14 +6,16 @@ app=$(CDPATH= cd -- "$1" && pwd)
 case "${2:-}" in ""|--serve) ;; *) echo "Expected --serve or no second argument." >&2; exit 1 ;; esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/tancrm-pilot.XXXXXXXX")
 postgres_service=${TANCRM_PILOT_POSTGRES_CONTAINER:-}
-database_port=55483
+database_port=${TANCRM_PILOT_POSTGRES_PORT:-55483}
+app_port=${TANCRM_PILOT_HTTP_PORT:-4183}
+case "$database_port:$app_port" in *[!0-9:]*) echo "Invalid pilot ports." >&2; exit 1 ;; esac
 if [ -n "$postgres_service" ]; then
   case "$postgres_service" in *[!0-9a-f]*) echo "Invalid PostgreSQL container ID." >&2; exit 1 ;; esac
   test "${GITHUB_ACTIONS:-}" = true
 else
   pg_ctl_bin=$(command -v pg_ctl)
 fi
-origin=http://127.0.0.1:4183
+origin=http://127.0.0.1:$app_port
 app_pid=
 stop_app() {
   if [ -n "$app_pid" ]; then
@@ -72,7 +74,7 @@ start_app() {
   (
     cd "$app"
     export TANCRM_DATABASE_URL="postgresql://tancrm:$PGPASSWORD@127.0.0.1:$database_port/$1"
-    export NITRO_HOST=127.0.0.1 NITRO_PORT=4183 NODE_ENV=production
+    export NITRO_HOST=127.0.0.1 NITRO_PORT="$app_port" NODE_ENV=production
     exec node .output/server/index.mjs
   ) >> "$work/app.log" 2>&1 &
   app_pid=$!
@@ -85,12 +87,12 @@ start_app() {
   done
 }
 start_app staging
-node "$pilot/verify.mjs" create "$work"
+node "$pilot/verify.mjs" create "$work" "$origin"
 stop_app
 postgres_client pg_dump --format=custom staging > "$work/staging.dump"
 postgres_client pg_restore --exit-on-error --no-owner --dbname=recovery < "$work/staging.dump"
 start_app recovery
-node "$pilot/verify.mjs" restore "$work"
+node "$pilot/verify.mjs" restore "$work" "$origin"
 if [ "${2:-}" = --serve ]; then
   printf 'Restored pilot: %s/staff/contacts\nCredentials: %s/staff-tokens.json\n' "$origin" "$work"
   wait "$app_pid"

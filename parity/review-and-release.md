@@ -48,3 +48,16 @@ attempts per request. Archive identity, integrity and consumer failures fail the
 release verification. A successful run retains both public archives and
 `release-evidence.json` for 30 days. Use the release workflow's `verify_only`
 input with the approved 0.1.3 candidate run to repeat the check without publishing.
+
+On GitHub Actions, the public verifier also builds a standalone staff host
+from the two downloaded archives. It checks React directory rendering and
+styles, staff write restrictions and site isolation over HTTP, and restores
+a PostgreSQL backup into a separate database. The PGlite consumer exercises
+installation migration upgrade, replay, and rollback against a reconstructed
+legacy record. The evidence artifact records the checks that ran.
+
+To repeat the clean host checks locally, put PostgreSQL 17 tools on PATH and
+set `TANCRM_VERIFY_PUBLISHED_HOST=1` when running the verifier. Keep the
+consumer database and rehearsal ports separate. The rehearsal defaults to
+HTTP port 4183 and PostgreSQL port 55483. Override them with
+`TANCRM_PILOT_HTTP_PORT` and `TANCRM_PILOT_POSTGRES_PORT` if needed.
