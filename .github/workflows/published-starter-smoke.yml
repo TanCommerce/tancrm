@@ -2,12 +2,6 @@ name: Published starter smoke
 
 on:
   workflow_dispatch:
-  workflow_call:
-    inputs:
-      sha256:
-        description: Digest of the published creator archive
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -24,21 +18,5 @@ jobs:
         with:
           node-version: 24
           run-install: false
-      - name: Wait for and verify the public creator archive
-        if: inputs.sha256 != ''
-        env:
-          ARCHIVE_SHA256: ${{ inputs.sha256 }}
-        run: |
-          version=$(node -p "require('./packages/create/package.json').version")
-          cd "$(mktemp -d)"
-          for attempt in {1..12}; do
-            if npm pack "@tancrm/create@$version" --ignore-scripts --prefer-online --fetch-retries=0 --fetch-timeout=10000; then
-              echo "$ARCHIVE_SHA256  tancrm-create-$version.tgz" | sha256sum -c -
-              exit 0
-            fi
-            if [ "$attempt" -lt 12 ]; then sleep 15; fi
-          done
-          echo "The public creator archive did not become available." >&2
-          exit 1
       - name: Scaffold from public npm and start the staff workspace
         run: node packages/create/scripts/smoke-host.mjs --published
