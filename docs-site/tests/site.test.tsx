@@ -15,6 +15,6 @@ it("renders navigable documentation and the npm creator instructions", () => {
     expect(html).toContain('id="' + id + '"');
     expect(html).toContain('href="#' + id + '"');
   }
-  expect(html).toContain("npm create @tancrm@0.1.0 my-crm");
+  expect(html).toContain("npm create @tancrm@0.1.1 my-crm");
   expect(html).toContain("Production denies CRM access");
 });
