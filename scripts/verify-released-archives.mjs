@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { verifyCandidate } from "./hosted-candidate.mjs";
 
@@ -9,7 +10,38 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const registry = "https://registry.npmjs.org";
 const hash = (algorithm, bytes, encoding) => createHash(algorithm).update(bytes).digest(encoding);
 
-export async function fetchReleasedArchives(manifest, fetcher = fetch) {
+async function requestRegistry(url, label, fetcher, attempts, wait) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    let response;
+    try {
+      response = await fetcher(url, {
+        redirect: "manual",
+        headers: { "Cache-Control": "no-cache" },
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      if (attempt === attempts) {
+        throw error;
+      }
+      await wait();
+      continue;
+    }
+    if (response.ok) {
+      return response;
+    }
+    if (attempt === attempts || ![404, 408, 429, 500, 502, 503, 504].includes(response.status)) {
+      throw new Error(label + " returned " + response.status + ".");
+    }
+    await wait();
+  }
+  throw new Error("Registry retry budget must be positive.");
+}
+
+export async function fetchReleasedArchives(
+  manifest,
+  fetcher = fetch,
+  { attempts = 1, wait = () => delay(15_000) } = {},
+) {
   if (manifest.schema !== 2) {
     throw new Error("A publishable candidate is required.");
   }
@@ -22,13 +54,15 @@ export async function fetchReleasedArchives(manifest, fetcher = fetch) {
     ) {
       throw new Error("Invalid candidate package metadata.");
     }
-    const options = () => ({ redirect: "error", signal: AbortSignal.timeout(30_000) });
     const metadataUrl =
       registry + "/" + encodeURIComponent(entry.name) + "/" + encodeURIComponent(entry.version);
-    const response = await fetcher(metadataUrl, options());
-    if (!response.ok) {
-      throw new Error("Registry metadata for " + entry.name + " returned " + response.status + ".");
-    }
+    const response = await requestRegistry(
+      metadataUrl,
+      "Registry metadata for " + entry.name,
+      fetcher,
+      attempts,
+      wait,
+    );
     const metadata = await response.json();
     if (metadata.name !== entry.name || metadata.version !== entry.version) {
       throw new Error("Registry package metadata does not match.");
@@ -37,10 +71,13 @@ export async function fetchReleasedArchives(manifest, fetcher = fetch) {
     if (url.origin !== registry || url.username || url.password) {
       throw new Error("Registry tarball origin does not match.");
     }
-    const archive = await fetcher(url.href, options());
-    if (!archive.ok) {
-      throw new Error("Registry tarball returned " + archive.status + ".");
-    }
+    const archive = await requestRegistry(
+      url.href,
+      "Registry tarball for " + entry.name,
+      fetcher,
+      attempts,
+      wait,
+    );
     const bytes = Buffer.from(await archive.arrayBuffer());
     if (hash("sha256", bytes, "hex") !== entry.sha256) {
       throw new Error("Released archive digest does not match the candidate.");
@@ -66,17 +103,27 @@ async function main() {
   ) {
     throw new Error("Provide candidate, output and CMS directories and TANCRM_TEST_POSTGRES_URL.");
   }
-  const review = JSON.parse(readFileSync(resolve(root, reviewFile), "utf8"));
-  const manifest = verifyCandidate(resolve(candidateDir), review.candidate.sourceRevision);
+  // Automatic releases use the candidate retained by successful main CI. Manual
+  // releases additionally match the independent approval ledger.
+  const ciRevision = reviewFile.startsWith("--ci-revision=")
+    ? reviewFile.slice("--ci-revision=".length)
+    : null;
+  const review =
+    ciRevision === null ? JSON.parse(readFileSync(resolve(root, reviewFile), "utf8")) : null;
+  const manifest = verifyCandidate(
+    resolve(candidateDir),
+    ciRevision ?? review.candidate.sourceRevision,
+  );
   if (
     manifest.schema !== 2 ||
-    manifest.packages.some(
-      (entry) =>
-        entry.version !== review.candidate.version ||
-        entry.sha256 !== review.candidate.artifacts[entry.name],
-    )
+    (review &&
+      manifest.packages.some(
+        (entry) =>
+          entry.version !== review.candidate.version ||
+          entry.sha256 !== review.candidate.artifacts[entry.name],
+      ))
   ) {
-    throw new Error("Candidate differs from the selected review ledger.");
+    throw new Error("Candidate differs from the selected release evidence.");
   }
   if (readFileSync(join(resolve(cmsDir), "revision"), "utf8").trim() !== manifest.cmsRevision) {
     throw new Error("CMS revision differs from the candidate.");
@@ -85,7 +132,7 @@ async function main() {
   if (existsSync(output)) {
     throw new Error("Output directory already exists.");
   }
-  const archives = await fetchReleasedArchives(manifest);
+  const archives = await fetchReleasedArchives(manifest, fetch, { attempts: 12 });
   const temporary = mkdtempSync(join(dirname(output), ".tancrm-release-"));
   try {
     for (const archive of archives) {

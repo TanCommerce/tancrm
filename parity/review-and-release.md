@@ -40,3 +40,11 @@ After an approved publication, download the selected candidate and run `node scr
 The manual [publish workflow](../.github/workflows/publish.yml) accepts a successful main CI run containing the selected candidate. It checks the run identity, review ledger, archive hashes and public package metadata before publishing those exact archives. An existing version is accepted only when its public registry archive matches. Publication is serialized and can resume after a partial publish.
 
 Configure npm trusted publishing for both `tancrm` and `@tancrm/react` with GitHub owner `TanCommerce`, repository `tancrm` and workflow `publish.yml`. npm requires an existing package to configure trusted publishing. Initial publication requires an authorized npm account and any required two-factor authentication. The workflow uses GitHub OIDC and requires no npm token in the repository. Dispatch only after the release decision and candidate selection are recorded. Verify the public archives using the command above after publication.
+
+The release workflow runs the public verifier after either publish path succeeds.
+It uses the retained main CI candidate and checks the independent approval ledger
+for a reviewed release. Registry downloads retry transient responses up to 12
+attempts per request. Archive identity, integrity and consumer failures fail the
+release verification. A successful run retains both public archives and
+`release-evidence.json` for 30 days. Use the release workflow's `verify_only`
+input with the approved 0.1.3 candidate run to repeat the check without publishing.
