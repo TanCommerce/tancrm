@@ -22,6 +22,8 @@ pnpm run ready
 
 The preparation step builds the CMS core, HTTP API, React UI and Postgres adapter at [41e86d5](https://github.com/TanStack/cms/tree/41e86d5baadbfb75f15354a5ce45a790b9bb54e6) in an ignored directory. The checks run against disposable PGlite data. The checks build a test host, install the packed plugin in a temporary consumer and read back a saved lead after reopening the store. A separate step adds the packed React screen and verifies its rendering and stylesheet. Setup and consumer installation can access the network.
 
+The pnpm lockfile records the package version from the pinned CMS core build so pnpm can check it against TanCRM’s peer. After installation, run `pnpm peers check` to check the starter and test host.
+
 To run just the HTTP workflow tests, use `pnpm --filter tancrm run test`. The [test fixture](packages/core/tests/contacts.test.ts) supplies synthetic staff identities for that process only. The [consumer](scripts/consumer.mjs) is also a test fixture. Keep test identities out of real hosts.
 
 ## Workspace quality checks

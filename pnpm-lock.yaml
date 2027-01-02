@@ -188,6 +188,8 @@ overrides:
   '@tanstack/cms-ui-react': file:.tanstack-cms/ui-react
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
 
+pnpmfileChecksum: sha256-920JDnA92OwMu/L+b/3VAXEYO7NrRJ9CpYW3NfKglNk=
+
 importers:
 
   .:
@@ -1458,6 +1460,7 @@ packages:
 
   '@tanstack/cms-core@file:.tanstack-cms/core':
     resolution: {directory: .tanstack-cms/core, type: directory}
+    version: 0.1.0
     engines: {node: '>=22.13'}
     peerDependencies:
       '@mcp-b/transports': ^5.1.0
