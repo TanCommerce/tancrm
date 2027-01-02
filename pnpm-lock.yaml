@@ -182,11 +182,13 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@tanstack/cms-core': file:.tanstack-cms/archives/core.tgz
+  '@tanstack/cms-core': file:.tanstack-cms/core
   '@tanstack/cms-api': file:.tanstack-cms/api
   '@tanstack/cms-store-postgres': file:.tanstack-cms/store-postgres
   '@tanstack/cms-ui-react': file:.tanstack-cms/ui-react
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
+
+pnpmfileChecksum: sha256-920JDnA92OwMu/L+b/3VAXEYO7NrRJ9CpYW3NfKglNk=
 
 importers:
 
@@ -276,8 +278,8 @@ importers:
         specifier: file:../../.tanstack-cms/api
         version: file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tanstack/cms-core':
-        specifier: file:../../.tanstack-cms/archives/core.tgz
-        version: file:.tanstack-cms/archives/core.tgz
+        specifier: file:../../.tanstack-cms/core
+        version: file:.tanstack-cms/core
       '@tanstack/cms-store-postgres':
         specifier: file:../../.tanstack-cms/store-postgres
         version: file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)
@@ -318,8 +320,8 @@ importers:
         specifier: file:../../.tanstack-cms/api
         version: file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tanstack/cms-core':
-        specifier: file:../../.tanstack-cms/archives/core.tgz
-        version: file:.tanstack-cms/archives/core.tgz
+        specifier: file:../../.tanstack-cms/core
+        version: file:.tanstack-cms/core
       '@tanstack/cms-store-postgres':
         specifier: file:../../.tanstack-cms/store-postgres
         version: file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)
@@ -385,8 +387,8 @@ importers:
         specifier: file:../../.tanstack-cms/api
         version: file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tanstack/cms-core':
-        specifier: file:../../.tanstack-cms/archives/core.tgz
-        version: file:.tanstack-cms/archives/core.tgz
+        specifier: file:../../.tanstack-cms/core
+        version: file:.tanstack-cms/core
       '@tanstack/cms-store-postgres':
         specifier: file:../../.tanstack-cms/store-postgres
         version: file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)
@@ -1456,8 +1458,8 @@ packages:
       '@tanstack/react-start':
         optional: true
 
-  '@tanstack/cms-core@file:.tanstack-cms/archives/core.tgz':
-    resolution: {integrity: sha512-/JDOZa0hRfw+4apbV6JLpFtpt03s7bNCIL8U091/qBxpbTJ3NZgGejxwZfLfp4sLajw1R1YSpjkJmgCFVSc5oA==, tarball: file:.tanstack-cms/archives/core.tgz}
+  '@tanstack/cms-core@file:.tanstack-cms/core':
+    resolution: {directory: .tanstack-cms/core, type: directory}
     version: 0.1.0
     engines: {node: '>=22.13'}
     peerDependencies:
@@ -3585,7 +3587,7 @@ snapshots:
 
   '@tanstack/cms-api@file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
-      '@tanstack/cms-core': file:.tanstack-cms/archives/core.tgz
+      '@tanstack/cms-core': file:.tanstack-cms/core
       zod: 4.6.7
     optionalDependencies:
       '@tanstack/react-start': 1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3595,14 +3597,14 @@ snapshots:
       - '@tanstack/ai-isolate-quickjs'
       - sharp
 
-  '@tanstack/cms-core@file:.tanstack-cms/archives/core.tgz':
+  '@tanstack/cms-core@file:.tanstack-cms/core':
     dependencies:
       '@tanstack/store': 0.11.3
       zod: 4.6.7
 
   '@tanstack/cms-store-postgres@file:.tanstack-cms/store-postgres(@electric-sql/pglite@0.6.4)':
     dependencies:
-      '@tanstack/cms-core': file:.tanstack-cms/archives/core.tgz
+      '@tanstack/cms-core': file:.tanstack-cms/core
     optionalDependencies:
       '@electric-sql/pglite': 0.6.4
     transitivePeerDependencies:
@@ -3616,7 +3618,7 @@ snapshots:
   '@tanstack/cms-ui-react@file:.tanstack-cms/ui-react(@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/router-core@1.172.0)(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@tanstack/cms-api': file:.tanstack-cms/api(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
-      '@tanstack/cms-core': file:.tanstack-cms/archives/core.tgz
+      '@tanstack/cms-core': file:.tanstack-cms/core
       '@tanstack/react-form': 1.33.6(@tanstack/react-start@1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-router': 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start': 1.170.1(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@5.9.3)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

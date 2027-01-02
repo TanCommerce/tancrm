@@ -16,34 +16,12 @@ const destination = fileURLToPath(new URL("../.tanstack-cms", import.meta.url));
 const packages = ["core", "store-postgres", "api", "ui-react"];
 const marker = join(destination, "revision");
 const extending = existsSync(destination);
-
-function prepareCoreArchive() {
-  const directory = join(destination, "archives");
-  const path = join(directory, "core.tgz");
-  if (existsSync(path)) {
-    return;
-  }
-  mkdirSync(directory, { recursive: true });
-  const temporary = mkdtempSync(join(directory, "core-"));
-  try {
-    const archive = join(temporary, "core.tgz");
-    execFileSync("pnpm", ["pack", "--ignore-scripts", "--out", archive], {
-      cwd: join(destination, "core"),
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    renameSync(archive, path);
-  } finally {
-    rmSync(temporary, { recursive: true, force: true });
-  }
-}
-
 if (extending) {
   const matches = existsSync(marker) && readFileSync(marker, "utf8").trim() === revision;
   const missing = packages.filter(
     (name) => !existsSync(join(destination, name, "dist", "index.js")),
   );
   if (matches && missing.length === 0) {
-    prepareCoreArchive();
     process.stdout.write("Pinned CMS is already prepared.\n");
     process.exit(0);
   }
@@ -94,7 +72,6 @@ try {
   } else {
     renameSync(output, destination);
   }
-  prepareCoreArchive();
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

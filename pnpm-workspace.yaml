@@ -7,7 +7,7 @@ minimumReleaseAgeExclude:
   - "@cloudflare/oxlint-config@0.4.0"
 
 overrides:
-  "@tanstack/cms-core": file:.tanstack-cms/archives/core.tgz
+  "@tanstack/cms-core": file:.tanstack-cms/core
   "@tanstack/cms-api": file:.tanstack-cms/api
   "@tanstack/cms-store-postgres": file:.tanstack-cms/store-postgres
   "@tanstack/cms-ui-react": file:.tanstack-cms/ui-react
