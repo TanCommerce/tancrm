@@ -12,7 +12,7 @@ test("serves the prerendered guide, screenshot and interactive copy control", as
   await page.getByRole("button", { name: "Copy" }).first().click();
   await expect(page.getByRole("button", { name: "Copied" }).first()).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    "npm create @tancrm@0.1.0 my-crm",
+    "npm create @tancrm@0.1.1 my-crm",
   );
   const screenshot = page.getByRole("img", {
     name: /contact directory with three synthetic contacts/i,

@@ -8,7 +8,7 @@ After preparing the CMS and installing dependencies, run the documentation site 
 
 Run `pnpm run build` and `pnpm starter:dev` for the local staff workspace. Add synthetic contacts with `pnpm --filter @tancrm/starter seed:demo` in another terminal. The starter uses development-only mock authentication. Production requires a real identity adapter, site grants and production storage.
 
-To create a standalone project, run `npm create @tancrm@0.1.0 my-crm`. Follow the [creator instructions](packages/create/README.md) to prepare the pinned CMS, install dependencies, and start the local staff workspace.
+To create a standalone project, run `npm create @tancrm@0.1.1 my-crm`. Follow the [creator instructions](packages/create/README.md) to prepare the pinned CMS, install dependencies, and start the local staff workspace.
 
 ## Try the local package
 
