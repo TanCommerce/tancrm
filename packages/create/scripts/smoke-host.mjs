@@ -52,6 +52,7 @@ try {
   }
   run(process.execPath, ["scripts/prepare-cms.mjs"], { cwd: target });
   run("pnpm", ["install"], { cwd: target, env });
+  run("pnpm", ["peers", "check"], { cwd: target, env });
   const socket = createServer();
   const port = await new Promise((resolvePort, reject) => {
     socket.once("error", reject);
