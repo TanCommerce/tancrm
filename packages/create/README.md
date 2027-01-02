@@ -3,7 +3,7 @@
 Scaffold a local TanCRM staff workspace from a fresh directory.
 
 ```sh
-npm create @tancrm@0.1.0 my-crm
+npm create @tancrm@0.1.1 my-crm
 cd my-crm
 node scripts/prepare-cms.mjs
 pnpm install

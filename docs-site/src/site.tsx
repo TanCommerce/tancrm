@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 const commands = [
-  "npm create @tancrm@0.1.0 my-crm",
+  "npm create @tancrm@0.1.1 my-crm",
   "cd my-crm",
   "node scripts/prepare-cms.mjs",
   "pnpm install",
