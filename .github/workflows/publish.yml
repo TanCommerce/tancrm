@@ -249,6 +249,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ github.event.workflow_run.id || inputs.candidate_run }}
           TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TANCRM_VERIFY_PUBLISHED_HOST: "1"
+          TANCRM_PILOT_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          TANCRM_PILOT_POSTGRES_PORT: "5432"
           TANCRM_TEST_POSTGRES_URL: postgres://postgres:tancrm_test@localhost:5432/postgres
         run: |
           set -eu

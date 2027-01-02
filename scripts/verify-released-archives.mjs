@@ -145,6 +145,20 @@ async function main() {
       [join(root, "scripts/verify-retained-candidate.sh"), temporary, resolve(cmsDir)],
       { stdio: "inherit" },
     );
+    const verifyHost = process.env.TANCRM_VERIFY_PUBLISHED_HOST === "1";
+    if (verifyHost) {
+      const pilot = join(root, "pilots/staging");
+      const host = mkdtempSync(join(dirname(output), ".tancrm-published-host-"));
+      try {
+        const app = join(host, "app");
+        execFileSync("sh", [join(pilot, "prepare.sh"), app, temporary, resolve(cmsDir)], {
+          stdio: "inherit",
+        });
+        execFileSync("sh", [join(pilot, "rehearse.sh"), app], { stdio: "inherit" });
+      } finally {
+        rmSync(host, { recursive: true, force: true });
+      }
+    }
     const evidence = {
       verifiedAt: new Date().toISOString(),
       sourceRevision: manifest.sourceRevision,
@@ -155,6 +169,14 @@ async function main() {
         "PGlite clean consumer",
         "PostgreSQL clean consumer",
         "React consumer",
+        "installation migration upgrade, replay and rollback in the PGlite consumer",
+        ...(verifyHost
+          ? [
+              "authenticated React staff page and styles in a clean host",
+              "staff read/write grants and cross-site isolation over HTTP",
+              "PostgreSQL backup restore and contact readback in a separate database",
+            ]
+          : []),
       ],
     };
     writeFileSync(
